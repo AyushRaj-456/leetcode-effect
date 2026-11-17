@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "pixel-dungeon",
+  "name": "Pixel Dungeon",
+  "description": "Classic 8-bit dungeon crawler victory with 1-up pixel heart.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "arcade",
+    "pixel",
+    "dungeon"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1b5e20",
+          "#2e7d32",
+          "#388e3c"
+        ]
+      },
+      "text": {
+        "main": "STAGE CLEAR",
+        "sub": "DUNGEON CLEARED · EXP +{runtimePercentile}",
+        "subFallback": "DUNGEON CLEARED · {difficulty}",
+        "color": "#ffffff",
+        "font": "mono"
+      },
+      "accentColor": "#ffd600",
+      "image": {
+        "src": "assets/images/pixel-heart.svg",
+        "position": "right"
+      },
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(67, 160, 71, 0.22)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:pixel-jump"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#212121",
+          "#3e2723"
+        ]
+      },
+      "text": {
+        "main": "DEATH TRAP",
+        "sub": "{verdictLabel}",
+        "color": "#ff5252",
+        "font": "mono"
+      },
+      "accentColor": "#ff1744",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:retro-game-over"
+      ],
+      "volume": 1
+    }
+  }
+}

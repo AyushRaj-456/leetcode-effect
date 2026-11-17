@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "news-anchor",
+  "name": "Evening News Anchor",
+  "description": "Authoritative, polished evening news broadcast report.",
+  "author": "LeetCode Effects",
+  "gender": "female",
+  "language": "en",
+  "style": "broadcast",
+  "tags": ["female", "english", "news", "broadcast", "professional"],
+  "tts": {
+    "lang": "en-US",
+    "gender": "female",
+    "pitch": 0.95,
+    "rate": 1.0,
+    "hints": ["samantha", "victoria", "google us english", "karen"]
+  },
+  "lines": {
+    "accepted": [
+      { "text": "Breaking news: A flawless solution has just been confirmed." },
+      { "text": "Our top story tonight: The test suite has fully passed." },
+      { "text": "Reports confirm optimal runtime achieved across all cases." }
+    ],
+    "accepted_first_try": [
+      { "text": "Developing story: Immediate success logged on attempt one." }
+    ],
+    "accepted_hard": [
+      { "text": "Special report: A complex problem has officially collapsed." }
+    ],
+    "combo_5": [
+      { "text": "Market rally: Five consecutive green verdicts reported." }
+    ],
+    "combo_10": [
+      { "text": "Historical bulletin: A streak of ten reaches record highs." }
+    ],
+    "level_up": [
+      { "text": "Milestone alert: Official level advancement confirmed." }
+    ],
+    "rank_up": [
+      { "text": "Breaking announcement: A major rank promotion is official." }
+    ],
+    "rejected": [
+      { "text": "Updates from the terminal: Submission encounters adversity." },
+      { "text": "Engineers are currently reviewing the incident." }
+    ],
+    "rejected_wrong_answer": [
+      { "text": "Fact-check update: Discrepancy detected in sample output." }
+    ],
+    "rejected_time_limit": [
+      { "text": "Traffic congestion: Execution exceeds scheduled broadcast window." }
+    ],
+    "mercy": [
+      { "text": "Analysts remain optimistic. Full recovery expected shortly." }
+    ]
+  }
+}

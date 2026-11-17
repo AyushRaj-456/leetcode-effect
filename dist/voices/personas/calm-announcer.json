@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "id": "calm-announcer",
+  "name": "Calm Announcer",
+  "description": "Clear, composed female announcer.",
+  "author": "LeetCode Effects",
+  "gender": "female",
+  "language": "en",
+  "style": "calm",
+  "tags": [
+    "female",
+    "calm",
+    "professional"
+  ],
+  "tts": {
+    "lang": "en-US",
+    "gender": "female",
+    "pitch": 1.0,
+    "rate": 0.95,
+    "hints": [
+      "samantha",
+      "zira",
+      "google us english"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "id": "calm-announcer-accepted-1",
+        "text": "Accepted. Nicely done."
+      },
+      {
+        "id": "calm-announcer-accepted-2",
+        "text": "Solution accepted."
+      },
+      {
+        "id": "calm-announcer-accepted-3",
+        "text": "Well done. That passed every test."
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "id": "calm-announcer-accepted_first_try-1",
+        "text": "Accepted on the first attempt. Impressive."
+      }
+    ],
+    "accepted_hard": [
+      {
+        "id": "calm-announcer-accepted_hard-1",
+        "text": "A hard problem, solved. Excellent."
+      }
+    ],
+    "combo_5": [
+      {
+        "id": "calm-announcer-combo_5-1",
+        "text": "Five in a row. You are on fire."
+      }
+    ],
+    "combo_10": [
+      {
+        "id": "calm-announcer-combo_10-1",
+        "text": "Ten in a row. Remarkable."
+      }
+    ],
+    "combo_20": [
+      {
+        "id": "calm-announcer-combo_20-1",
+        "text": "Twenty in a row. Extraordinary."
+      }
+    ],
+    "level_up": [
+      {
+        "id": "calm-announcer-level_up-1",
+        "text": "Level up. Congratulations."
+      }
+    ],
+    "rank_up": [
+      {
+        "id": "calm-announcer-rank_up-1",
+        "text": "You have reached a new rank."
+      }
+    ],
+    "rejected": [
+      {
+        "id": "calm-announcer-rejected-1",
+        "text": "Not accepted. Try again."
+      },
+      {
+        "id": "calm-announcer-rejected-2",
+        "text": "That did not pass. Review and retry."
+      },
+      {
+        "id": "calm-announcer-rejected-3",
+        "text": "Some tests failed."
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "id": "calm-announcer-rejected_time_limit-1",
+        "text": "Time limit exceeded."
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "id": "calm-announcer-rejected_compile_error-1",
+        "text": "Compilation failed."
+      }
+    ],
+    "mercy": [
+      {
+        "id": "calm-announcer-mercy-1",
+        "text": "Take a breath. You will get it."
+      }
+    ]
+  }
+}

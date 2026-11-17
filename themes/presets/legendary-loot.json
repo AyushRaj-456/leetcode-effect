@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "legendary-loot",
+  "name": "Legendary Loot",
+  "description": "Radiant golden chest burst with legendary mythic rarity.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "rpg",
+    "loot",
+    "fantasy"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#ff8f00",
+          "#ffb300",
+          "#ffe082"
+        ]
+      },
+      "text": {
+        "main": "MYTHIC DROP!",
+        "sub": "ITEM RARITY: LEGENDARY · {difficulty}",
+        "subFallback": "ITEM RARITY: LEGENDARY",
+        "color": "#3e2723",
+        "font": "serif"
+      },
+      "accentColor": "#ffffff",
+      "image": {
+        "src": "assets/images/swords-crossed.svg",
+        "position": "right"
+      },
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(255, 179, 0, 0.25)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:magic-sparkle"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#311b92",
+          "#4a148c"
+        ]
+      },
+      "text": {
+        "main": "CURSED ITEM",
+        "sub": "{verdictLabel}",
+        "color": "#ea80fc",
+        "font": "serif"
+      },
+      "accentColor": "#b388ff",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:dramatic-sting"
+      ],
+      "volume": 1
+    }
+  }
+}

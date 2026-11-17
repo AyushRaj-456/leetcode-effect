@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "id": "deep-commander",
+  "name": "Deep Commander",
+  "description": "Low, calm, commanding male voice.",
+  "author": "LeetCode Effects",
+  "gender": "male",
+  "language": "en",
+  "style": "deep",
+  "tags": [
+    "male",
+    "deep",
+    "epic"
+  ],
+  "tts": {
+    "lang": "en-US",
+    "gender": "male",
+    "pitch": 0.5,
+    "rate": 0.85,
+    "hints": [
+      "daniel",
+      "alex",
+      "google uk english male"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "id": "deep-commander-accepted-1",
+        "text": "Mission accomplished."
+      },
+      {
+        "id": "deep-commander-accepted-2",
+        "text": "Target neutralized."
+      },
+      {
+        "id": "deep-commander-accepted-3",
+        "text": "Objective complete."
+      },
+      {
+        "id": "deep-commander-accepted-4",
+        "text": "Well executed."
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "id": "deep-commander-accepted_first_try-1",
+        "text": "First strike. Flawless."
+      },
+      {
+        "id": "deep-commander-accepted_first_try-2",
+        "text": "One shot. One solve."
+      }
+    ],
+    "accepted_hard": [
+      {
+        "id": "deep-commander-accepted_hard-1",
+        "text": "Boss defeated."
+      },
+      {
+        "id": "deep-commander-accepted_hard-2",
+        "text": "A worthy opponent, eliminated."
+      }
+    ],
+    "combo_5": [
+      {
+        "id": "deep-commander-combo_5-1",
+        "text": "Unstoppable."
+      }
+    ],
+    "combo_10": [
+      {
+        "id": "deep-commander-combo_10-1",
+        "text": "Godlike. Hold the line."
+      }
+    ],
+    "combo_20": [
+      {
+        "id": "deep-commander-combo_20-1",
+        "text": "Legendary. History is watching."
+      }
+    ],
+    "level_up": [
+      {
+        "id": "deep-commander-level_up-1",
+        "text": "Level up. Stay sharp."
+      }
+    ],
+    "rank_up": [
+      {
+        "id": "deep-commander-rank_up-1",
+        "text": "New rank achieved. Stand tall."
+      }
+    ],
+    "rejected": [
+      {
+        "id": "deep-commander-rejected-1",
+        "text": "Regroup. Try again."
+      },
+      {
+        "id": "deep-commander-rejected-2",
+        "text": "Not today. Adjust and advance."
+      },
+      {
+        "id": "deep-commander-rejected-3",
+        "text": "Setback. Reassess."
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "id": "deep-commander-rejected_time_limit-1",
+        "text": "Too slow. Optimize."
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "id": "deep-commander-rejected_compile_error-1",
+        "text": "Syntax error. Check your code."
+      }
+    ],
+    "mercy": [
+      {
+        "id": "deep-commander-mercy-1",
+        "text": "Even the strongest fall. Rise again."
+      }
+    ]
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "id": "grandma",
+  "name": "Cheerful Grandma",
+  "description": "Warm, proud, slightly dramatic grandmother.",
+  "author": "LeetCode Effects",
+  "gender": "female",
+  "language": "en",
+  "style": "cute",
+  "tags": [
+    "female",
+    "comedy",
+    "warm"
+  ],
+  "tts": {
+    "lang": "en-US",
+    "gender": "female",
+    "pitch": 1.3,
+    "rate": 0.85,
+    "hints": [
+      "samantha",
+      "karen",
+      "victoria"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "id": "grandma-accepted-1",
+        "text": "Oh my, you did it, dear!"
+      },
+      {
+        "id": "grandma-accepted-2",
+        "text": "I knew you could do it, sweetheart!"
+      },
+      {
+        "id": "grandma-accepted-3",
+        "text": "Wonderful! Come here, I will make you cookies!"
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "id": "grandma-accepted_first_try-1",
+        "text": "First try! That is my clever grandchild!"
+      }
+    ],
+    "accepted_hard": [
+      {
+        "id": "grandma-accepted_hard-1",
+        "text": "A hard one! Oh, I am so proud of you!"
+      }
+    ],
+    "combo_5": [
+      {
+        "id": "grandma-combo_5-1",
+        "text": "Five in a row! Look at you go!"
+      }
+    ],
+    "combo_10": [
+      {
+        "id": "grandma-combo_10-1",
+        "text": "Ten! Wait till I tell the neighbors!"
+      }
+    ],
+    "combo_20": [
+      {
+        "id": "grandma-combo_20-1",
+        "text": "Twenty! I am calling everybody!"
+      }
+    ],
+    "level_up": [
+      {
+        "id": "grandma-level_up-1",
+        "text": "You grew another level, dear!"
+      }
+    ],
+    "rank_up": [
+      {
+        "id": "grandma-rank_up-1",
+        "text": "A new rank! Let me take a photo!"
+      }
+    ],
+    "rejected": [
+      {
+        "id": "grandma-rejected-1",
+        "text": "Oh dear, never mind, try again."
+      },
+      {
+        "id": "grandma-rejected-2",
+        "text": "That is alright, sweetheart."
+      },
+      {
+        "id": "grandma-rejected-3",
+        "text": "Not quite, dear. Have a little rest."
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "id": "grandma-rejected_time_limit-1",
+        "text": "A little slow, dear. Think it over."
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "id": "grandma-rejected_compile_error-1",
+        "text": "Oh dear, a little typo, I think."
+      }
+    ],
+    "mercy": [
+      {
+        "id": "grandma-mercy-1",
+        "text": "Come, have some tea. You will get it, dear."
+      }
+    ]
+  }
+}

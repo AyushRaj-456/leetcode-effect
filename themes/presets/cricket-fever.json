@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "cricket-fever",
+  "name": "Cricket Fever",
+  "description": "High-octane T20 match winning boundary with triumphant fanfare.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "sports",
+    "cricket",
+    "hindi"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#0d47a1",
+          "#1976d2",
+          "#0288d1"
+        ]
+      },
+      "text": {
+        "main": "शानदार छक्का!",
+        "sub": "मैच विजयी पारी · BEATS {runtimePercentile}%",
+        "subFallback": "मैच विजयी पारी · {difficulty}",
+        "color": "#ffffff",
+        "font": "impact"
+      },
+      "accentColor": "#ffea00",
+      "image": {
+        "src": "assets/images/trophy.svg",
+        "position": "right"
+      },
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(41, 182, 246, 0.25)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:fanfare"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#3e2723",
+          "#4e342e"
+        ]
+      },
+      "text": {
+        "main": "क्लीन बोल्ड!",
+        "sub": "{verdictLabel}",
+        "color": "#ff8a80",
+        "font": "impact"
+      },
+      "accentColor": "#ff5252",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:defeat-buzz"
+      ],
+      "volume": 1
+    }
+  }
+}

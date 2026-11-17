@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "root-shell",
+  "name": "Root Shell",
+  "description": "Superuser elevation for sub-second 99th percentile speed demons.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "unlock": "speed_demon",
+  "tags": [
+    "hacker",
+    "root",
+    "exploit"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#0f2027",
+          "#203a43",
+          "#2c5364"
+        ]
+      },
+      "text": {
+        "main": "# ROOT PRIVILEGES GAINED",
+        "sub": "SPEED DEMON · BEATS {runtimePercentile}%",
+        "subFallback": "SPEED DEMON · {difficulty}",
+        "color": "#00ffc8",
+        "font": "mono"
+      },
+      "accentColor": "#00ffc8",
+      "image": {
+        "src": "assets/images/terminal.svg",
+        "position": "right"
+      },
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(0, 255, 200, 0.2)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:sub-drop"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1a0000",
+          "#330000"
+        ]
+      },
+      "text": {
+        "main": "# PERMISSION DENIED",
+        "sub": "{verdictLabel}",
+        "color": "#ff5252",
+        "font": "mono"
+      },
+      "accentColor": "#ff1744",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:buzzer-deny"
+      ],
+      "volume": 1
+    }
+  }
+}

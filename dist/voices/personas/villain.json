@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "id": "villain",
+  "name": "Smooth Villain",
+  "description": "Slow, theatrical British villain.",
+  "author": "LeetCode Effects",
+  "gender": "male",
+  "language": "en",
+  "style": "villain",
+  "tags": [
+    "male",
+    "villain",
+    "british",
+    "dramatic"
+  ],
+  "tts": {
+    "lang": "en-GB",
+    "gender": "male",
+    "pitch": 0.6,
+    "rate": 0.8,
+    "hints": [
+      "daniel",
+      "google uk english male"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "id": "villain-accepted-1",
+        "text": "Excellent. Everything is going according to plan."
+      },
+      {
+        "id": "villain-accepted-2",
+        "text": "Impressive. You may live."
+      },
+      {
+        "id": "villain-accepted-3",
+        "text": "Yes... yes! Another one falls."
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "id": "villain-accepted_first_try-1",
+        "text": "First try. How delightfully efficient."
+      }
+    ],
+    "accepted_hard": [
+      {
+        "id": "villain-accepted_hard-1",
+        "text": "A hard problem, crushed. I am almost proud."
+      }
+    ],
+    "combo_5": [
+      {
+        "id": "villain-combo_5-1",
+        "text": "You are becoming dangerous."
+      }
+    ],
+    "combo_10": [
+      {
+        "id": "villain-combo_10-1",
+        "text": "Unstoppable. How terrifying for everyone else."
+      }
+    ],
+    "combo_20": [
+      {
+        "id": "villain-combo_20-1",
+        "text": "Total domination."
+      }
+    ],
+    "level_up": [
+      {
+        "id": "villain-level_up-1",
+        "text": "Your power grows."
+      }
+    ],
+    "rank_up": [
+      {
+        "id": "villain-rank_up-1",
+        "text": "A new title. Wear it well."
+      }
+    ],
+    "rejected": [
+      {
+        "id": "villain-rejected-1",
+        "text": "Pathetic. Try again."
+      },
+      {
+        "id": "villain-rejected-2",
+        "text": "Failure. How utterly delicious."
+      },
+      {
+        "id": "villain-rejected-3",
+        "text": "Oh dear. Was that your best?"
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "id": "villain-rejected_time_limit-1",
+        "text": "Too slow. Time waits for no one."
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "id": "villain-rejected_compile_error-1",
+        "text": "Even your syntax betrays you."
+      }
+    ],
+    "mercy": [
+      {
+        "id": "villain-mercy-1",
+        "text": "Hmm. Even villains fail before they conquer."
+      }
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "dragon-slayer",
+  "name": "Dragon Slayer",
+  "description": "Fiery conquest of the ancient wyrm with blazing crest.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "unlock": "first_hard",
+  "tags": [
+    "rpg",
+    "dragon",
+    "quest"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#870000",
+          "#bf360c",
+          "#d84315"
+        ]
+      },
+      "text": {
+        "main": "DRAGON VANQUISHED!",
+        "sub": "HONOR RESTORED · BEATS {runtimePercentile}%",
+        "subFallback": "HONOR RESTORED · {difficulty}",
+        "color": "#ffffff",
+        "font": "brush"
+      },
+      "accentColor": "#ffe082",
+      "image": {
+        "src": "assets/images/flame.svg",
+        "position": "right"
+      },
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(255, 87, 34, 0.28)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:boss-ko"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#212121",
+          "#424242"
+        ]
+      },
+      "text": {
+        "main": "CONSUMED IN FLAMES",
+        "sub": "{verdictLabel}",
+        "color": "#ff7043",
+        "font": "brush"
+      },
+      "accentColor": "#bf360c",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:dramatic-sting"
+      ],
+      "volume": 1
+    }
+  }
+}

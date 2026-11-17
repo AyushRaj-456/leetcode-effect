@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "hindi-calm-female",
+  "name": "Hindi Calm Guide",
+  "description": "Gentle, warm, and encouraging Hindi female voice.",
+  "author": "LeetCode Effects",
+  "gender": "female",
+  "language": "hi",
+  "style": "calm",
+  "tags": ["female", "hindi", "calm", "encouraging"],
+  "tts": {
+    "lang": "hi-IN",
+    "gender": "female",
+    "pitch": 1.15,
+    "rate": 0.95,
+    "hints": ["kalpana", "heera", "google हिन्दी", "veena"]
+  },
+  "lines": {
+    "accepted": [
+      { "text": "बहुत बढ़िया। आपकी मेहनत सफल हुई।" },
+      { "text": "शाबाश! आपने बहुत सुंदर समाधान निकाला है।" },
+      { "text": "स्वीकृत हो गया। आपकी समझ सराहनीय है।" }
+    ],
+    "accepted_first_try": [
+      { "text": "पहली ही कोशिश में सफलता! अद्भुत बुद्धिमत्ता।" }
+    ],
+    "accepted_hard": [
+      { "text": "कठिन प्रश्न था, पर आपने धैर्य से हल कर लिया।" }
+    ],
+    "combo_5": [
+      { "text": "पाँच लगातार जीत। आपकी एकाग्रता प्रशंसनीय है।" }
+    ],
+    "combo_10": [
+      { "text": "दस की स्ट्रीक! आप निरंतर आगे बढ़ रहे हैं।" }
+    ],
+    "level_up": [
+      { "text": "बधाई हो, आपका स्तर ऊपर उठा है।" }
+    ],
+    "rank_up": [
+      { "text": "नया रैंक मिला है। आपकी साधना रंग लाई।" }
+    ],
+    "rejected": [
+      { "text": "कोई बात नहीं, अभ्यास से ही निखार आता है।" },
+      { "text": "गलतियों से सीखिए, अगला प्रयास बेहतर होगा।" }
+    ],
+    "rejected_wrong_answer": [
+      { "text": "उत्तर में थोड़ा अंतर है। तर्क को दोबारा देखिए।" }
+    ],
+    "rejected_time_limit": [
+      { "text": "समय थोड़ा अधिक लगा। गति को थोड़ा सुधारिए।" }
+    ],
+    "mercy": [
+      { "text": "सांस लीजिए, विश्राम कीजिए। आप अवश्य जीतेंगे।" }
+    ]
+  }
+}

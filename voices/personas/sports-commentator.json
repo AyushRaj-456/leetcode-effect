@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "id": "sports-commentator",
+  "name": "Sports Commentator",
+  "description": "Fast, excited play-by-play energy.",
+  "author": "LeetCode Effects",
+  "gender": "male",
+  "language": "en",
+  "style": "hype",
+  "tags": [
+    "male",
+    "energetic",
+    "sports",
+    "comedy"
+  ],
+  "tts": {
+    "lang": "en-US",
+    "gender": "male",
+    "pitch": 1.1,
+    "rate": 1.25,
+    "hints": [
+      "alex",
+      "david",
+      "google us english"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "id": "sports-commentator-accepted-1",
+        "text": "And it's accepted! What a finish!"
+      },
+      {
+        "id": "sports-commentator-accepted-2",
+        "text": "He did it! Every test case passes!"
+      },
+      {
+        "id": "sports-commentator-accepted-3",
+        "text": "Clean sheet! Absolutely brilliant!"
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "id": "sports-commentator-accepted_first_try-1",
+        "text": "First attempt! Straight into the top corner!"
+      }
+    ],
+    "accepted_hard": [
+      {
+        "id": "sports-commentator-accepted_hard-1",
+        "text": "A hard problem and he makes it look easy! Unbelievable!"
+      }
+    ],
+    "combo_5": [
+      {
+        "id": "sports-commentator-combo_5-1",
+        "text": "Five straight! The crowd goes wild!"
+      }
+    ],
+    "combo_10": [
+      {
+        "id": "sports-commentator-combo_10-1",
+        "text": "Ten in a row! Somebody call the record books!"
+      }
+    ],
+    "combo_20": [
+      {
+        "id": "sports-commentator-combo_20-1",
+        "text": "Twenty! This is the greatest run ever seen!"
+      }
+    ],
+    "level_up": [
+      {
+        "id": "sports-commentator-level_up-1",
+        "text": "Level up! A new personal best!"
+      }
+    ],
+    "rank_up": [
+      {
+        "id": "sports-commentator-rank_up-1",
+        "text": "Promoted to a new rank! The stadium erupts!"
+      }
+    ],
+    "rejected": [
+      {
+        "id": "sports-commentator-rejected-1",
+        "text": "Oh no, so close! Wide of the post!"
+      },
+      {
+        "id": "sports-commentator-rejected-2",
+        "text": "That one is not going in. Reset and go again!"
+      },
+      {
+        "id": "sports-commentator-rejected-3",
+        "text": "A tough break. We go again!"
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "id": "sports-commentator-rejected_time_limit-1",
+        "text": "Too slow! The clock beats him!"
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "id": "sports-commentator-rejected_compile_error-1",
+        "text": "Foul! Syntax error on the play!"
+      }
+    ],
+    "mercy": [
+      {
+        "id": "sports-commentator-mercy-1",
+        "text": "Heads up, champion! The comeback is on!"
+      }
+    ]
+  }
+}

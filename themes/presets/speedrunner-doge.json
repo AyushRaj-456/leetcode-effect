@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "id": "speedrunner-doge",
+  "name": "Speedrunner Doge",
+  "description": "Much algorithm. Very speed. Wow.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "comedy",
+    "doge",
+    "speed"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#ffd54f",
+          "#ffb300"
+        ]
+      },
+      "text": {
+        "main": "MUCH RUNTIME. VERY O(1).",
+        "sub": "SUCH ALGORITHM · BEATS {runtimePercentile}%",
+        "subFallback": "SUCH ALGORITHM · {difficulty}",
+        "color": "#3e2723",
+        "font": "impact"
+      },
+      "accentColor": "#ffffff",
+      "image": null,
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(255, 213, 79, 0.25)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:airhorn-burst"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#757575",
+          "#424242"
+        ]
+      },
+      "text": {
+        "main": "VERY TLE. WOW.",
+        "sub": "{verdictLabel}",
+        "color": "#ffcdd2",
+        "font": "impact"
+      },
+      "accentColor": "#e53935",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:record-scratch"
+      ],
+      "volume": 1
+    }
+  }
+}

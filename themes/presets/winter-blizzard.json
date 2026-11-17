@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "winter-blizzard",
+  "name": "Winter Blizzard",
+  "description": "Crystalline snowstorm summit with sharp arctic blue hues.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "seasonal",
+    "winter",
+    "ice"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#e1f5fe",
+          "#b3e5fc",
+          "#81d4fa"
+        ]
+      },
+      "text": {
+        "main": "FROST PEAK CONQUERED",
+        "sub": "ICE COLD LOGIC · BEATS {runtimePercentile}%",
+        "subFallback": "ICE COLD LOGIC · {difficulty}",
+        "color": "#01579b",
+        "font": "clean"
+      },
+      "accentColor": "#ffffff",
+      "image": {
+        "src": "assets/images/snowflake.svg",
+        "position": "right"
+      },
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(129, 212, 250, 0.25)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:magic-sparkle"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#263238",
+          "#37474f"
+        ]
+      },
+      "text": {
+        "main": "AVALANCHE",
+        "sub": "{verdictLabel}",
+        "color": "#b0bec5",
+        "font": "clean"
+      },
+      "accentColor": "#81d4fa",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:defeat-down"
+      ],
+      "volume": 1
+    }
+  }
+}

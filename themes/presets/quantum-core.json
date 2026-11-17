@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "quantum-core",
+  "name": "Quantum Core",
+  "description": "Quantum superposition collapse into pure coherent calculation.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "scifi",
+    "quantum",
+    "neon"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#004e92",
+          "#001f3f"
+        ]
+      },
+      "text": {
+        "main": "QUANTUM COHERENCE",
+        "sub": "STATE COLLAPSED · BEATS {runtimePercentile}%",
+        "subFallback": "STATE COLLAPSED · {difficulty}",
+        "color": "#ffffff",
+        "font": "mono"
+      },
+      "accentColor": "#00c6ff",
+      "image": {
+        "src": "assets/images/circuit.svg",
+        "position": "right"
+      },
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(0, 114, 255, 0.22)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:laser-blast"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1f1c2c",
+          "#38324a"
+        ]
+      },
+      "text": {
+        "main": "DECOHERENCE",
+        "sub": "{verdictLabel}",
+        "color": "#ffffff",
+        "font": "mono"
+      },
+      "accentColor": "#00c6ff",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:cyber-glitch"
+      ],
+      "volume": 1
+    }
+  }
+}

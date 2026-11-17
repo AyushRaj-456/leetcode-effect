@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Kasagi (top curved lintel) -->
+  <path d="M10 25 Q60 15 110 25 L106 33 Q60 25 14 33 Z" fill="#e63946"/>
+  <!-- Shimaki (second lintel) -->
+  <rect x="20" y="36" width="80" height="7" rx="1.5" fill="#1d3557"/>
+  <!-- Gakuzuka (center tablet) -->
+  <rect x="56" y="36" width="8" height="14" fill="#e63946"/>
+  <!-- Nuki (horizontal crossbeam) -->
+  <rect x="16" y="50" width="88" height="6" fill="#e63946"/>
+  <!-- Hashira (pillars) -->
+  <path d="M28 42 L24 105 L34 105 L36 42 Z" fill="#e63946"/>
+  <path d="M92 42 L96 105 L86 105 L84 42 Z" fill="#e63946"/>
+  <!-- Nemaki (black base sleeves) -->
+  <rect x="23" y="92" width="12" height="13" rx="1" fill="#1d3557"/>
+  <rect x="85" y="92" width="12" height="13" rx="1" fill="#1d3557"/>
+</svg>

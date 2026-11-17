@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "neon-tokyo",
+  "name": "Neon Tokyo",
+  "description": "Futuristic Shinjuku skyline with cyan superconducting data flows.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "cyberpunk",
+    "tokyo",
+    "neon"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#05051a",
+          "#006699"
+        ]
+      },
+      "text": {
+        "main": "超電導 ACCESS",
+        "sub": "NEO TOKYO LINK · {runtimePercentile}%",
+        "subFallback": "NEO TOKYO LINK · {difficulty}",
+        "color": "#ffffff",
+        "font": "mono"
+      },
+      "accentColor": "#00f0ff",
+      "image": {
+        "src": "assets/images/circuit.svg",
+        "position": "right"
+      },
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(0, 240, 255, 0.2)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:cyber-glitch"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#190019",
+          "#3d003d"
+        ]
+      },
+      "text": {
+        "main": "CONNECTION DROP",
+        "sub": "{verdictLabel}",
+        "color": "#ff0055",
+        "font": "mono"
+      },
+      "accentColor": "#ff0055",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:glitch"
+      ],
+      "volume": 1
+    }
+  }
+}

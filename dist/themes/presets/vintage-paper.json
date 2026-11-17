@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "vintage-paper",
+  "name": "Vintage Paper",
+  "description": "Aged parchment, sumi ink, and elegant Japanese calligraphy.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": ["vintage", "paper", "calm"],
+  "accepted": {
+    "strip": {
+      "background": { "type": "gradient", "angle": 90, "stops": ["#c9a66b", "#e9d8a6"] },
+      "text": { "main": "見事", "sub": "ACCEPTED · BEATS {runtimePercentile}%", "subFallback": "ACCEPTED · {difficulty}", "color": "#2e1f14", "font": "brush" },
+      "accentColor": "#5c3d1e",
+      "image": { "src": "assets/images/sakura.svg", "position": "right" },
+      "speedLines": true
+    },
+    "overlay": { "tint": "rgba(92,61,30,0.2)" },
+    "sound": { "sources": ["builtin:victory-chime"], "volume": 1 }
+  },
+  "rejected": {
+    "strip": {
+      "background": { "type": "gradient", "angle": 90, "stops": ["#5c4033", "#8d6e63"] },
+      "text": { "main": "惜しい", "sub": "{verdictLabel}", "color": "#ffffff", "font": "brush" },
+      "accentColor": "#2e1f14",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": { "tint": "rgba(0,0,0,0.45)" },
+    "sound": { "sources": ["builtin:defeat-buzz"], "volume": 1 }
+  }
+}

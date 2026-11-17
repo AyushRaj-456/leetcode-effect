@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "id": "senpai-jp-female",
+  "name": "Calm Senpai",
+  "description": "Composed, warm, slightly teasing Japanese female voice.",
+  "author": "LeetCode Effects",
+  "gender": "female",
+  "language": "ja",
+  "style": "calm",
+  "tags": [
+    "female",
+    "japanese",
+    "calm",
+    "anime"
+  ],
+  "tts": {
+    "lang": "ja-JP",
+    "gender": "female",
+    "pitch": 0.9,
+    "rate": 0.9,
+    "hints": [
+      "kyoko",
+      "nanami",
+      "haruka",
+      "google 日本語"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "id": "senpai-jp-female-accepted-1",
+        "text": "お疲れさま。見事よ。"
+      },
+      {
+        "id": "senpai-jp-female-accepted-2",
+        "text": "ふふ、やるじゃない。"
+      },
+      {
+        "id": "senpai-jp-female-accepted-3",
+        "text": "正解よ。さすがね。"
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "id": "senpai-jp-female-accepted_first_try-1",
+        "text": "一発で通すなんて、驚いたわ。"
+      }
+    ],
+    "accepted_hard": [
+      {
+        "id": "senpai-jp-female-accepted_hard-1",
+        "text": "この難問を解くなんて、立派よ。"
+      }
+    ],
+    "combo_5": [
+      {
+        "id": "senpai-jp-female-combo_5-1",
+        "text": "いい流れね。このまま行きましょう。"
+      }
+    ],
+    "combo_10": [
+      {
+        "id": "senpai-jp-female-combo_10-1",
+        "text": "十連続。本当にすごいわ。"
+      }
+    ],
+    "combo_20": [
+      {
+        "id": "senpai-jp-female-combo_20-1",
+        "text": "もう誰も止められないわね。"
+      }
+    ],
+    "level_up": [
+      {
+        "id": "senpai-jp-female-level_up-1",
+        "text": "レベルアップ。おめでとう。"
+      }
+    ],
+    "rank_up": [
+      {
+        "id": "senpai-jp-female-rank_up-1",
+        "text": "ランクアップよ。誇っていいわ。"
+      }
+    ],
+    "rejected": [
+      {
+        "id": "senpai-jp-female-rejected-1",
+        "text": "惜しいわね。もう一度見直して。"
+      },
+      {
+        "id": "senpai-jp-female-rejected-2",
+        "text": "大丈夫、落ち着いて。"
+      },
+      {
+        "id": "senpai-jp-female-rejected-3",
+        "text": "まだ終わりじゃないわ。"
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "id": "senpai-jp-female-rejected_time_limit-1",
+        "text": "時間がかかりすぎね。工夫してみて。"
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "id": "senpai-jp-female-rejected_compile_error-1",
+        "text": "コンパイルエラーよ。落ち着いて確認して。"
+      }
+    ],
+    "mercy": [
+      {
+        "id": "senpai-jp-female-mercy-1",
+        "text": "少し休んでもいいのよ。あなたならできるわ。"
+      }
+    ]
+  }
+}

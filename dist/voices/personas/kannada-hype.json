@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "kannada-hype",
+  "name": "Kannada Hype",
+  "description": "High-energy, passionate Bengaluru tech spirit and hype.",
+  "author": "LeetCode Effects",
+  "gender": "male",
+  "language": "kn",
+  "style": "loud",
+  "tags": ["male", "kannada", "energetic", "indian"],
+  "tts": {
+    "lang": "kn-IN",
+    "gender": "male",
+    "pitch": 1.05,
+    "rate": 1.1,
+    "hints": ["kannada", "madhur", "google"]
+  },
+  "lines": {
+    "accepted": [
+      { "text": "ಸೂಪರ್ ಗುರು! ಕೋಡ್ ಪಕ್ಕಾ ಎಕ್ಸಿಕ್ಯೂಟ್ ಆಗಿದೆ!" },
+      { "text": "ಗೆದ್ದುಬಿಟ್ಟೆ ಗುರು! ಸಖತ್ ಆಗಿ ಸಾಲ್ವ್ ಮಾಡಿದ್ದೀಯ!" },
+      { "text": "ಅದ್ಭುತ ಸಾಲ್ವ್! ನಮ್ಮ ಲೆವೆಲ್ ಬೇರೆ ಗುರು!" }
+    ],
+    "accepted_first_try": [
+      { "text": "ಮೊದಲ ಪ್ರಯತ್ನದಲ್ಲೇ ಸಕ್ಸಸ್! ಪಕ್ಕಾ ಮಾಸ್ ಗುರು!" }
+    ],
+    "accepted_hard": [
+      { "text": "ಕಷ್ಟದ ಪ್ರಾಬ್ಲಂ ಕೂಡ ಕ್ಲಿಯರ್! ನಿನ್ನ ತಡೆ ಯಾರೂ ಇಲ್ಲ!" }
+    ],
+    "combo_5": [
+      { "text": "ಐದು ಸ್ಟ್ರೀಕ್ ಗುರು! ಕಿಕ್ ಏರುತ್ತಿದೆ ನೋಡು!" }
+    ],
+    "combo_10": [
+      { "text": "ಹತ್ತು ಸ್ಟ್ರೀಕ್ ಬಂತು! ನೀನು ಪಕ್ಕಾ ಲೆಜೆಂಡ್ ಗುರು!" }
+    ],
+    "level_up": [
+      { "text": "ಲೆವೆಲ್ ಅಪ್ ಆಯ್ತು! ಮುಂದಿನ ಟಾರ್ಗೆಟ್ ಮುಟ್ಟು!" }
+    ],
+    "rank_up": [
+      { "text": "ಹೊಸ ರ್ಯಾಂಕ್ ಗೆದ್ದಿದ್ದೀಯ! ಸಂಭ್ರಮ ಶುರು ಮಾಡು!" }
+    ],
+    "rejected": [
+      { "text": "ಏನೂ ತೊಂದರೆ ಇಲ್ಲ ಗುರು, ಇನ್ನೊಮ್ಮೆ ಟ್ರೈ ಮಾಡು!" },
+      { "text": "ಸಣ್ಣ ತಪ್ಪು ಗುರು, ಸರಿಪಡಿಸಿ ಮತ್ತೆ ಸಬ್ಮಿಟ್ ಮಾಡು!" }
+    ],
+    "rejected_wrong_answer": [
+      { "text": "ಆನ್ಸರ್ ಸ್ವಲ್ಪ ಮಿಸ್ ಆಯ್ತು. ಲಾಜಿಕ್ ಚೆಕ್ ಮಾಡು!" }
+    ],
+    "rejected_time_limit": [
+      { "text": "ಟೈಮ್ ಲಿಮಿಟ್ ಆಯ್ತು. ಕೋಡ್ ಸ್ವಲ್ಪ ಫಾಸ್ಟ್ ಮಾಡು!" }
+    ],
+    "mercy": [
+      { "text": "ಧೈರ್ಯ ಬಿಡಬೇಡ ಗುರು! ಕಮ್‌ಬ್ಯಾಕ್ ಪಕ್ಕಾ ಆಗುತ್ತೆ!" }
+    ]
+  }
+}

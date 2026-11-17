@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "id": "party-horn",
+  "name": "Party Horn",
+  "description": "Airhorn blast and confetti explosions for accidental geniuses.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "comedy",
+    "meme",
+    "party"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#ff007f",
+          "#ffea00",
+          "#00e5ff"
+        ]
+      },
+      "text": {
+        "main": "TASK FAILED SUCCESSFULLY",
+        "sub": "DID IT ON ACCIDENT · {runtimePercentile}%",
+        "subFallback": "DID IT ON ACCIDENT · {difficulty}",
+        "color": "#000000",
+        "font": "impact"
+      },
+      "accentColor": "#ff007f",
+      "image": null,
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(255, 234, 0, 0.25)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:airhorn-burst"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#333333",
+          "#555555"
+        ]
+      },
+      "text": {
+        "main": "BRUH MOMENT",
+        "sub": "{verdictLabel}",
+        "color": "#ffffff",
+        "font": "impact"
+      },
+      "accentColor": "#ff5252",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:sad-trombone"
+      ],
+      "volume": 1
+    }
+  }
+}

@@ -1,0 +1,240 @@
+:root {
+  --paper: #f6f4ee;
+  --ink: #14141a;
+  --cobalt: #1f4bff;
+  --cobalt-hover: #0d32c7;
+  --surface: #ebe7dd;
+  --card-bg: #ffffff;
+  --muted: #52525e;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #15161c;
+    --ink: #f1efe8;
+    --cobalt: #6f8dff;
+    --cobalt-hover: #96aeff;
+    --surface: #22242e;
+    --card-bg: #1c1d24;
+    --muted: #a3a19b;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  width: 320px;
+  margin: 0;
+  padding: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', 'Noto Sans JP', sans-serif;
+  overflow-x: hidden;
+}
+
+.popup-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.popup-header {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 10px;
+}
+
+.header-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+h1 {
+  margin: 0;
+  font: italic 900 28px/1 Impact, 'Arial Narrow Bold', sans-serif;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.level-badge {
+  background: var(--cobalt);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.bar {
+  height: 8px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  margin: 8px 0 4px;
+  overflow: hidden;
+}
+
+#fill {
+  height: 100%;
+  width: 0;
+  background: var(--cobalt);
+  transition: width 0.25s ease-out;
+}
+
+.xp-text {
+  font-size: 11px;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.empty-state {
+  background: var(--surface);
+  border: 2px dashed var(--ink);
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.empty-msg {
+  margin: 0;
+  color: var(--ink);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.stat-card {
+  border: 2px solid var(--ink);
+  background: var(--card-bg);
+  box-shadow: 2px 2px 0 var(--ink);
+  padding: 6px 4px;
+  text-align: center;
+}
+
+dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: .04em;
+}
+
+dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 900;
+  font-family: monospace;
+  line-height: 1.1;
+}
+
+.controls-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.mute-row {
+  font-weight: 600;
+}
+
+.row.stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.theme-select-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+select {
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--card-bg);
+  border: 2px solid var(--ink);
+  padding: 5px 8px;
+  width: 100%;
+  cursor: pointer;
+}
+
+.popup-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.button {
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  padding: 8px;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.button:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.button.play-btn {
+  background: var(--cobalt);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+.button.play-btn:hover {
+  background: var(--cobalt-hover);
+}
+
+.button.secondary:hover {
+  background: var(--surface);
+}
+
+.popup-notice {
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px dashed var(--ink);
+  padding: 6px;
+  margin: 4px 0 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 2px;
+}

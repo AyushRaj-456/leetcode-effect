@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "energetic-jp-boy",
+  "name": "Energetic Shonen Boy",
+  "description": "High-spirited shonen anime protagonist energy and grit.",
+  "author": "LeetCode Effects",
+  "gender": "male",
+  "language": "ja",
+  "style": "heroic",
+  "tags": ["male", "japanese", "shonen", "energetic"],
+  "tts": {
+    "lang": "ja-JP",
+    "gender": "male",
+    "pitch": 1.25,
+    "rate": 1.2,
+    "hints": ["keita", "ichiro", "google 日本語"]
+  },
+  "lines": {
+    "accepted": [
+      { "text": "よっしゃー！完全勝利だぜ！" },
+      { "text": "決まったあ！オレたちの勝ちだ！" },
+      { "text": "すっげえ！コードがバチッとハマったぜ！" }
+    ],
+    "accepted_first_try": [
+      { "text": "一撃必殺！最初の一発で仕留めたぜ！" }
+    ],
+    "accepted_hard": [
+      { "text": "激闘クリア！オレたちの魂は燃えてるぜ！" }
+    ],
+    "combo_5": [
+      { "text": "５連勝突破！まだまだ止まらねえぞ！" }
+    ],
+    "combo_10": [
+      { "text": "１０連勝達成！オレたち最強のコンビだな！" }
+    ],
+    "level_up": [
+      { "text": "レベルアップ！限界突破だぜ！" }
+    ],
+    "rank_up": [
+      { "text": "ランクアップだ！頂点まで突っ走るぞ！" }
+    ],
+    "rejected": [
+      { "text": "くそっ、まだだ！立ち上がれ、もう一回だ！" },
+      { "text": "これくらいの壁、ぶっ壊して進むだけだ！" }
+    ],
+    "rejected_wrong_answer": [
+      { "text": "惜しかったな！バグを突き止めて倒すぞ！" }
+    ],
+    "rejected_time_limit": [
+      { "text": "スピード勝負だ！もっと速く駆け抜けるぞ！" }
+    ],
+    "mercy": [
+      { "text": "何度倒れたっていい！最後に勝てばいいんだ！" }
+    ]
+  }
+}

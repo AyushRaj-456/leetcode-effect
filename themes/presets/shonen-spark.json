@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "shonen-spark",
+  "name": "Shonen Spark",
+  "description": "High-voltage lightning aura inspired by classic battle anime.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "anime",
+    "action",
+    "lightning"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#c62828",
+          "#d84315"
+        ]
+      },
+      "text": {
+        "main": "限界突破!",
+        "sub": "LIMIT BROKEN · BEATS {runtimePercentile}%",
+        "subFallback": "LIMIT BROKEN · {difficulty}",
+        "color": "#ffffff",
+        "font": "brush"
+      },
+      "accentColor": "#fff59d",
+      "image": {
+        "src": "assets/images/lightning.svg",
+        "position": "right"
+      },
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(255, 179, 0, 0.22)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:power-up"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1c1917",
+          "#44403c"
+        ]
+      },
+      "text": {
+        "main": "修行不足",
+        "sub": "{verdictLabel}",
+        "color": "#ffffff",
+        "font": "brush"
+      },
+      "accentColor": "#ff3d00",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:defeat-buzz"
+      ],
+      "volume": 1
+    }
+  }
+}

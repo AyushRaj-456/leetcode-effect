@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "id": "hindi-hype",
+  "name": "Hindi Hype",
+  "description": "Loud, energetic Hindi cheer.",
+  "author": "LeetCode Effects",
+  "gender": "male",
+  "language": "hi",
+  "style": "hype",
+  "tags": [
+    "male",
+    "hindi",
+    "energetic"
+  ],
+  "tts": {
+    "lang": "hi-IN",
+    "gender": "male",
+    "pitch": 1.0,
+    "rate": 1.15,
+    "hints": [
+      "hemant",
+      "google हिन्दी",
+      "ravi"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "id": "hindi-hype-accepted-1",
+        "text": "शाबाश! कमाल कर दिया!"
+      },
+      {
+        "id": "hindi-hype-accepted-2",
+        "text": "वाह! एकदम सही जवाब!"
+      },
+      {
+        "id": "hindi-hype-accepted-3",
+        "text": "ज़बरदस्त! सब टेस्ट पास!"
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "id": "hindi-hype-accepted_first_try-1",
+        "text": "पहली बार में ही! क्या बात है!"
+      }
+    ],
+    "accepted_hard": [
+      {
+        "id": "hindi-hype-accepted_hard-1",
+        "text": "मुश्किल सवाल भी हल कर दिया! गज़ब!"
+      }
+    ],
+    "combo_5": [
+      {
+        "id": "hindi-hype-combo_5-1",
+        "text": "पाँच लगातार! रुकना मत!"
+      }
+    ],
+    "combo_10": [
+      {
+        "id": "hindi-hype-combo_10-1",
+        "text": "दस लगातार! तुम तो आग हो!"
+      }
+    ],
+    "combo_20": [
+      {
+        "id": "hindi-hype-combo_20-1",
+        "text": "बीस लगातार! तुम लीजेंड हो!"
+      }
+    ],
+    "level_up": [
+      {
+        "id": "hindi-hype-level_up-1",
+        "text": "लेवल अप! बधाई हो!"
+      }
+    ],
+    "rank_up": [
+      {
+        "id": "hindi-hype-rank_up-1",
+        "text": "नया रैंक मुबारक हो!"
+      }
+    ],
+    "rejected": [
+      {
+        "id": "hindi-hype-rejected-1",
+        "text": "कोई बात नहीं, फिर से कोशिश करो!"
+      },
+      {
+        "id": "hindi-hype-rejected-2",
+        "text": "अरे, थोड़ा सा चूक गए!"
+      },
+      {
+        "id": "hindi-hype-rejected-3",
+        "text": "हिम्मत मत हारो!"
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "id": "hindi-hype-rejected_time_limit-1",
+        "text": "थोड़ा तेज़ करो! समय खत्म हो गया।"
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "id": "hindi-hype-rejected_compile_error-1",
+        "text": "कोड में गलती है, फिर से देखो।"
+      }
+    ],
+    "mercy": [
+      {
+        "id": "hindi-hype-mercy-1",
+        "text": "हार मत मानो, तुम कर सकते हो!"
+      }
+    ]
+  }
+}

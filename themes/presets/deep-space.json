@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "deep-space",
+  "name": "Deep Space",
+  "description": "Quiet majesty of deep interstellar space exploration.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "scifi",
+    "space",
+    "galaxy"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#000428",
+          "#004e92"
+        ]
+      },
+      "text": {
+        "main": "MISSION ACCOMPLISHED",
+        "sub": "ORBIT STABILIZED · BEATS {runtimePercentile}%",
+        "subFallback": "ORBIT STABILIZED · {difficulty}",
+        "color": "#e0f2fe",
+        "font": "clean"
+      },
+      "accentColor": "#38bdf8",
+      "image": {
+        "src": "assets/images/rocket.svg",
+        "position": "right"
+      },
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(0, 78, 146, 0.25)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:sub-drop"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#200122",
+          "#6f0000"
+        ]
+      },
+      "text": {
+        "main": "HULL BREACH",
+        "sub": "{verdictLabel}",
+        "color": "#ff5252",
+        "font": "clean"
+      },
+      "accentColor": "#ff1744",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:glitch"
+      ],
+      "volume": 1
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "state": "SUCCESS",
+  "status_code": 11,
+  "status_msg": "Wrong Answer",
+  "input": "[2,7,11,15]\n9",
+  "expected_output": "[0,1]",
+  "code_output": "[1,2]",
+  "runtime_percentile": null,
+  "memory_percentile": null,
+  "status_runtime": "0 ms",
+  "status_memory": "41.8 MB",
+  "total_correct": 12,
+  "total_testcases": 57
+}

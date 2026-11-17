@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "telenovela-narrator",
+  "name": "Telenovela Narrator",
+  "description": "Passionate, dramatic Spanish telenovela commentary.",
+  "author": "LeetCode Effects",
+  "gender": "male",
+  "language": "es",
+  "style": "dramatic",
+  "tags": ["male", "spanish", "dramatic", "telenovela"],
+  "tts": {
+    "lang": "es-ES",
+    "gender": "male",
+    "pitch": 0.95,
+    "rate": 1.0,
+    "hints": ["jorge", "alvaro", "google español", "diego", "carlos"]
+  },
+  "lines": {
+    "accepted": [
+      { "text": "¡Increíble! ¡El código ha triunfado con pasión!" },
+      { "text": "¡Aceptado! ¡El destino estaba de tu lado!" },
+      { "text": "¡Una victoria gloriosa que conmueve el alma!" }
+    ],
+    "accepted_first_try": [
+      { "text": "¡A la primera! ¡Ni en mis sueños más audaces!" }
+    ],
+    "accepted_hard": [
+      { "text": "¡Una dificultad suprema vencida con grandeza!" }
+    ],
+    "combo_5": [
+      { "text": "¡Cinco victorias consecutivas! ¡La pasión arde!" }
+    ],
+    "combo_10": [
+      { "text": "¡Diez triunfos! ¡Una racha legendaria de honor!" }
+    ],
+    "level_up": [
+      { "text": "¡Has alcanzado un nuevo nivel de grandeza!" }
+    ],
+    "rank_up": [
+      { "text": "¡Un ascenso digno del más valiente de los héroes!" }
+    ],
+    "rejected": [
+      { "text": "¡Qué tragedia! Pero la historia aún no termina." },
+      { "text": "El destino fue cruel hoy, pero renacerás." }
+    ],
+    "rejected_wrong_answer": [
+      { "text": "¡Una respuesta incorrecta! ¡Una traición de la lógica!" }
+    ],
+    "rejected_time_limit": [
+      { "text": "¡El tiempo se escapó entre los dedos como arena!" }
+    ],
+    "mercy": [
+      { "text": "¡Seca tus lágrimas! ¡El regreso triunfal comienza ya!" }
+    ]
+  }
+}

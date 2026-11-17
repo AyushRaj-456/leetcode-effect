@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "midnight-curse",
+  "name": "Midnight Curse",
+  "description": "Eerie supernatural banishment with dark gothic thunder.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "horror",
+    "dark",
+    "gothic"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#2b1055",
+          "#5472b5"
+        ]
+      },
+      "text": {
+        "main": "CURSE BANISHED",
+        "sub": "THE ENTITY RECOILS · {runtimePercentile}%",
+        "subFallback": "THE ENTITY RECOILS · {difficulty}",
+        "color": "#ffffff",
+        "font": "serif"
+      },
+      "accentColor": "#b388ff",
+      "image": {
+        "src": "assets/images/skull.svg",
+        "position": "right"
+      },
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(43, 16, 85, 0.3)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:thunder"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#0f051d",
+          "#2d0b38"
+        ]
+      },
+      "text": {
+        "main": "SOUL CONSUMED",
+        "sub": "{verdictLabel}",
+        "color": "#ff5252",
+        "font": "serif"
+      },
+      "accentColor": "#ea80fc",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.5)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:dramatic-sting"
+      ],
+      "volume": 1
+    }
+  }
+}

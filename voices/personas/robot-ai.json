@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "id": "robot-ai",
+  "name": "Robot AI",
+  "description": "Flat, deadpan machine voice.",
+  "author": "LeetCode Effects",
+  "gender": "neutral",
+  "language": "en",
+  "style": "robot",
+  "tags": [
+    "robot",
+    "scifi",
+    "comedy"
+  ],
+  "tts": {
+    "lang": "en-US",
+    "gender": "neutral",
+    "pitch": 0.4,
+    "rate": 0.9,
+    "hints": [
+      "google us english",
+      "microsoft"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "id": "robot-ai-accepted-1",
+        "text": "Test cases passed. Solution valid."
+      },
+      {
+        "id": "robot-ai-accepted-2",
+        "text": "Accepted. All systems nominal."
+      },
+      {
+        "id": "robot-ai-accepted-3",
+        "text": "Computation correct. Well done, human."
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "id": "robot-ai-accepted_first_try-1",
+        "text": "First attempt success. Probability low. Result confirmed."
+      }
+    ],
+    "accepted_hard": [
+      {
+        "id": "robot-ai-accepted_hard-1",
+        "text": "Difficulty hard. Solved. Respect registered."
+      }
+    ],
+    "combo_5": [
+      {
+        "id": "robot-ai-combo_5-1",
+        "text": "Streak five. Efficiency increasing."
+      }
+    ],
+    "combo_10": [
+      {
+        "id": "robot-ai-combo_10-1",
+        "text": "Streak ten. You may be a machine."
+      }
+    ],
+    "combo_20": [
+      {
+        "id": "robot-ai-combo_20-1",
+        "text": "Streak twenty. Warning. Superintelligence detected."
+      }
+    ],
+    "level_up": [
+      {
+        "id": "robot-ai-level_up-1",
+        "text": "Level increased."
+      }
+    ],
+    "rank_up": [
+      {
+        "id": "robot-ai-rank_up-1",
+        "text": "Rank upgrade installed."
+      }
+    ],
+    "rejected": [
+      {
+        "id": "robot-ai-rejected-1",
+        "text": "Error. Output incorrect."
+      },
+      {
+        "id": "robot-ai-rejected-2",
+        "text": "Solution rejected. Recompute."
+      },
+      {
+        "id": "robot-ai-rejected-3",
+        "text": "Failure detected. Retry advised."
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "id": "robot-ai-rejected_time_limit-1",
+        "text": "Timeout. Execution too slow."
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "id": "robot-ai-rejected_compile_error-1",
+        "text": "Compilation failed. Syntax invalid."
+      }
+    ],
+    "mercy": [
+      {
+        "id": "robot-ai-mercy-1",
+        "text": "Recalibrating morale. You are doing fine."
+      }
+    ]
+  }
+}

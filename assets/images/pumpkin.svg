@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Stem -->
+  <path d="M60 26 C58 14, 68 8, 72 6 C70 12, 66 18, 64 26 Z" fill="#2d6a4f"/>
+  <!-- Outer ribs -->
+  <ellipse cx="60" cy="68" rx="46" ry="38" fill="#d9480f"/>
+  <ellipse cx="60" cy="68" rx="34" ry="38" fill="#f76707"/>
+  <ellipse cx="60" cy="68" rx="18" ry="38" fill="#ff922b"/>
+  <!-- Carved eyes -->
+  <polygon points="42,50 34,62 50,62" fill="#1a1110"/>
+  <polygon points="78,50 70,62 86,62" fill="#1a1110"/>
+  <!-- Carved nose -->
+  <polygon points="60,65 55,73 65,73" fill="#1a1110"/>
+  <!-- Carved grin -->
+  <path d="M38 78 Q60 102 82 78 Q74 88 68 82 Q64 92 60 84 Q56 92 52 82 Q46 88 38 78 Z" fill="#1a1110"/>
+</svg>

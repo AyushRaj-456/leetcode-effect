@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "zen-garden",
+  "name": "Zen Garden",
+  "description": "Peaceful bamboo grove and raked stone meditation.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "zen",
+    "nature",
+    "peace"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1b5e20",
+          "#2e7d32",
+          "#388e3c"
+        ]
+      },
+      "text": {
+        "main": "悟り ENLIGHTENED",
+        "sub": "MINDFUL SOLUTION · {difficulty}",
+        "subFallback": "MINDFUL SOLUTION",
+        "color": "#ffffff",
+        "font": "brush"
+      },
+      "accentColor": "#c8e6c9",
+      "image": {
+        "src": "assets/images/bamboo.svg",
+        "position": "right"
+      },
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(46, 125, 50, 0.2)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:zen-gong"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#424242",
+          "#616161"
+        ]
+      },
+      "text": {
+        "main": "無念 DISTRACTED",
+        "sub": "{verdictLabel}",
+        "color": "#e0e0e0",
+        "font": "brush"
+      },
+      "accentColor": "#81c784",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:defeat-down"
+      ],
+      "volume": 1
+    }
+  }
+}

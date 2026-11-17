@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "wise-wizard",
+  "name": "Wise Old Wizard",
+  "description": "Ancient mystical sage deciphering arcane secrets of logic.",
+  "author": "LeetCode Effects",
+  "gender": "male",
+  "language": "en",
+  "style": "mystical",
+  "tags": ["male", "english", "wizard", "mystical", "fantasy"],
+  "tts": {
+    "lang": "en-GB",
+    "gender": "male",
+    "pitch": 0.7,
+    "rate": 0.85,
+    "hints": ["daniel", "george", "google uk english male"]
+  },
+  "lines": {
+    "accepted": [
+      { "text": "The ancient scrolls approve. Your spell is woven true." },
+      { "text": "Ah, remarkable harmony in the runes of your logic." },
+      { "text": "The riddle yields to your profound wisdom, traveler." }
+    ],
+    "accepted_first_try": [
+      { "text": "A flawless casting on the very first conjuration." }
+    ],
+    "accepted_hard": [
+      { "text": "The elder trials are conquered. You possess great power." }
+    ],
+    "combo_5": [
+      { "text": "Five incantations unbroken. The magical aura swells." }
+    ],
+    "combo_10": [
+      { "text": "Ten triumphs. You walk among the archmages now." }
+    ],
+    "level_up": [
+      { "text": "Your arcane reservoir deepens. Ascend, apprentice." }
+    ],
+    "rank_up": [
+      { "text": "A sacred title bestowed. Wear this mantle with honor." }
+    ],
+    "rejected": [
+      { "text": "A miscast syllable. The magic dissipates, for now." },
+      { "text": "Patience, young scholar. Even stars falter before rising." }
+    ],
+    "rejected_wrong_answer": [
+      { "text": "The scrying mirror reflects an unexpected prophecy." }
+    ],
+    "rejected_time_limit": [
+      { "text": "The sands of the hourglass fell before your ritual ceased." }
+    ],
+    "mercy": [
+      { "text": "Rest by the hearth, traveler. Wisdom comes with dawn." }
+    ]
+  }
+}

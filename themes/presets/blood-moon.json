@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "blood-moon",
+  "name": "Blood Moon",
+  "description": "Ominous midnight lunar eclipse conquered by late night grinders.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "unlock": "night_owl",
+  "tags": [
+    "horror",
+    "blood",
+    "night"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#4a0000",
+          "#b71c1c",
+          "#ff1744"
+        ]
+      },
+      "text": {
+        "main": "BLOOD MOON SURVIVED",
+        "sub": "MIDNIGHT MASTER · {runtimePercentile}%",
+        "subFallback": "MIDNIGHT MASTER · {difficulty}",
+        "color": "#ffffff",
+        "font": "serif"
+      },
+      "accentColor": "#ff8a80",
+      "image": {
+        "src": "assets/images/skull.svg",
+        "position": "right"
+      },
+      "speedLines": true
+    },
+    "overlay": {
+      "tint": "rgba(183, 28, 28, 0.35)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:thunder"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#110000",
+          "#220000"
+        ]
+      },
+      "text": {
+        "main": "FELL TO THE NIGHT",
+        "sub": "{verdictLabel}",
+        "color": "#ff5252",
+        "font": "serif"
+      },
+      "accentColor": "#ff1744",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.55)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:heartbeat"
+      ],
+      "volume": 1
+    }
+  }
+}

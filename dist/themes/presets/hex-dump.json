@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "hex-dump",
+  "name": "Hex Dump",
+  "description": "Raw low-level byte stream inspection with glowing memory addresses.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "hacker",
+    "hex",
+    "low-level"
+  ],
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#121212",
+          "#007e33"
+        ]
+      },
+      "text": {
+        "main": "0x00: BUFFER PROCESSED",
+        "sub": "RETURN CODE 0 · BEATS {runtimePercentile}%",
+        "subFallback": "RETURN CODE 0 · {difficulty}",
+        "color": "#ffffff",
+        "font": "mono"
+      },
+      "accentColor": "#00e676",
+      "image": {
+        "src": "assets/images/circuit.svg",
+        "position": "right"
+      },
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 230, 118, 0.18)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:cyber-glitch"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1a1a1a",
+          "#d50000"
+        ]
+      },
+      "text": {
+        "main": "0xFF: KERNEL PANIC",
+        "sub": "{verdictLabel}",
+        "color": "#ffffff",
+        "font": "mono"
+      },
+      "accentColor": "#d50000",
+      "image": null,
+      "speedLines": false
+    },
+    "overlay": {
+      "tint": "rgba(0, 0, 0, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:glitch"
+      ],
+      "volume": 1
+    }
+  }
+}
