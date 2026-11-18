@@ -13,37 +13,38 @@
 
     <div class="controls-section">
       <label class="toggle-row">
+        <input type="checkbox" id="enabled">
+        <span>Effects on</span>
+      </label>
+
+      <label class="toggle-row">
         <input type="checkbox" id="muted">
         <span>Mute sounds</span>
       </label>
 
-      <label class="toggle-row">
-        <input type="checkbox" id="voiceEnabled">
-        <span>Voice personas</span>
-      </label>
-
-      <div class="theme-collapse-wrap">
-        <button type="button" id="btnToggleThemes" class="theme-toggle-header" aria-expanded="false" aria-controls="themeSelectGroup">
-          <span class="theme-toggle-title">Themes</span>
-          <span id="themeToggleState" class="theme-toggle-badge">Show ▼</span>
-        </button>
-        <div id="themeSelectGroup" class="theme-select-group" hidden>
-          <label class="select-label">Win theme
-            <select id="popupAcceptedTheme" aria-label="Quick switch win theme"></select>
-          </label>
-          <label class="select-label">Loss theme
-            <select id="popupRejectedTheme" aria-label="Quick switch loss theme"></select>
-          </label>
+      <div class="currently-using-box" id="popupCurrentlyUsing" aria-live="polite">
+        <div class="currently-using-item">
+          <span class="cu-label">Theme:</span>
+          <span id="popupActiveTheme" class="cu-val">Anime Studio</span>
+        </div>
+        <div class="currently-using-item">
+          <span class="cu-label">Voice:</span>
+          <span id="popupActiveVoice" class="cu-val">Deep Commander</span>
         </div>
       </div>
     </div>
 
-    <div class="popup-actions">
-      <button type="button" id="btnCustomize" class="button primary-action">Customize Voice & Artwork</button>
-      <button type="button" id="btnPreview" class="button secondary">Preview animation</button>
-      <button type="button" id="btnShareLastWin" class="button secondary">Share last win</button>
+    <div class="preview-section">
+      <span class="preview-label">Preview</span>
+      <div class="preview-button-row">
+        <button type="button" id="btnPlayWin" class="button-preview">Play a win</button>
+        <button type="button" id="btnPlayLoss" class="button-preview">Play a loss</button>
+      </div>
     </div>
-    <p id="popupNotice" class="popup-notice" style="display:none"></p>
+
+    <div class="popup-actions">
+      <button type="button" id="linkOpenSettings" class="settings-link-btn">Open settings</button>
+    </div>
   </div>
   <script src="popup.js"></script>
 </body>

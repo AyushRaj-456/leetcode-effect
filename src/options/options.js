@@ -1,8 +1,9 @@
 import {
   getSettings,
-  saveSettings,
+  saveSettings as baseSaveSettings,
   onStorageChanged,
   cleanupLegacyData,
+  DEFAULT_SETTINGS,
 } from '../shared/storage.js';
 import { loadAllThemes, pickTheme } from '../themes/loader.js';
 import { play } from '../content/renderer.js';
@@ -34,6 +35,23 @@ import { validatePersona } from '../voice/validate.js';
 
 const $ = (id) => document.getElementById(id);
 
+let saveIndicatorTimeout = null;
+function showSavedIndicator() {
+  const el = $('saveIndicator');
+  if (!el) return;
+  el.style.display = 'block';
+  if (saveIndicatorTimeout) clearTimeout(saveIndicatorTimeout);
+  saveIndicatorTimeout = setTimeout(() => {
+    el.style.display = 'none';
+  }, 1500);
+}
+
+async function saveSettings(patch) {
+  const s = await baseSaveSettings(patch);
+  showSavedIndicator();
+  return s;
+}
+
 if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
   history.scrollRestoration = 'manual';
 }
@@ -55,44 +73,121 @@ let activeTag = 'all';
 let searchQuery = '';
 
 function updateStickyBar() {
-  const modeBadge = $('activeModeBadge');
-  const winThemeEl = $('activeWinTheme');
-  const winDot = $('activeWinDot');
-  const lossThemeEl = $('activeLossTheme');
-  const lossDot = $('activeLossDot');
-  const audioSummary = $('activeAudioSummary');
+  if ($('topBarEnabled')) $('topBarEnabled').checked = settings.enabled !== false;
+  if ($('enabled')) $('enabled').checked = settings.enabled !== false;
+  if ($('muted')) $('muted').checked = !!settings.muted;
+  if ($('calmAnimations')) $('calmAnimations').checked = !!settings.calmAnimations;
+  if ($('separateWinLossThemes')) $('separateWinLossThemes').checked = !!settings.separateWinLossThemes;
+  if ($('volume')) $('volume').value = settings.volume;
 
   const isRandom = settings.themeMode === 'random';
-  if (modeBadge) {
-    modeBadge.textContent = isRandom ? 'Random' : 'Fixed';
-    modeBadge.style.background = isRandom ? 'var(--cobalt)' : 'var(--ink)';
-  }
-
   const winTheme = themes.find((t) => t.id === settings.acceptedThemeId) || themes[0];
   const lossTheme = themes.find((t) => t.id === settings.rejectedThemeId) || themes[0];
 
-  if (winThemeEl && winTheme) {
-    winThemeEl.textContent = isRandom ? `${winTheme.name} (Shuffle)` : winTheme.name;
-    const s = winTheme.accepted?.strip;
-    if (winDot && s) {
-      winDot.style.background = safeColor(s.accentColor, '#1f4bff');
-    }
-  }
-
-  if (lossThemeEl && lossTheme) {
-    lossThemeEl.textContent = isRandom ? `${lossTheme.name} (Shuffle)` : lossTheme.name;
-    const s = lossTheme.rejected?.strip;
-    if (lossDot && s) {
-      lossDot.style.background = safeColor(s.accentColor, '#b71c1c');
-    }
-  }
-
-  if (audioSummary) {
-    if (settings.muted) {
-      audioSummary.textContent = 'Muted';
+  // Currently using card
+  const winThemeEl = $('activeWinTheme');
+  if (winThemeEl) {
+    if (isRandom) {
+      winThemeEl.textContent = 'Surprise me (random)';
+    } else if (settings.separateWinLossThemes && settings.acceptedThemeId !== settings.rejectedThemeId) {
+      winThemeEl.textContent = `${winTheme?.name || 'Theme'} (wins) / ${lossTheme?.name || 'Theme'} (losses)`;
     } else {
-      audioSummary.textContent = `Sound on (${Math.round(settings.volume * 100)}%)`;
+      winThemeEl.textContent = winTheme ? winTheme.name : 'Anime Studio';
     }
+  }
+
+  const voiceSummary = $('activeVoiceSummary');
+  if (voiceSummary) {
+    if (!settings.voiceEnabled) {
+      voiceSummary.textContent = 'Off';
+    } else if (settings.voiceIds && settings.voiceIds.length > 0) {
+      if (settings.voiceIds.length === 1) {
+        const p = personas.find((item) => item.id === settings.voiceIds[0]);
+        voiceSummary.textContent = p ? p.name : settings.voiceIds[0];
+      } else {
+        voiceSummary.textContent = `Random (${settings.voiceIds.length} voices)`;
+      }
+    } else {
+      voiceSummary.textContent = 'None';
+    }
+  }
+
+  const soundSummary = $('activeSoundSummary');
+  if (soundSummary) {
+    if (settings.muted) {
+      soundSummary.textContent = 'Muted';
+    } else {
+      const activeSound = winTheme?.accepted?.sound || 'Victory Rise';
+      soundSummary.textContent = typeof activeSound === 'string' ? activeSound : (activeSound?.id || 'Custom');
+    }
+  }
+
+  // Level 1 Overview cards
+  if ($('overviewThemeName') && winTheme) {
+    $('overviewThemeName').textContent = isRandom ? 'Surprise me (random)' : winTheme.name;
+    if ($('overviewThemeTags')) $('overviewThemeTags').textContent = (winTheme.tags || []).join(', ');
+  }
+
+  if ($('overviewVoiceName')) {
+    const activeVoice = personas.find((p) => p.id === settings.voiceIds?.[0]) || personas[0];
+    if (activeVoice) {
+      $('overviewVoiceName').textContent = settings.voiceIds?.length > 1
+        ? `${activeVoice.name} (+${settings.voiceIds.length - 1} more)`
+        : activeVoice.name;
+      if ($('overviewVoiceDesc')) $('overviewVoiceDesc').textContent = activeVoice.description || '';
+    }
+  }
+
+  if ($('overviewSoundName')) {
+    const curSound = winTheme?.accepted?.sound || 'Victory Rise';
+    $('overviewSoundName').textContent = typeof curSound === 'string' ? curSound : (curSound?.id || 'Custom');
+  }
+}
+
+async function previewCurrent(side = 'accepted') {
+  if (!settings) settings = await getSettings();
+  const isWin = side === 'accepted';
+  const targetThemeId = isWin ? settings.acceptedThemeId : settings.rejectedThemeId;
+  const activeTheme = themes.find((t) => t.id === targetThemeId) || themes[0];
+  const sideConfig = isWin ? activeTheme?.accepted : activeTheme?.rejected;
+  const view = isWin ? SAMPLE : { ...SAMPLE, verdict: 'wrong_answer', verdictLabel: 'Wrong Answer', runtimePercentile: null };
+
+  if (sideConfig) {
+    const voiceOn = !settings.muted && settings.voiceEnabled && settings.voiceLayering !== 'sfx-only';
+    if (!settings.muted && (settings.voiceLayering !== 'voice-only' || !settings.voiceEnabled)) {
+      playSound(sideConfig.sound, settings);
+    }
+
+    let voicePromise = null;
+    if (voiceOn) {
+      const pick = pickVoiceLine({
+        personas,
+        selectedIds: settings.voiceIds,
+        mode: settings.voiceIds?.length > 1 ? 'random' : 'fixed',
+        side: isWin ? 'accepted' : 'rejected',
+        view,
+        effects: [],
+        overrides: settings.voiceOverrides,
+      });
+      if (pick) {
+        const delay = settings.voiceLayering === 'both' ? 350 : 0;
+        voicePromise = new Promise((resolve) => {
+          setTimeout(async () => {
+            try {
+              await playVoiceLine(pick, settings);
+            } finally {
+              resolve();
+            }
+          }, delay);
+        });
+      }
+    }
+
+    await play(isWin ? 'accepted' : 'wrong_answer', sideConfig, view, {
+      settings,
+      effects: [],
+      holdUntil: voicePromise,
+    });
   }
 }
 
@@ -133,57 +228,180 @@ function bindGeneral() {
       el.checked = key === 'screenShake' ? settings.screenShake !== false : !!settings[key];
       el.addEventListener('change', async (e) => {
         settings = await saveSettings({ [key]: e.target.checked });
+        updateStickyBar();
       });
     }
   }
+
+  // Master switch in Top Bar
+  const topBarEnabled = $('topBarEnabled');
+  if (topBarEnabled) {
+    topBarEnabled.checked = settings.enabled !== false;
+    topBarEnabled.addEventListener('change', async (e) => {
+      settings = await saveSettings({ enabled: e.target.checked });
+      if ($('enabled')) $('enabled').checked = e.target.checked;
+      updateStickyBar();
+    });
+  }
+
+  // Calmer animations toggle
+  const calmEl = $('calmAnimations');
+  if (calmEl) {
+    calmEl.checked = !!settings.calmAnimations;
+    calmEl.addEventListener('change', async (e) => {
+      settings = await saveSettings({ calmAnimations: e.target.checked });
+      updateStickyBar();
+    });
+  }
+
+  // Separate win/loss themes toggle
+  const sepThemesEl = $('separateWinLossThemes');
+  if (sepThemesEl) {
+    sepThemesEl.checked = !!settings.separateWinLossThemes;
+    sepThemesEl.addEventListener('change', async (e) => {
+      settings = await saveSettings({ separateWinLossThemes: e.target.checked });
+      updateStickyBar();
+      renderGallery();
+    });
+  }
+
+  // "How it works" dismissal
+  const howItWorks = $('howItWorksRow');
+  const btnDismissHow = $('btnDismissHowItWorks');
+  if (settings.hasSeenHowItWorks && howItWorks) {
+    howItWorks.style.display = 'none';
+  }
+  btnDismissHow?.addEventListener('click', async () => {
+    if (howItWorks) howItWorks.style.display = 'none';
+    settings = await saveSettings({ hasSeenHowItWorks: true });
+  });
+
+  // Top Bar Preview menu & buttons
+  const btnTopPreview = $('btnTopBarPreview');
+  const topPreviewMenu = $('topBarPreviewMenu');
+  btnTopPreview?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isClosed = topPreviewMenu.hidden;
+    topPreviewMenu.hidden = !isClosed;
+    btnTopPreview.setAttribute('aria-expanded', String(isClosed));
+  });
+  document.addEventListener('click', () => {
+    if (topPreviewMenu && !topPreviewMenu.hidden) {
+      topPreviewMenu.hidden = true;
+      btnTopPreview?.setAttribute('aria-expanded', 'false');
+    }
+  });
+  $('btnPreviewWinTop')?.addEventListener('click', () => {
+    topPreviewMenu.hidden = true;
+    previewCurrent('accepted');
+  });
+  $('btnPreviewLossTop')?.addEventListener('click', () => {
+    topPreviewMenu.hidden = true;
+    previewCurrent('rejected');
+  });
+
+  // First screen & overview Play buttons
+  $('btnPreviewCurrent')?.addEventListener('click', () => {
+    previewCurrent('accepted');
+  });
+  $('btnPlayActiveTheme')?.addEventListener('click', () => {
+    const t = themes.find((item) => item.id === settings.acceptedThemeId) || themes[0];
+    if (t) preview(t, 'accepted');
+  });
+  $('btnPlayActiveVoiceSample')?.addEventListener('click', () => {
+    const activeId = settings.voiceIds?.[0];
+    const p = personas.find((item) => item.id === activeId) || personas[0];
+    if (p) previewVoice(p, 'win');
+  });
+  $('btnPlayActiveSound')?.addEventListener('click', () => {
+    const t = themes.find((item) => item.id === settings.acceptedThemeId) || themes[0];
+    const snd = t?.accepted?.sound || 'bell';
+    playSound(snd, settings);
+  });
+
+  // Reset defaults button
+  $('btnResetDefaults')?.addEventListener('click', async () => {
+    const ok = confirm('This will reset your themes, voices and preferences. Your custom themes and voices will not be deleted.');
+    if (!ok) return;
+    const preservedCustomThemes = settings.customThemes || [];
+    const preservedCustomPersonas = settings.customPersonas || [];
+    settings = await saveSettings({
+      ...DEFAULT_SETTINGS,
+      customThemes: preservedCustomThemes,
+      customPersonas: preservedCustomPersonas,
+    });
+    location.reload();
+  });
+
   $('muted').checked = !!settings.muted;
   $('muted').addEventListener('change', async (e) => {
     settings = await saveSettings({ muted: e.target.checked });
     updateStickyBar();
   });
+
   for (const key of ['durationScale']) {
-    $(key).value = settings[key];
-    $(key).addEventListener('input', async (e) => {
-      settings = await saveSettings({ [key]: Number(e.target.value) });
-    });
+    const el = $(key);
+    if (el) {
+      el.value = settings[key];
+      el.addEventListener('input', async (e) => {
+        settings = await saveSettings({ [key]: Number(e.target.value) });
+      });
+    }
   }
+
   $('volume').value = settings.volume;
   $('volume').addEventListener('input', async (e) => {
     settings = await saveSettings({ volume: Number(e.target.value) });
     updateStickyBar();
   });
-  $('themeMode').value = settings.themeMode;
-  $('themeMode').addEventListener('change', async (e) => {
-    settings = await saveSettings({ themeMode: e.target.value });
-    updateStickyBar();
-    updateThemesSummary();
-    renderGallery();
-  });
+
+  const themeModeEl = $('themeMode');
+  if (themeModeEl) {
+    themeModeEl.value = settings.themeMode;
+    themeModeEl.addEventListener('change', async (e) => {
+      settings = await saveSettings({ themeMode: e.target.value });
+      updateStickyBar();
+      updateThemesSummary();
+      renderGallery();
+    });
+  }
 }
 
 function bindVoice() {
-  $('voiceEnabled').checked = settings.voiceEnabled;
-  $('voiceEnabled').addEventListener('change', async (e) => {
+  $('voiceEnabled')?.addEventListener('change', async (e) => {
     settings = await saveSettings({ voiceEnabled: e.target.checked });
+    updateStickyBar();
   });
-  $('voiceLocalOnly').checked = settings.voiceLocalOnly;
-  $('voiceLocalOnly').addEventListener('change', async (e) => {
+  if ($('voiceEnabled')) $('voiceEnabled').checked = settings.voiceEnabled;
+
+  $('voiceLocalOnly')?.addEventListener('change', async (e) => {
     settings = await saveSettings({ voiceLocalOnly: e.target.checked });
     renderVoices();
   });
+  if ($('voiceLocalOnly')) $('voiceLocalOnly').checked = settings.voiceLocalOnly;
+
   for (const key of ['voiceMode', 'voiceLayering']) {
-    $(key).value = settings[key];
-    $(key).addEventListener('change', async (e) => {
-      settings = await saveSettings({ [key]: e.target.value });
-      if (key === 'voiceMode') {
-        updateVoicesSummary();
-      }
+    const el = $(key);
+    if (el) {
+      el.value = settings[key];
+      el.addEventListener('change', async (e) => {
+        settings = await saveSettings({ [key]: e.target.value });
+        if (key === 'voiceMode') {
+          updateVoicesSummary();
+        }
+      });
+    }
+  }
+
+  const voiceVol = $('voiceVolume');
+  if (voiceVol) {
+    voiceVol.value = settings.voiceVolume;
+    voiceVol.addEventListener('input', async (e) => {
+      settings = await saveSettings({ voiceVolume: Number(e.target.value) });
     });
   }
-  $('voiceVolume').value = settings.voiceVolume;
-  $('voiceVolume').addEventListener('input', async (e) => {
-    settings = await saveSettings({ voiceVolume: Number(e.target.value) });
-  });
+
+  populateAdvancedVoiceTuning();
 
   // Per-verdict persona overrides
   $('voiceOverrideAccepted')?.addEventListener('change', async (e) => {
@@ -275,6 +493,54 @@ function bindVoice() {
   // Voice help modal close
   $('btnCloseVoiceHelp')?.addEventListener('click', () => {
     $('voiceInstallGuideModal').style.display = 'none';
+  });
+}
+
+function populateAdvancedVoiceTuning() {
+  const sel = $('voiceTuningSelect');
+  if (!sel) return;
+  sel.replaceChildren();
+  for (const p of personas) {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.name;
+    sel.appendChild(opt);
+  }
+  const updateTuningSliders = () => {
+    const pId = sel.value;
+    const p = personas.find((item) => item.id === pId);
+    const tuning = settings?.personaTuning?.[pId] || {};
+    const pitch = tuning.pitch !== undefined ? tuning.pitch : (p?.tts?.pitch ?? 1.0);
+    const rate = tuning.rate !== undefined ? tuning.rate : (p?.tts?.rate ?? 1.0);
+    if ($('voiceTuningPitch')) $('voiceTuningPitch').value = pitch;
+    if ($('voiceTuningRate')) $('voiceTuningRate').value = rate;
+    if ($('voiceTuningPitchVal')) $('voiceTuningPitchVal').textContent = Number(pitch).toFixed(2);
+    if ($('voiceTuningRateVal')) $('voiceTuningRateVal').textContent = Number(rate).toFixed(2);
+  };
+  sel.addEventListener('change', updateTuningSliders);
+  updateTuningSliders();
+
+  const saveVoiceTuning = async () => {
+    const pId = sel.value;
+    const pitch = parseFloat($('voiceTuningPitch').value);
+    const rate = parseFloat($('voiceTuningRate').value);
+    if ($('voiceTuningPitchVal')) $('voiceTuningPitchVal').textContent = pitch.toFixed(2);
+    if ($('voiceTuningRateVal')) $('voiceTuningRateVal').textContent = rate.toFixed(2);
+    const tuning = {
+      ...(settings.personaTuning || {}),
+      [pId]: { pitch, rate },
+    };
+    settings = await saveSettings({ personaTuning: tuning });
+  };
+
+  $('voiceTuningPitch')?.addEventListener('input', saveVoiceTuning);
+  $('voiceTuningRate')?.addEventListener('input', saveVoiceTuning);
+  $('btnResetSelectedVoiceTuning')?.addEventListener('click', async () => {
+    const pId = sel.value;
+    const tuning = { ...(settings.personaTuning || {}) };
+    delete tuning[pId];
+    settings = await saveSettings({ personaTuning: tuning });
+    updateTuningSliders();
   });
 }
 
@@ -747,108 +1013,24 @@ async function renderVoices() {
       actions.appendChild(btnEdit);
     }
 
-    // Per-Persona TTS Tuning Drawer (Change 4)
-    const tuning = settings.personaTuning?.[p.id] || {};
-    const curPitch = tuning.pitch !== undefined ? tuning.pitch : (p.tts?.pitch ?? 1.0);
-    const curRate = tuning.rate !== undefined ? tuning.rate : (p.tts?.rate ?? 1.0);
-    const defPitch = p.tts?.pitch ?? 1.0;
-    const defRate = p.tts?.rate ?? 1.0;
-    const isCustomized = (tuning.pitch !== undefined && Math.abs(tuning.pitch - defPitch) > 0.001) ||
-                         (tuning.rate !== undefined && Math.abs(tuning.rate - defRate) > 0.001);
-
-    const drawerId = `tuning-${p.id}`;
-    const toggleBtn = document.createElement('button');
-    toggleBtn.type = 'button';
-    toggleBtn.className = 'btn-toggle-tuning';
-    toggleBtn.setAttribute('aria-expanded', 'false');
-    toggleBtn.setAttribute('aria-controls', drawerId);
-
-    const renderToggleBtn = (customized) => {
-      toggleBtn.innerHTML = `
-        <span class="tuning-toggle-label">
-          <svg class="tuning-chevron" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          <span>Voice tuning</span>
-        </span>
-        ${customized ? '<span class="badge-customized">Customized</span>' : ''}
-      `;
-    };
-    renderToggleBtn(isCustomized);
-
-    const tuningDrawer = document.createElement('div');
-    tuningDrawer.className = 'persona-tuning-drawer';
-    tuningDrawer.id = drawerId;
-    tuningDrawer.hidden = true;
-
-    toggleBtn.addEventListener('click', () => {
-      const isExpanded = toggleBtn.getAttribute('aria-expanded') === 'true';
-      const nextExpanded = !isExpanded;
-      toggleBtn.setAttribute('aria-expanded', String(nextExpanded));
-      tuningDrawer.hidden = !nextExpanded;
-      const chevron = toggleBtn.querySelector('.tuning-chevron');
-      if (chevron) {
-        chevron.style.transform = nextExpanded ? 'rotate(90deg)' : 'none';
+    const btnAdjust = document.createElement('button');
+    btnAdjust.type = 'button';
+    btnAdjust.className = 'button small';
+    btnAdjust.textContent = 'Adjust';
+    btnAdjust.title = 'Adjust pitch and speed in Advanced settings';
+    btnAdjust.addEventListener('click', () => {
+      const adv = $('accAdvanced');
+      if (adv) adv.open = true;
+      const sel = $('voiceTuningSelect');
+      if (sel) {
+        sel.value = p.id;
+        sel.dispatchEvent(new Event('change'));
       }
+      $('voiceTuningSection')?.scrollIntoView({ behavior: 'smooth' });
     });
+    actions.appendChild(btnAdjust);
 
-    const tuningBox = document.createElement('div');
-    tuningBox.className = 'persona-tuning-box';
-
-    tuningBox.innerHTML = `
-      <div class="persona-tuning-title">
-        <span>TTS Voice Tuning</span>
-        <button type="button" class="button small btn-reset-tuning">Reset Defaults</button>
-      </div>
-      <div class="persona-tuning-grid">
-        <label class="row stack">Pitch: <strong class="val-pitch">${Number(curPitch).toFixed(2)}</strong>
-          <input type="range" class="slider-pitch" min="0.5" max="2.0" step="0.05" value="${curPitch}">
-        </label>
-        <label class="row stack">Rate: <strong class="val-rate">${Number(curRate).toFixed(2)}</strong>
-          <input type="range" class="slider-rate" min="0.5" max="2.0" step="0.05" value="${curRate}">
-        </label>
-      </div>
-      <span class="pitch-warning">Note: Some browser voices (e.g. certain Android/Google voices) ignore pitch modulation.</span>
-    `;
-
-    const sliderPitch = tuningBox.querySelector('.slider-pitch');
-    const sliderRate = tuningBox.querySelector('.slider-rate');
-    const valPitch = tuningBox.querySelector('.val-pitch');
-    const valRate = tuningBox.querySelector('.val-rate');
-    const btnReset = tuningBox.querySelector('.btn-reset-tuning');
-
-    const updateTuning = async () => {
-      const pitchVal = parseFloat(sliderPitch.value);
-      const rateVal = parseFloat(sliderRate.value);
-      valPitch.textContent = pitchVal.toFixed(2);
-      valRate.textContent = rateVal.toFixed(2);
-      const newTuning = {
-        ...(settings.personaTuning || {}),
-        [p.id]: { pitch: pitchVal, rate: rateVal },
-      };
-      settings = await saveSettings({ personaTuning: newTuning });
-      const changed = Math.abs(pitchVal - defPitch) > 0.001 || Math.abs(rateVal - defRate) > 0.001;
-      renderToggleBtn(changed);
-      const chevron = toggleBtn.querySelector('.tuning-chevron');
-      if (chevron) chevron.style.transform = tuningDrawer.hidden ? 'none' : 'rotate(90deg)';
-    };
-
-    sliderPitch.addEventListener('input', updateTuning);
-    sliderRate.addEventListener('input', updateTuning);
-
-    btnReset.addEventListener('click', async () => {
-      const newTuning = { ...(settings.personaTuning || {}) };
-      delete newTuning[p.id];
-      settings = await saveSettings({ personaTuning: newTuning });
-      sliderPitch.value = defPitch;
-      sliderRate.value = defRate;
-      valPitch.textContent = Number(defPitch).toFixed(2);
-      valRate.textContent = Number(defRate).toFixed(2);
-      renderToggleBtn(false);
-      const chevron = toggleBtn.querySelector('.tuning-chevron');
-      if (chevron) chevron.style.transform = tuningDrawer.hidden ? 'none' : 'rotate(90deg)';
-    });
-
-    tuningDrawer.appendChild(tuningBox);
-    body.append(label, desc, tags, using, helpActionWrap, actions, toggleBtn, tuningDrawer);
+    body.append(label, desc, tags, using, helpActionWrap, actions);
     card.appendChild(body);
     g.appendChild(card);
   }
@@ -1006,12 +1188,22 @@ function buildRandomCard() {
   const body = document.createElement('div');
   body.className = 'card-body';
 
+  const titleRow = document.createElement('div');
+  titleRow.className = 'card-title-row';
   const h = document.createElement('h3');
-  h.textContent = 'Random Mode';
+  h.textContent = 'Surprise me';
+  titleRow.appendChild(h);
+
+  if (isRandom) {
+    const inUseBadge = document.createElement('span');
+    inUseBadge.className = 'badge-in-use';
+    inUseBadge.textContent = 'In use';
+    titleRow.appendChild(inUseBadge);
+  }
 
   const desc = document.createElement('p');
   desc.className = 'desc';
-  desc.textContent = 'Surprise me! Chooses a different theme at random for every submission result.';
+  desc.textContent = 'A different theme every time.';
 
   const tags = document.createElement('p');
   tags.className = 'tags';
@@ -1022,19 +1214,19 @@ function buildRandomCard() {
 
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.textContent = isRandom ? 'Active: Random Mode' : 'Use Random Mode';
+  btn.textContent = isRandom ? 'In use: Surprise me' : 'Use Surprise me';
   btn.setAttribute('aria-pressed', String(isRandom));
   btn.addEventListener('click', async () => {
     const nextMode = settings.themeMode === 'random' ? 'fixed' : 'random';
     settings = await saveSettings({ themeMode: nextMode });
-    $('themeMode').value = nextMode;
+    if ($('themeMode')) $('themeMode').value = nextMode;
     updateStickyBar();
     updateThemesSummary();
     renderGallery();
   });
   actions.appendChild(btn);
 
-  body.append(h, desc, tags, actions);
+  body.append(titleRow, desc, tags, actions);
   card.append(preview, body);
   return card;
 }
@@ -1143,14 +1335,27 @@ function renderGallery() {
   for (const t of list) {
     const card = document.createElement('div');
     const isWin = settings.acceptedThemeId === t.id && settings.themeMode === 'fixed';
-    card.className = 'card' + (isWin ? ' active-win' : '');
+    const isLoss = settings.rejectedThemeId === t.id && settings.themeMode === 'fixed';
+    const isSelected = isWin || isLoss;
+    card.className = 'card' + (isSelected ? ' active-win' : '');
 
     const mini = buildMiniaturePreview(t, 'accepted');
 
     const body = document.createElement('div');
     body.className = 'card-body';
+
+    const titleRow = document.createElement('div');
+    titleRow.className = 'card-title-row';
     const h = document.createElement('h3');
     h.textContent = t.name;
+    titleRow.appendChild(h);
+
+    if (isSelected) {
+      const inUseBadge = document.createElement('span');
+      inUseBadge.className = 'badge-in-use';
+      inUseBadge.textContent = 'In use';
+      titleRow.appendChild(inUseBadge);
+    }
 
     const desc = document.createElement('p');
     desc.className = 'desc';
@@ -1162,10 +1367,11 @@ function renderGallery() {
 
     const actions = document.createElement('div');
     actions.className = 'actions';
-    const btn = (label, fn, pressed, disabled = false, title = '') => {
+    const btn = (label, fn, pressed, disabled = false, title = '', isPrimary = false) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = label;
+      if (isPrimary) b.className = 'button play-btn';
       if (pressed !== undefined && !disabled) b.setAttribute('aria-pressed', String(pressed));
       if (disabled) {
         b.disabled = true;
@@ -1178,23 +1384,38 @@ function renderGallery() {
     btn('Preview win', () => preview(t, 'accepted'));
     btn('Preview loss', () => preview(t, 'rejected'));
 
-    btn('Use for wins', async () => {
-      settings = await saveSettings({ acceptedThemeId: t.id, themeMode: 'fixed' });
-      $('themeMode').value = 'fixed';
-      updateStickyBar();
-      updateThemesSummary();
-      renderGallery();
-      renderVerdictOverrides();
-    }, isWin);
+    if (settings.separateWinLossThemes) {
+      btn('Use for wins', async () => {
+        settings = await saveSettings({ acceptedThemeId: t.id, themeMode: 'fixed' });
+        if ($('themeMode')) $('themeMode').value = 'fixed';
+        updateStickyBar();
+        updateThemesSummary();
+        renderGallery();
+        renderVerdictOverrides();
+      }, isWin);
 
-    btn('Use for losses', async () => {
-      settings = await saveSettings({ rejectedThemeId: t.id, themeMode: 'fixed' });
-      $('themeMode').value = 'fixed';
-      updateStickyBar();
-      updateThemesSummary();
-      renderGallery();
-      renderVerdictOverrides();
-    }, settings.rejectedThemeId === t.id && settings.themeMode === 'fixed');
+      btn('Use for losses', async () => {
+        settings = await saveSettings({ rejectedThemeId: t.id, themeMode: 'fixed' });
+        if ($('themeMode')) $('themeMode').value = 'fixed';
+        updateStickyBar();
+        updateThemesSummary();
+        renderGallery();
+        renderVerdictOverrides();
+      }, isLoss);
+    } else {
+      btn('Use this theme', async () => {
+        settings = await saveSettings({
+          acceptedThemeId: t.id,
+          rejectedThemeId: t.id,
+          themeMode: 'fixed',
+        });
+        if ($('themeMode')) $('themeMode').value = 'fixed';
+        updateStickyBar();
+        updateThemesSummary();
+        renderGallery();
+        renderVerdictOverrides();
+      }, isSelected, false, '', true);
+    }
 
     // Edit button for custom themes
     if (settings.customThemes?.some((ct) => ct.id === t.id)) {
@@ -1205,7 +1426,7 @@ function renderGallery() {
       });
     }
 
-    body.append(h, desc, tags, actions);
+    body.append(titleRow, desc, tags, actions);
 
     card.append(mini, body);
     g.appendChild(card);
@@ -2813,7 +3034,60 @@ async function handleStudioImageFile(file) {
   }
 }
 
+function populateStudioPresetDropdown() {
+  const sel = $('studioBaseThemeSelect');
+  if (!sel) return;
+  sel.replaceChildren();
+  const defOpt = document.createElement('option');
+  defOpt.value = '';
+  defOpt.textContent = '-- Start from an existing theme --';
+  sel.appendChild(defOpt);
+  for (const t of themes) {
+    const opt = document.createElement('option');
+    opt.value = t.id;
+    opt.textContent = t.name;
+    sel.appendChild(opt);
+  }
+  sel.addEventListener('change', () => {
+    if (!sel.value) return;
+    const baseTheme = themes.find((item) => item.id === sel.value);
+    if (!baseTheme) return;
+    studioDraft = cloneTheme(baseTheme);
+    studioDraft.id = generateThemeId(baseTheme.name, themes.map((t) => t.id));
+    studioDraft.name = `${baseTheme.name} (Custom)`;
+    studioThemeId = 'new';
+    studioHistory.reset(studioDraft);
+    updateStudioUI();
+    renderStudioLivePreview();
+  });
+}
+
 function bindStudio() {
+  // Studio choice cards
+  $('btnStudioChoiceTheme')?.addEventListener('click', () => {
+    $('tabAccepted')?.click();
+    $('studioBaseThemeWrap')?.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  $('btnStudioChoiceSound')?.addEventListener('click', () => {
+    const acc = $('accStudioCustomAudio');
+    if (acc) {
+      acc.open = true;
+      acc.scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+
+  $('btnStudioChoiceVoice')?.addEventListener('click', () => {
+    $('tabVoice')?.click();
+    const acc = $('accStudioVoice');
+    if (acc) {
+      acc.open = true;
+      $('studioVoicePanel')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+
+  populateStudioPresetDropdown();
+
   // Populate built-in sounds for pool adder
   const selBuiltin = $('selectAddBuiltin');
   if (selBuiltin) {
@@ -3248,6 +3522,26 @@ function bindStudio() {
     updateStickyBar();
 
     if (statusEl) statusEl.textContent = `Theme "${name}" saved successfully!`;
+    const saveBanner = $('studioSaveBanner');
+    if (saveBanner) {
+      saveBanner.style.display = 'flex';
+      const titleEl = $('saveBannerTitle');
+      if (titleEl) titleEl.textContent = `Theme "${name}" saved!`;
+    }
+    const btnUseNow = $('btnUseCustomThemeNow');
+    if (btnUseNow) {
+      btnUseNow.onclick = async () => {
+        settings = await saveSettings({
+          acceptedThemeId: id,
+          rejectedThemeId: id,
+          themeMode: 'fixed',
+        });
+        updateStickyBar();
+        updateThemesSummary();
+        renderGallery();
+        if (saveBanner) saveBanner.style.display = 'none';
+      };
+    }
   });
 
   // Duplicate Theme
@@ -3910,23 +4204,19 @@ function bindNav() {
       const prefersReduced = settings?.reducedMotion || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
       history.pushState(null, '', ' ');
-      updateActiveNavLink('general');
+      updateActiveNavLink('themes');
     });
   });
 
   const getStickyOffset = () => {
     const nav = document.querySelector('.settings-nav');
-    const stickyBar = $('stickyBar');
-    let offset = 0;
-    if (nav) offset += nav.offsetHeight;
-    if (stickyBar) offset += stickyBar.offsetHeight;
-    return (offset || 100) + 16;
+    return (nav ? nav.offsetHeight : 52) + 16;
   };
 
   const calculateActiveSection = () => {
-    // If at or near the top, General is always active
+    // If at or near the top, Themes is active
     if (typeof window === 'undefined' || window.scrollY <= 15) {
-      return 'general';
+      return 'themes';
     }
 
     // If scrolled to bottom, active is the last section

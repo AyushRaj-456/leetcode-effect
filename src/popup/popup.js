@@ -1,17 +1,17 @@
-import { getSettings, saveSettings, onStorageChanged, getLastWin } from '../shared/storage.js';
+import { getSettings, saveSettings, onStorageChanged } from '../shared/storage.js';
 import { loadAllThemes } from '../themes/loader.js';
 import { play } from '../content/renderer.js';
 import { playSound, playVoiceLine } from '../content/audio.js';
 import { loadPersonas } from '../voice/loader.js';
 import { pickVoiceLine } from '../voice/selector.js';
-import { openShareModal } from '../share/modal.js';
 
 const $ = (id) => document.getElementById(id);
 
 let settings = null;
 let themes = [];
+let personas = [];
 
-const SAMPLE_VIEW = {
+const SAMPLE_WIN_VIEW = {
   problem: 'Two Sum',
   difficulty: 'Easy',
   verdict: 'accepted',
@@ -22,148 +22,131 @@ const SAMPLE_VIEW = {
   attempt: 1,
 };
 
+const SAMPLE_LOSS_VIEW = {
+  problem: 'Two Sum',
+  difficulty: 'Easy',
+  verdict: 'wrong_answer',
+  verdictLabel: 'Wrong Answer',
+  runtime: '—',
+  runtimePercentile: null,
+  memoryPercentile: null,
+  attempt: 1,
+};
+
 async function refreshUI() {
   settings = await getSettings();
   themes = await loadAllThemes(settings);
+  personas = await loadPersonas(settings);
 
-  // Mute & Voice
+  // Toggles
+  if ($('enabled')) $('enabled').checked = settings.enabled !== false;
   if ($('muted')) $('muted').checked = !!settings.muted;
-  if ($('voiceEnabled')) $('voiceEnabled').checked = !!settings.voiceEnabled;
 
-  // Themes dropdowns
-  populateSelect($('popupAcceptedTheme'), themes, settings.acceptedThemeId);
-  populateSelect($('popupRejectedTheme'), themes, settings.rejectedThemeId);
+  // Active Theme Text
+  const themeEl = $('popupActiveTheme');
+  if (themeEl) {
+    if (settings.themeMode === 'random') {
+      themeEl.textContent = 'Surprise me';
+    } else {
+      const activeTheme = themes.find((t) => t.id === settings.acceptedThemeId) || themes[0];
+      themeEl.textContent = activeTheme ? activeTheme.name : 'Standard';
+    }
+  }
+
+  // Active Voice Text
+  const voiceEl = $('popupActiveVoice');
+  if (voiceEl) {
+    if (!settings.voiceEnabled) {
+      voiceEl.textContent = 'Off';
+    } else if (settings.voiceIds && settings.voiceIds.length > 0) {
+      if (settings.voiceIds.length === 1) {
+        const p = personas.find((item) => item.id === settings.voiceIds[0]);
+        voiceEl.textContent = p ? p.name : settings.voiceIds[0];
+      } else {
+        voiceEl.textContent = `Random (${settings.voiceIds.length} voices)`;
+      }
+    } else {
+      voiceEl.textContent = 'None';
+    }
+  }
 }
 
-function populateSelect(selectEl, themeList, currentId) {
-  if (!selectEl) return;
-  selectEl.replaceChildren();
-  for (const t of themeList) {
-    const opt = document.createElement('option');
-    opt.value = t.id;
-    opt.textContent = t.name;
-    selectEl.appendChild(opt);
+async function runPreview(side) {
+  if (!settings) settings = await getSettings();
+  if (themes.length === 0) themes = await loadAllThemes(settings);
+
+  const isWin = side === 'accepted';
+  const targetThemeId = isWin ? settings.acceptedThemeId : settings.rejectedThemeId;
+  const activeTheme = themes.find((t) => t.id === targetThemeId) || themes[0];
+  const sideConfig = isWin ? activeTheme?.accepted : activeTheme?.rejected;
+  const view = isWin ? SAMPLE_WIN_VIEW : SAMPLE_LOSS_VIEW;
+
+  if (sideConfig) {
+    const voiceOn = !settings.muted && settings.voiceEnabled && settings.voiceLayering !== 'sfx-only';
+    if (!settings.muted && (settings.voiceLayering !== 'voice-only' || !settings.voiceEnabled)) {
+      playSound(sideConfig.sound, settings);
+    }
+
+    let voicePromise = null;
+    if (voiceOn) {
+      if (personas.length === 0) personas = await loadPersonas(settings);
+      const pick = pickVoiceLine({
+        personas,
+        selectedIds: settings.voiceIds,
+        mode: settings.voiceIds?.length > 1 ? 'random' : 'fixed',
+        side: isWin ? 'accepted' : 'rejected',
+        view,
+        effects: [],
+        overrides: settings.voiceOverrides,
+      });
+      if (pick) {
+        const delay = settings.voiceLayering === 'both' ? 350 : 0;
+        voicePromise = new Promise((resolve) => {
+          setTimeout(async () => {
+            try {
+              await playVoiceLine(pick, settings);
+            } finally {
+              resolve();
+            }
+          }, delay);
+        });
+      }
+    }
+
+    await play(isWin ? 'accepted' : 'wrong_answer', sideConfig, view, {
+      settings,
+      effects: [],
+      holdUntil: voicePromise,
+    });
   }
-  selectEl.value = currentId;
 }
 
 (async () => {
   await refreshUI();
 
+  $('enabled')?.addEventListener('change', async (e) => {
+    settings = await saveSettings({ enabled: e.target.checked });
+  });
+
   $('muted')?.addEventListener('change', async (e) => {
     settings = await saveSettings({ muted: e.target.checked });
   });
 
-  $('voiceEnabled')?.addEventListener('change', async (e) => {
-    settings = await saveSettings({ voiceEnabled: e.target.checked });
+  $('btnPlayWin')?.addEventListener('click', () => {
+    runPreview('accepted');
   });
 
-  $('popupAcceptedTheme')?.addEventListener('change', async (e) => {
-    settings = await saveSettings({ acceptedThemeId: e.target.value });
+  $('btnPlayLoss')?.addEventListener('click', () => {
+    runPreview('rejected');
   });
 
-  $('popupRejectedTheme')?.addEventListener('change', async (e) => {
-    settings = await saveSettings({ rejectedThemeId: e.target.value });
-  });
-
-  $('btnShareLastWin')?.addEventListener('click', async () => {
-    const lastWin = await getLastWin();
-    if (!lastWin) {
-      const notice = $('popupNotice');
-      if (notice) {
-        notice.textContent = 'No wins recorded yet! Solve a problem on LeetCode first.';
-        notice.style.display = 'block';
-        setTimeout(() => {
-          notice.style.display = 'none';
-        }, 3500);
-      }
-      return;
-    }
-
-    const winTheme = themes.find((t) => t.id === lastWin.themeId) ||
-      themes.find((t) => t.id === settings.acceptedThemeId) ||
-      themes[0];
-
-    openShareModal({
-      theme: winTheme,
-      view: lastWin,
-      settings,
-    });
-  });
-
-  $('btnPreview')?.addEventListener('click', async () => {
-    const activeTheme = themes.find((t) => t.id === settings.acceptedThemeId) || themes[0];
-    if (activeTheme?.accepted) {
-      const voiceOn = settings.voiceEnabled && settings.voiceLayering !== 'sfx-only';
-      if (settings.voiceLayering !== 'voice-only' || !settings.voiceEnabled) {
-        playSound(activeTheme.accepted.sound, settings);
-      }
-
-      let voicePromise = null;
-      if (voiceOn) {
-        const personas = await loadPersonas(settings);
-        const pick = pickVoiceLine({
-          personas,
-          selectedIds: settings.voiceIds,
-          mode: settings.voiceMode,
-          side: 'accepted',
-          view: SAMPLE_VIEW,
-          effects: [],
-          overrides: settings.voiceOverrides,
-        });
-        if (pick) {
-          const delay = settings.voiceLayering === 'both' ? 350 : 0;
-          voicePromise = new Promise((resolve) => {
-            setTimeout(async () => {
-              try {
-                await playVoiceLine(pick, settings);
-              } finally {
-                resolve();
-              }
-            }, delay);
-          });
-        }
-      }
-
-      await play('accepted', activeTheme.accepted, SAMPLE_VIEW, {
-        settings,
-        effects: [],
-        holdUntil: voicePromise,
-      });
-    }
-  });
-
-  // Theme collapse / expand toggle
-  const btnToggleThemes = $('btnToggleThemes');
-  const themeSelectGroup = $('themeSelectGroup');
-  const themeToggleState = $('themeToggleState');
-
-  btnToggleThemes?.addEventListener('click', () => {
-    const isExpanded = btnToggleThemes.getAttribute('aria-expanded') === 'true';
-    const nextState = !isExpanded;
-    btnToggleThemes.setAttribute('aria-expanded', String(nextState));
-    if (themeSelectGroup) {
-      themeSelectGroup.hidden = !nextState;
-    }
-    if (themeToggleState) {
-      themeToggleState.textContent = nextState ? 'Hide ▲' : 'Show ▼';
-    }
-  });
-
-  const openOptionsPage = (hash = '') => {
-    const page = hash ? `options.html#${hash}` : 'options.html';
-    const targetUrl = chrome.runtime?.getURL ? chrome.runtime.getURL(page) : page;
-    if (chrome.tabs && chrome.tabs.create) {
-      chrome.tabs.create({ url: targetUrl });
-    } else if (chrome.runtime?.openOptionsPage) {
+  $('linkOpenSettings')?.addEventListener('click', () => {
+    if (chrome.runtime?.openOptionsPage) {
       chrome.runtime.openOptionsPage();
     } else {
-      window.open(targetUrl);
+      window.open(chrome.runtime?.getURL ? chrome.runtime.getURL('options.html') : 'options.html');
     }
-  };
-
-  $('btnCustomize')?.addEventListener('click', () => openOptionsPage('studio'));
-  $('settings')?.addEventListener('click', () => openOptionsPage());
+  });
 
   onStorageChanged(() => {
     refreshUI();

@@ -7,10 +7,11 @@ export const DEFAULT_SETTINGS = {
   themeMode: 'fixed',            // 'fixed' | 'random'
   acceptedThemeId: 'anime-studio',
   rejectedThemeId: 'anime-studio',
+  separateWinLossThemes: false,  // whether user chooses different themes for win vs loss
   verdictThemes: {},             // per-verdict theme overrides: { [verdict]: themeId }
   verdictSounds: {},             // per-verdict sound overrides: { [verdict]: soundSource }
   voiceEnabled: true,
-  voiceMode: 'random',           // 'random' among ticked personas | 'fixed' (first ticked)
+  voiceMode: 'random',           // 'random' among ticked personas
   voiceIds: ['deep-commander'],  // ticked persona ids
   voiceLayering: 'both',         // 'both' | 'voice-only' | 'sfx-only'
   voiceVolume: 1,
@@ -23,7 +24,9 @@ export const DEFAULT_SETTINGS = {
   hideProblemName: false,        // privacy mode: hide problem title on share cards
   screenShake: true,             // screen/strip energetic shake on impact
   safeMode: false,               // photosensitivity & safe mode (no shake, no flash, no speed lines, shorter duration)
+  calmAnimations: false,         // merged toggle: true when safeMode || reducedMotion || !screenShake
   hasSeenAccessibilityNotice: false, // first-run notice shown state
+  hasSeenHowItWorks: false,      // onboarding row dismissed state
 };
 
 const get = (key) =>
@@ -44,12 +47,93 @@ const set = (key, value) =>
     chrome.storage.local.set({ [key]: value }, resolve);
   });
 
+export function migrateSettings(raw) {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_SETTINGS };
+  }
+
+  const s = { ...DEFAULT_SETTINGS, ...raw };
+
+  // 1. Calmer animations merge: safeMode, reducedMotion, and screenShake
+  if (raw.calmAnimations !== undefined) {
+    const isCalm = Boolean(raw.calmAnimations);
+    s.calmAnimations = isCalm;
+    s.safeMode = isCalm;
+    s.reducedMotion = isCalm;
+    s.screenShake = !isCalm;
+  } else if (raw.safeMode !== undefined || raw.reducedMotion !== undefined || raw.screenShake !== undefined) {
+    const isCalm = Boolean(raw.safeMode || raw.reducedMotion || raw.screenShake === false);
+    s.calmAnimations = isCalm;
+    s.safeMode = isCalm;
+    s.reducedMotion = isCalm;
+    s.screenShake = !isCalm;
+  } else {
+    s.calmAnimations = false;
+    s.safeMode = false;
+    s.reducedMotion = false;
+    s.screenShake = true;
+  }
+
+  // 2. Separate win/loss themes toggle
+  if (raw.separateWinLossThemes !== undefined) {
+    s.separateWinLossThemes = Boolean(raw.separateWinLossThemes);
+  } else {
+    s.separateWinLossThemes = Boolean(
+      raw.acceptedThemeId &&
+      raw.rejectedThemeId &&
+      raw.acceptedThemeId !== raw.rejectedThemeId
+    );
+  }
+
+  // 3. Voice mode migration: tick-one-or-many rule
+  if (raw.voiceMode === 'fixed' && Array.isArray(raw.voiceIds) && raw.voiceIds.length > 1) {
+    s.voiceIds = [raw.voiceIds[0]];
+    s.voiceMode = 'random';
+  } else if (Array.isArray(raw.voiceIds) && raw.voiceIds.length > 0) {
+    s.voiceIds = [...raw.voiceIds];
+  } else {
+    s.voiceIds = ['deep-commander'];
+  }
+
+  return s;
+}
+
+export function setCalmAnimations(settings, isCalm) {
+  const calm = Boolean(isCalm);
+  return {
+    ...settings,
+    calmAnimations: calm,
+    safeMode: calm,
+    reducedMotion: calm,
+    screenShake: !calm,
+  };
+}
+
+export function setUnifiedTheme(settings, themeId) {
+  if (settings.separateWinLossThemes) {
+    return { ...settings, acceptedThemeId: themeId };
+  }
+  return {
+    ...settings,
+    acceptedThemeId: themeId,
+    rejectedThemeId: themeId,
+  };
+}
+
 export async function getSettings() {
-  return { ...DEFAULT_SETTINGS, ...((await get('settings')) || {}) };
+  const raw = await get('settings');
+  return migrateSettings(raw);
 }
 
 export async function saveSettings(patch) {
-  const next = { ...(await getSettings()), ...patch };
+  const current = await getSettings();
+  const rawNext = { ...current, ...patch };
+  if ('calmAnimations' in patch) {
+    rawNext.safeMode = Boolean(patch.calmAnimations);
+    rawNext.reducedMotion = Boolean(patch.calmAnimations);
+    rawNext.screenShake = !patch.calmAnimations;
+  }
+  const next = migrateSettings(rawNext);
   await set('settings', next);
   return next;
 }

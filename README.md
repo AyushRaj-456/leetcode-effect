@@ -22,15 +22,17 @@ After every rebuild, press the reload icon on the extension card, then refresh t
 
 ## Features
 
-- Verdict detection by observing LeetCode's submission responses
-- Strip animation (diagonal sweep, speed lines, shake and soft pulse on Hard, reduced-motion and Safe mode)
-- 25 voice personas across multiple languages with context-aware lines (first try, Hard, mercy, failure types)
-- Built-in synthesized sound library (original, copyright-free) plus support for custom audio and text-to-speech lines
-- 39 built-in preset themes in JSON
-- Custom Studio: strip editor, custom audio recording/upload, voice studio, and theme/pack export & import
-- Options page with sticky top navigation, clean typography, live simulator, and per-verdict overrides
-- Quick popup for toggling mute, voice, active themes, and previewing effects
-- Pure effects architecture: no XP, levels, ranks, achievements, streaks, or stored stats
+- Submission result detection by observing LeetCode's network responses
+- Full-energy animation (energetic diagonal sweep, speed lines, impact flash, screen vibration, and particles) with a simple "Calmer animations" toggle
+- 35 voice personas across multiple languages with context-aware lines (first try, Hard problems, repeated losses, and failure types)
+- Shipped sound library (29 built-in sound effects across 8 categories) plus support for custom audio uploads and microphone recording
+- 39 built-in preset themes with instant "Surprise me" random shuffle mode
+- Create your own Studio: theme builder with live preview and "Start from an existing theme" presets, custom sound recorder, and Voice Studio
+- Intuitive settings page: sticky top bar with 5 core links, 5-second first screen, Level 1 selected previews, closed-by-default galleries, and unified Advanced settings
+- Focused toolbar popup: master on/off switch, mute toggle, active summary, win/loss preview buttons, and settings shortcut
+- Pure effects architecture: no XP, levels, ranks, achievements, streaks, or stored stats — all themes and voices are free and unlocked
+- Plain language UI: zero technical jargon in visible text (verdict -> result, persona -> voice, strip -> animation, TTS -> voice speed and pitch)
+- Strict quality standards: zero emojis anywhere, WCAG AA contrast compliance, responsive down to 360px viewport width, and full keyboard access
 
 ## Project map
 

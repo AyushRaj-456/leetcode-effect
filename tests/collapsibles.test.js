@@ -78,10 +78,11 @@ test('Sounds gallery disclosure starts collapsed with hidden container and Show 
   );
 });
 
-test('Custom Art & Voice nav link has yellow text only, no icon, and exact label', () => {
+test('Create your own nav link has yellow text only, no icon, and exact label', () => {
   assert.ok(
-    html.includes('class="nav-link nav-link-custom">Custom Art & Voice</a>'),
-    'Nav link must contain exact text "Custom Art & Voice" with nav-link-custom class'
+    html.includes('class="nav-link nav-link-custom" id="navStudio">Create your own</a>') ||
+    html.includes('class="nav-link nav-link-custom">Create your own</a>'),
+    'Nav link must contain exact text "Create your own" with nav-link-custom class'
   );
   assert.equal(
     html.includes('nav-sparkle-icon'),

@@ -7,110 +7,113 @@
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
+  <!-- Sticky Top Navigation Bar -->
   <nav aria-label="Settings sections" class="settings-nav">
     <div class="settings-nav-inner">
-      <a href="#general" class="nav-link active" aria-current="true">General</a>
-      <a href="#themes" class="nav-link">Themes</a>
-      <a href="#voices" class="nav-link">Voices</a>
-      <a href="#sounds" class="nav-link">Sounds</a>
-      <a href="#studio" class="nav-link nav-link-custom">Custom Art & Voice</a>
-      <a href="#verdictOverrides" class="nav-link">Verdict overrides</a>
-      <a href="#simulator" class="nav-link">Test it</a>
+      <div class="nav-brand">LeetCode Effects</div>
+      <div class="nav-links">
+        <a href="#themes" class="nav-link" id="navThemes">Themes</a>
+        <a href="#voices" class="nav-link" id="navVoices">Voices</a>
+        <a href="#sounds" class="nav-link" id="navSounds">Sounds</a>
+        <a href="#studio" class="nav-link nav-link-custom" id="navStudio">Create your own</a>
+        <a href="#settings" class="nav-link" id="navSettings">Settings</a>
+      </div>
+      <div class="nav-actions">
+        <label class="top-toggle" title="Turn effects on or off">
+          <input type="checkbox" id="topBarEnabled" checked>
+          <span>Effects on</span>
+        </label>
+        <div class="top-preview-wrap">
+          <button type="button" id="btnTopBarPreview" class="top-preview-btn" aria-haspopup="true" aria-expanded="false">Preview ▾</button>
+          <div id="topBarPreviewMenu" class="top-preview-menu" hidden>
+            <button type="button" id="btnPreviewWinTop" class="top-menu-item">Play a win</button>
+            <button type="button" id="btnPreviewLossTop" class="top-menu-item">Play a loss</button>
+          </div>
+        </div>
+        <div id="saveIndicator" class="save-indicator" aria-live="polite" style="display:none">Saved</div>
+      </div>
     </div>
   </nav>
 
   <main>
-    <header>
-      <h1>LeetCode Effects</h1>
-      <p>Pick how your verdicts look and sound.</p>
+    <header class="page-header">
+      <h1 class="page-title">LeetCode Effects</h1>
+      <p class="tagline">When you submit on LeetCode, this plays a themed animation, a sound and a voice line for the result.</p>
     </header>
 
-    <!-- Sticky "Currently using" status bar -->
-    <aside id="stickyBar" class="sticky-bar" role="region" aria-label="Currently active themes and audio">
-      <div class="sticky-bar-content">
-        <div class="sticky-item">
-          <span class="sticky-label">Mode:</span>
-          <span id="activeModeBadge" class="sticky-pill">Fixed</span>
+    <!-- 3-Step "How it works" Row (Dismissible) -->
+    <aside id="howItWorksRow" class="how-it-works-row" role="region" aria-label="How it works">
+      <div class="step-card">
+        <div class="step-badge">1</div>
+        <div class="step-text">
+          <strong>Pick a theme</strong>
+          <span>Choose how your animation looks on screen.</span>
         </div>
-        <div class="sticky-item">
-          <span class="sticky-label">Wins:</span>
-          <span class="sticky-val">
-            <span id="activeWinDot" class="color-dot"></span>
+      </div>
+      <div class="step-card">
+        <div class="step-badge">2</div>
+        <div class="step-text">
+          <strong>Pick a voice and a sound</strong>
+          <span>Choose who speaks and what audio plays.</span>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-badge">3</div>
+        <div class="step-text">
+          <strong>Submit on LeetCode</strong>
+          <span>Solve problems as usual and enjoy the celebration!</span>
+        </div>
+      </div>
+      <button type="button" id="btnDismissHowItWorks" class="button small step-dismiss-btn" title="Dismiss guide">Got it</button>
+    </aside>
+
+    <!-- "Currently using" Summary Card -->
+    <div id="currentlyUsingCard" class="currently-using-card" role="region" aria-label="Currently active setup">
+      <div class="currently-using-content">
+        <span class="currently-using-title">Currently using</span>
+        <div class="currently-using-items">
+          <div class="cu-item">
+            <span class="cu-label">Theme:</span>
             <strong id="activeWinTheme">Anime Studio</strong>
-          </span>
-        </div>
-        <div class="sticky-item">
-          <span class="sticky-label">Losses:</span>
-          <span class="sticky-val">
-            <span id="activeLossDot" class="color-dot"></span>
-            <strong id="activeLossTheme">Anime Studio</strong>
-          </span>
-        </div>
-        <div class="sticky-item">
-          <span class="sticky-label">Audio:</span>
-          <span id="activeAudioSummary" class="sticky-val">Sound on (80%)</span>
-        </div>
-      </div>
-    </aside>
-
-    <!-- First-Run Visual & Motion Notice -->
-    <aside id="firstRunNotice" class="first-run-notice" style="display:none" role="region" aria-labelledby="h-firstrun-notice">
-      <div class="notice-body">
-        <h2 id="h-firstrun-notice" class="notice-title">Visual effects & photosensitivity notice</h2>
-        <p class="notice-text">LeetCode Effects displays energetic animations and screen pulses on submissions. If you have photosensitivity, epilepsy, or prefer calmer visuals, enable <strong>Safe mode</strong> below at any time to eliminate screen shakes, pulses, and speed lines.</p>
-        <div class="notice-actions">
-          <button type="button" id="btnEnableSafeModeFirstRun" class="button play-btn">Enable Safe Mode</button>
-          <button type="button" id="btnDismissFirstRun" class="button">Keep Standard Effects</button>
-        </div>
-      </div>
-      <button type="button" id="btnCloseFirstRun" class="close-btn" aria-label="Dismiss photosensitivity notice">✕</button>
-    </aside>
-
-    <section id="general" aria-labelledby="h-general">
-      <h2 id="h-general">General</h2>
-      <div class="core-settings-card">
-        <label class="row"><input type="checkbox" id="enabled"> Show the animation on submit</label>
-        <label class="row"><input type="checkbox" id="muted"> Mute sounds</label>
-        <label class="row stack">Volume <input type="range" id="volume" min="0" max="1" step="0.05" aria-label="Master volume"></label>
-        <label class="row"><input type="checkbox" id="screenShake" checked> Screen shake (energetic vibration on impact)</label>
-        <label class="row stack">Theme choice
-          <select id="themeMode" aria-label="Theme selection mode">
-            <option value="fixed">Use the themes I pick</option>
-            <option value="random">Surprise me every time (Random mode)</option>
-          </select>
-        </label>
-      </div>
-
-      <details id="accAdvanced" class="settings-accordion">
-        <summary class="accordion-summary">
-          <div class="accordion-title-wrap">
-            <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            <div>
-              <span class="accordion-title">Advanced settings</span>
-              <span class="accordion-subtitle">Animation length scale, Safe mode, motion reduction, and privacy</span>
-            </div>
           </div>
-        </summary>
-        <div class="accordion-content">
-          <label class="row stack">Animation length <input type="range" id="durationScale" min="0.6" max="1.6" step="0.1" aria-label="Animation length scale"></label>
-          <label class="row"><input type="checkbox" id="safeMode"> Safe mode (no flash, no screen shake, no speed lines, shorter duration)</label>
-          <label class="row"><input type="checkbox" id="reducedMotion"> Reduce motion (no shake or flashing)</label>
-          <label class="row"><input type="checkbox" id="voiceLocalOnly"> Only use voices that run on this device</label>
-          <label class="row"><input type="checkbox" id="hideProblemName"> Hide problem name on share cards (privacy mode)</label>
+          <div class="cu-item">
+            <span class="cu-label">Voice:</span>
+            <strong id="activeVoiceSummary">Deep Commander</strong>
+          </div>
+          <div class="cu-item">
+            <span class="cu-label">Sound:</span>
+            <strong id="activeSoundSummary">Victory Rise</strong>
+          </div>
         </div>
-      </details>
-    </section>
+      </div>
+      <div class="currently-using-actions">
+        <button type="button" id="btnPreviewCurrent" class="button play-btn">Play</button>
+      </div>
+    </div>
 
-    <!-- Theme Library -->
+    <!-- Section 1: Themes -->
     <section id="themes" aria-labelledby="h-themes">
       <div class="section-title-wrap">
         <h2 id="h-themes">Themes</h2>
+        <p class="section-desc">Choose how your submissions look on screen.</p>
+      </div>
+
+      <!-- Level 1 Selected Theme Overview Card -->
+      <div id="themesOverviewCard" class="overview-card">
+        <div class="overview-info">
+          <span class="overview-badge">Active Theme</span>
+          <strong id="overviewThemeName" class="overview-name">Anime Studio</strong>
+          <span id="overviewThemeTags" class="overview-tags muted">anime, japanese, action</span>
+        </div>
+        <div class="overview-actions">
+          <button type="button" id="btnPlayActiveTheme" class="button play-btn">Play</button>
+        </div>
       </div>
 
       <!-- Themes Gallery Disclosure Bar -->
       <div class="gallery-disclosure-bar">
         <button type="button" id="btnToggleThemes" class="disclosure-btn" aria-expanded="false" aria-controls="themesGalleryContent">
-          <span class="disclosure-label">Show</span>
+          <span class="disclosure-label">Browse all 39</span>
           <span class="disclosure-chevron" aria-hidden="true">▸</span>
         </button>
         <div id="themesSummary" class="disclosure-summary" aria-live="polite"></div>
@@ -120,122 +123,38 @@
       <div id="themesGalleryContent" class="disclosure-content" hidden>
         <div class="search-box">
           <label for="themeSearch" class="sr-only">Search themes</label>
-          <input type="search" id="themeSearch" placeholder="Search 39+ themes by name, style, or tag..." autocomplete="off">
+          <input type="search" id="themeSearch" placeholder="Search themes by name, style, or tag..." autocomplete="off">
           <button type="button" id="clearSearch" class="clear-btn" aria-label="Clear search input" title="Clear search">✕</button>
         </div>
         <div id="themeTags" class="tag-filters" role="group" aria-label="Filter themes by category tag"></div>
         <div id="gallery" class="gallery" role="region" aria-live="polite"></div>
       </div>
-      <div class="back-to-top-wrap"><a href="#general" class="back-to-top-link">↑ Back to top</a></div>
+      <div class="back-to-top-wrap"><a href="#themes" class="back-to-top-link">↑ Back to top</a></div>
     </section>
 
+    <!-- Section 2: Voices -->
     <section id="voices" aria-labelledby="h-voices">
-      <h2 id="h-voices">Voices</h2>
-      <label class="row"><input type="checkbox" id="voiceEnabled"> Speak a line on every result</label>
-      <label class="row stack">Which voice speaks
-        <select id="voiceMode" aria-label="Voice selection mode">
-          <option value="random">A random one from the voices I tick</option>
-          <option value="fixed">Only the first voice I ticked</option>
-        </select>
-      </label>
-      <label class="row stack">Voice and sound effect
-        <select id="voiceLayering" aria-label="Voice and sound effect layering">
-          <option value="both">Play both</option>
-          <option value="voice-only">Voice only</option>
-          <option value="sfx-only">Sound effect only</option>
-        </select>
-      </label>
-      <label class="row stack">Voice volume <input type="range" id="voiceVolume" min="0" max="1" step="0.05" aria-label="Voice volume"></label>
-      <p class="muted">Voices use your browser's built-in speech, so how they sound depends on your computer. The line shows which voice your browser will use.</p>
-      <p class="muted">Built-in browser speech can lower the pitch and slow the pace, but recorded clips sound far better.</p>
+      <div class="section-title-wrap">
+        <h2 id="h-voices">Voices</h2>
+        <p class="section-desc">Choose who speaks when a result comes in.</p>
+      </div>
 
-      <!-- Per-Verdict Persona Overrides -->
-      <details id="accVoiceOverrides" class="settings-accordion">
-        <summary class="accordion-summary">
-          <div class="accordion-title-wrap">
-            <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            <div>
-              <span class="accordion-title">Per-verdict persona overrides</span>
-              <span class="accordion-subtitle">Assign dedicated voice personas for wins vs losses</span>
-            </div>
-          </div>
-        </summary>
-        <div class="accordion-content">
-          <p class="muted">Assign a dedicated voice persona for wins vs losses (e.g. calm announcer for wins, villain for losses). Any unassigned verdict uses your voice mode selection above.</p>
-          <div class="voice-overrides-grid">
-            <label class="row stack">Wins (Accepted) Voice
-              <select id="voiceOverrideAccepted" aria-label="Voice persona for accepted results">
-                <option value="">Default (From selected voice pool)</option>
-              </select>
-            </label>
-            <label class="row stack">Losses (Rejected) Voice
-              <select id="voiceOverrideRejected" aria-label="Voice persona for rejected results">
-                <option value="">Default (From selected voice pool)</option>
-              </select>
-            </label>
-          </div>
+      <!-- Level 1 Selected Voice Overview Card -->
+      <div id="voicesOverviewCard" class="overview-card">
+        <div class="overview-info">
+          <span class="overview-badge">Active Voice</span>
+          <strong id="overviewVoiceName" class="overview-name">Deep Commander</strong>
+          <span id="overviewVoiceDesc" class="overview-tags muted">Calm, authoritative commander voice.</span>
         </div>
-      </details>
-
-      <!-- Category Tester -->
-      <details id="accCategoryTester" class="settings-accordion">
-        <summary class="accordion-summary">
-          <div class="accordion-title-wrap">
-            <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            <div>
-              <span class="accordion-title">Test voice categories</span>
-              <span class="accordion-subtitle">Preview what your chosen voices say for each scenario</span>
-            </div>
-          </div>
-        </summary>
-        <div class="accordion-content">
-          <p class="muted">Audition what a persona says across active categories (first try, hard win, failure types, and mercy).</p>
-          <div class="category-tester-controls">
-            <label class="row stack">Scenario
-              <select id="testerScenario" aria-label="Scenario to test">
-                <option value="accepted">Accepted (Standard win)</option>
-                <option value="first_try">First try (Attempt 1 win)</option>
-                <option value="hard">Hard difficulty win</option>
-                <option value="wrong_answer">Wrong Answer</option>
-                <option value="time_limit">Time Limit Exceeded</option>
-                <option value="memory_limit">Memory Limit Exceeded</option>
-                <option value="runtime_error">Runtime Error</option>
-                <option value="compile_error">Compile Error</option>
-                <option value="mercy">Mercy (5 consecutive losses)</option>
-              </select>
-            </label>
-            <label class="row stack">Audition Persona
-              <select id="testerPersona" aria-label="Persona to test">
-                <option value="__active__">Active Selection (Current settings pool)</option>
-              </select>
-            </label>
-            <div class="tester-btn-wrap">
-              <button type="button" id="btnRunTester" class="button play-btn">Audition Scenario</button>
-            </div>
-          </div>
-          <div id="testerFeedback" class="tester-feedback-wrap" style="display:none">
-            <div class="tester-feedback-tags">
-              <span id="testerFeedbackPersona" class="sticky-pill"></span>
-              <span id="testerFeedbackCat" class="cat-pill"></span>
-              <span id="testerFeedbackType" class="source-pill"></span>
-            </div>
-            <p id="testerFeedbackLine" class="tester-feedback-line"></p>
-          </div>
+        <div class="overview-actions">
+          <button type="button" id="btnPlayActiveVoiceSample" class="button play-btn">Play sample</button>
         </div>
-      </details>
-
-      <div id="voiceInstallGuideModal" class="voice-help-banner" style="display:none">
-        <div class="voice-help-header">
-          <strong>Install a voice on your computer</strong>
-          <button type="button" id="btnCloseVoiceHelp" class="close-btn" aria-label="Close voice help">✕</button>
-        </div>
-        <p id="voiceHelpText" class="small-note"></p>
       </div>
 
       <!-- Voices Gallery Disclosure Bar -->
       <div class="gallery-disclosure-bar">
         <button type="button" id="btnToggleVoices" class="disclosure-btn" aria-expanded="false" aria-controls="voicesGalleryContent">
-          <span class="disclosure-label">Show</span>
+          <span class="disclosure-label">Browse all 35</span>
           <span class="disclosure-chevron" aria-hidden="true">▸</span>
         </button>
         <button type="button" id="btnFeaturedVoicesBadge" class="badge-featured-count" title="Filter to featured new voices" aria-label="Filter to featured new voices">
@@ -246,29 +165,51 @@
 
       <!-- Collapsed Content Container -->
       <div id="voicesGalleryContent" class="disclosure-content" hidden>
-        <!-- Voice Search & Tag Filter Chips -->
+        <p class="voice-rule-note">Tick one voice and it always speaks. Tick several and one is chosen at random.</p>
         <div class="gallery-controls">
           <div class="search-wrap">
-            <label for="voiceSearch" class="sr-only">Search voice personas</label>
+            <label for="voiceSearch" class="sr-only">Search voices</label>
             <input type="search" id="voiceSearch" placeholder="Search voices by name, style, language, or tag..." autocomplete="off">
             <button type="button" id="clearVoiceSearch" class="clear-btn" aria-label="Clear voice search input" title="Clear search">✕</button>
           </div>
         </div>
-        <div id="voiceTags" class="tag-filters" role="group" aria-label="Filter voice personas by tag"></div>
-
+        <div id="voiceTags" class="tag-filters" role="group" aria-label="Filter voices by tag"></div>
         <div id="voiceGallery" class="gallery" role="region" aria-live="polite"></div>
       </div>
-      <div class="back-to-top-wrap"><a href="#general" class="back-to-top-link">↑ Back to top</a></div>
+
+      <div id="voiceInstallGuideModal" class="voice-help-banner" style="display:none">
+        <div class="voice-help-header">
+          <strong>Install a voice on your computer</strong>
+          <button type="button" id="btnCloseVoiceHelp" class="close-btn" aria-label="Close voice help">✕</button>
+        </div>
+        <p id="voiceHelpText" class="small-note"></p>
+      </div>
+      <div class="back-to-top-wrap"><a href="#voices" class="back-to-top-link">↑ Back to top</a></div>
     </section>
 
+    <!-- Section 3: Sounds -->
     <section id="sounds" aria-labelledby="h-sounds">
-      <h2 id="h-sounds">Sounds</h2>
-      <p class="muted">Original synthesized WebAudio sound effects. Click Preview to test any sound.</p>
+      <div class="section-title-wrap">
+        <h2 id="h-sounds">Sounds</h2>
+        <p class="section-desc">Choose the sound effect that plays with your animation.</p>
+      </div>
+
+      <!-- Level 1 Selected Sound Overview Card -->
+      <div id="soundsOverviewCard" class="overview-card">
+        <div class="overview-info">
+          <span class="overview-badge">Active Sound</span>
+          <strong id="overviewSoundName" class="overview-name">Victory Rise</strong>
+          <span id="overviewSoundDesc" class="overview-tags muted">Triumphant rising synthesizer chord</span>
+        </div>
+        <div class="overview-actions">
+          <button type="button" id="btnPlayActiveSound" class="button play-btn">Play</button>
+        </div>
+      </div>
 
       <!-- Sounds Library Disclosure Bar -->
       <div class="gallery-disclosure-bar">
         <button type="button" id="btnToggleSounds" class="disclosure-btn" aria-expanded="false" aria-controls="soundsGalleryContent">
-          <span class="disclosure-label">Show</span>
+          <span class="disclosure-label">Browse all 29</span>
           <span class="disclosure-chevron" aria-hidden="true">▸</span>
         </button>
         <div id="soundsSummary" class="disclosure-summary" aria-live="polite"></div>
@@ -278,14 +219,15 @@
       <div id="soundsGalleryContent" class="disclosure-content" hidden>
         <div id="soundGallery" class="gallery" role="region" aria-live="polite"></div>
       </div>
-      <div class="back-to-top-wrap"><a href="#general" class="back-to-top-link">↑ Back to top</a></div>
+      <div class="back-to-top-wrap"><a href="#sounds" class="back-to-top-link">↑ Back to top</a></div>
     </section>
 
+    <!-- Section 4: Create your own (Studio) -->
     <section id="studio" aria-labelledby="h-studio">
       <div class="section-title-wrap">
         <div>
-          <h2 id="h-studio">Custom Art & Voice</h2>
-          <p class="muted">Design your own strip themes and voice personas.</p>
+          <h2 id="h-studio">Create your own</h2>
+          <p class="section-desc">Design your own themes, custom sounds, and speaking voices.</p>
         </div>
         <div id="studioThemeActions" class="studio-header-actions">
           <label class="sr-only" for="studioThemeSelect">Select custom theme to edit</label>
@@ -303,24 +245,58 @@
         </div>
 
         <div id="studioVoiceActions" class="studio-header-actions" style="display:none">
-          <label class="sr-only" for="studioVoiceSelect">Select custom persona to edit</label>
-          <select id="studioVoiceSelect" aria-label="Select custom persona to edit">
-            <option value="new">+ Create New Persona</option>
+          <label class="sr-only" for="studioVoiceSelect">Select custom voice to edit</label>
+          <select id="studioVoiceSelect" aria-label="Select custom voice to edit">
+            <option value="new">+ Create New Voice</option>
           </select>
-          <button type="button" id="btnVoiceNew" class="button">New Persona</button>
-          <button type="button" id="btnVoiceSave" class="button play-btn">Save Persona</button>
+          <button type="button" id="btnVoiceNew" class="button">New Voice</button>
+          <button type="button" id="btnVoiceSave" class="button play-btn">Save Voice</button>
           <button type="button" id="btnVoiceDuplicate" class="button">Duplicate</button>
           <button type="button" id="btnVoiceDelete" class="button danger">Delete</button>
-          <button type="button" id="btnVoiceExport" class="button" title="Export this persona to .lcfx-voice.json">Export</button>
+          <button type="button" id="btnVoiceExport" class="button" title="Export this voice to .lcfx-voice.json">Export</button>
           <button type="button" id="btnVoiceImport" class="button" title="Import a .lcfx-voice.json file">Import</button>
           <input type="file" id="fileVoiceImport" accept=".json,.lcfx-voice.json" hidden>
         </div>
       </div>
 
+      <!-- 3 Choice Cards -->
+      <div class="studio-choice-cards" role="region" aria-label="Choose what to create">
+        <button type="button" id="btnStudioChoiceTheme" class="studio-choice-card">
+          <strong class="choice-title">Make a theme</strong>
+          <span class="choice-desc">Design custom colors, text, visual effects, and cut-out artwork.</span>
+        </button>
+        <button type="button" id="btnStudioChoiceSound" class="studio-choice-card">
+          <strong class="choice-title">Add my own sound</strong>
+          <span class="choice-desc">Upload audio files or record custom sound effects with your microphone.</span>
+        </button>
+        <button type="button" id="btnStudioChoiceVoice" class="studio-choice-card">
+          <strong class="choice-title">Record my voice</strong>
+          <span class="choice-desc">Create your own speaking voice and record lines for wins and losses.</span>
+        </button>
+      </div>
+
+      <!-- Theme Save Confirmation Banner with Use It Now -->
+      <div id="studioSaveBanner" class="studio-save-banner" style="display:none">
+        <div class="save-banner-text">
+          <strong id="saveBannerTitle">Theme saved!</strong>
+          <span class="muted small-note">Your custom theme is saved and ready to use.</span>
+        </div>
+        <button type="button" id="btnUseCustomThemeNow" class="button play-btn">Use it now</button>
+      </div>
+
+      <!-- Preset Base Selector -->
+      <div id="studioBaseThemeWrap" class="studio-base-wrap">
+        <label class="row stack">Start from an existing theme
+          <select id="studioBaseThemeSelect" aria-label="Start from an existing preset theme">
+            <option value="">-- Choose a preset to start from --</option>
+          </select>
+        </label>
+      </div>
+
       <div class="studio-sub-toolbar">
         <div class="studio-tabs" role="tablist" aria-label="Studio side tabs">
-          <button type="button" id="tabAccepted" class="tab-btn active" role="tab" aria-selected="true" aria-controls="studioControls">Strip: Accepted (Win)</button>
-          <button type="button" id="tabRejected" class="tab-btn" role="tab" aria-selected="false" aria-controls="studioControls">Strip: Rejected (Loss)</button>
+          <button type="button" id="tabAccepted" class="tab-btn active" role="tab" aria-selected="true" aria-controls="studioControls">When you win</button>
+          <button type="button" id="tabRejected" class="tab-btn" role="tab" aria-selected="false" aria-controls="studioControls">When you lose</button>
           <button type="button" id="tabVoice" class="tab-btn" role="tab" aria-selected="false" aria-controls="studioVoicePanel">Voice Studio</button>
         </div>
         <div id="studioHistoryTools" class="studio-history-tools">
@@ -335,7 +311,7 @@
           <input type="text" id="studioName" placeholder="My Epic Theme" maxlength="40">
         </label>
         <label class="row stack">Description
-          <input type="text" id="studioDesc" placeholder="Vibrant custom gradient strip with anime katana slash." maxlength="100">
+          <input type="text" id="studioDesc" placeholder="Vibrant custom gradient animation with anime slash." maxlength="100">
         </label>
         <label class="row stack">Tags (comma-separated)
           <input type="text" id="studioTags" placeholder="custom, neon, action">
@@ -346,10 +322,10 @@
         <!-- Left: Live Preview Column -->
         <div class="studio-preview-col">
           <div class="preview-header">
-            <strong>Live Strip Preview</strong>
+            <strong>Live Animation Preview</strong>
             <span id="previewSideLabel" class="sticky-pill">ACCEPTED</span>
           </div>
-          <div id="studioLivePreview" class="studio-stage-wrap" role="region" aria-label="Live interactive strip preview"></div>
+          <div id="studioLivePreview" class="studio-stage-wrap" role="region" aria-label="Live interactive animation preview"></div>
           <div class="preview-footer-actions">
             <button type="button" id="btnStudioPlay" class="button play-btn">Play Full Animation</button>
           </div>
@@ -375,7 +351,7 @@
               <div class="accordion-title-wrap">
                 <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                 <div>
-                  <span class="accordion-title">Strip background</span>
+                  <span class="accordion-title">Colors</span>
                   <span class="accordion-subtitle">Gradient angle, color stops, or solid background color</span>
                 </div>
               </div>
@@ -393,7 +369,7 @@
                 </label>
                 <div class="stops-header">
                   <strong>Color Stops (2–4)</strong>
-                  <button type="button" id="btnAddStop" class="button small">+ Add Stop</button>
+                  <button type="button" id="btnAddStop" class="button small">+ Add Color</button>
                 </div>
                 <div id="stopsContainer" class="stops-container"></div>
               </div>
@@ -416,7 +392,7 @@
               <div class="accordion-title-wrap">
                 <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                 <div>
-                  <span class="accordion-title">Typography & text</span>
+                  <span class="accordion-title">Text & font</span>
                   <span class="accordion-subtitle">Main shout, subtitle template, font family, and text color</span>
                 </div>
               </div>
@@ -462,23 +438,23 @@
               <div class="accordion-title-wrap">
                 <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                 <div>
-                  <span class="accordion-title">Visual accents & effects</span>
-                  <span class="accordion-subtitle">Accent colors, overlay screen tint, and high-speed action lines</span>
+                  <span class="accordion-title">Visual effects</span>
+                  <span class="accordion-subtitle">Accent colors, color overlay, and high-speed action lines</span>
                 </div>
               </div>
             </summary>
             <div class="accordion-content">
               <div class="control-row-2">
-                <label class="row stack">Accent Color (Stripes & Shadows)
+                <label class="row stack">Accent Color (Borders & Shadows)
                   <div class="color-picker-row">
                     <input type="color" id="accentColorPicker" value="#ffffff">
                     <input type="text" id="accentColorHex" value="#ffffff" maxlength="9">
                   </div>
                 </label>
-                <label class="row stack">Overlay Screen Tint
+                <label class="row stack">Color Overlay
                   <div class="color-picker-row">
                     <input type="color" id="tintColorPicker" value="#ff2e63">
-                    <input type="range" id="tintOpacitySlider" min="0" max="0.8" step="0.05" value="0.22" title="Tint Opacity">
+                    <input type="range" id="tintOpacitySlider" min="0" max="0.8" step="0.05" value="0.22" title="Overlay Opacity">
                   </div>
                 </label>
               </div>
@@ -521,31 +497,31 @@
               <div class="accordion-title-wrap">
                 <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                 <div>
-                  <span class="accordion-title">Sound effects & pool (<span id="soundSideLabel">Accepted</span>)</span>
-                  <span class="accordion-subtitle">Mix built-in synth sounds, voice lines, and custom uploads</span>
+                  <span class="accordion-title">Sound list (<span id="soundSideLabel">When you win</span>)</span>
+                  <span class="accordion-subtitle">Mix sound effects, voice lines, and custom uploads</span>
                 </div>
               </div>
             </summary>
             <div class="accordion-content">
-              <p class="muted small-note">Mix built-in synth sounds, voice lines, and custom uploads. When multiple sounds are in the pool, one is randomly chosen on trigger without repeating the last one.</p>
+              <p class="muted small-note">Mix sound effects, voice lines, and custom uploads. When multiple sounds are in the list, one is randomly chosen on trigger without repeating the last one.</p>
 
               <!-- Sound Pool List for Active Side -->
               <div class="pool-header">
-                <strong>Active Sound Pool</strong>
+                <strong>Active Sound List</strong>
                 <button type="button" id="btnPlaySoundPool" class="button small">Test Random Pick</button>
               </div>
               <div id="studioSoundPool" class="sound-pool-container" role="list" aria-label="Active sound pool items"></div>
 
               <!-- Add to Pool Controls -->
               <div class="add-pool-section">
-                <span class="tokens-label">Add Sound to Pool:</span>
+                <span class="tokens-label">Add Sound to List:</span>
                 <div class="add-pool-grid">
                   <!-- Add Builtin -->
                   <div class="add-pool-row">
-                    <select id="selectAddBuiltin" aria-label="Select built-in sound"></select>
-                    <button type="button" id="btnAddBuiltin" class="button small">+ Add Built-in</button>
+                    <select id="selectAddBuiltin" aria-label="Select sound effect"></select>
+                    <button type="button" id="btnAddBuiltin" class="button small">+ Add Sound Effect</button>
                   </div>
-                  <!-- Add TTS -->
+                  <!-- Add Voice Line -->
                   <div class="add-pool-row">
                     <input type="text" id="inputAddTts" placeholder="Voice line (e.g. 完了！ or Solved it!)" maxlength="80">
                     <button type="button" id="btnAddTts" class="button small">+ Add Voice Line</button>
@@ -566,15 +542,15 @@
               <div class="accordion-title-wrap">
                 <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                 <div>
-                  <span class="accordion-title">Custom audio library</span>
-                  <span class="accordion-subtitle">Local IndexedDB sound recorder and audio file manager</span>
+                  <span class="accordion-title">Custom sound library</span>
+                  <span class="accordion-subtitle">Local sound recorder and audio file manager</span>
                 </div>
               </div>
             </summary>
             <div class="accordion-content">
               <div class="library-header">
-                <strong>Custom Audio Library</strong>
-                <span class="muted small-note">Local IndexedDB · Never uploaded</span>
+                <strong>Custom Sound Library</strong>
+                <span class="muted small-note">Local storage · Never uploaded</span>
               </div>
 
               <!-- Audio Dropzone & Record Bar -->
@@ -612,28 +588,28 @@
               <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
               <div>
                 <span class="accordion-title">Voice Studio & lines editor</span>
-                <span class="accordion-subtitle">Design custom personas, tune TTS pitch/rate, and write voice lines</span>
+                <span class="accordion-subtitle">Design custom voices, tune speed and pitch, and write voice lines</span>
               </div>
             </div>
           </summary>
           <div class="accordion-content">
             <div class="studio-voice-meta-bar">
-              <label class="row stack">Persona Name
-                <input type="text" id="voiceName" placeholder="My Epic Persona" maxlength="40">
+              <label class="row stack">Voice Name
+                <input type="text" id="voiceName" placeholder="My Epic Voice" maxlength="40">
               </label>
               <label class="row stack">Description
                 <input type="text" id="voiceDesc" placeholder="High energy anime mentor voice." maxlength="100">
               </label>
               <div class="control-row-3">
                 <label class="row stack">Gender
-                  <select id="voiceGender" aria-label="Persona gender">
+                  <select id="voiceGender" aria-label="Voice gender">
                     <option value="female">Female</option>
                     <option value="male">Male</option>
                     <option value="neutral">Neutral</option>
                   </select>
                 </label>
                 <label class="row stack">Language
-                  <select id="voiceLanguage" aria-label="Persona language">
+                  <select id="voiceLanguage" aria-label="Voice language">
                     <option value="en-US">English (US)</option>
                     <option value="en-GB">English (UK)</option>
                     <option value="ja-JP">Japanese (ja-JP)</option>
@@ -649,7 +625,7 @@
                   </select>
                 </label>
                 <label class="row stack">Style
-                  <select id="voiceStyle" aria-label="Persona style">
+                  <select id="voiceStyle" aria-label="Voice style">
                     <option value="energetic">Energetic</option>
                     <option value="calm">Calm</option>
                     <option value="dramatic">Dramatic</option>
@@ -673,10 +649,10 @@
 
             <div class="voice-tuning-strip">
               <div class="voice-sliders-group">
-                <label class="row stack">TTS Pitch: <strong id="voicePitchDisplay">1.00</strong>
+                <label class="row stack">Voice Pitch: <strong id="voicePitchDisplay">1.00</strong>
                   <input type="range" id="voicePitchSlider" min="0.5" max="2.0" step="0.05" value="1.0">
                 </label>
-                <label class="row stack">TTS Speed/Rate: <strong id="voiceRateDisplay">1.00</strong>
+                <label class="row stack">Voice Speed: <strong id="voiceRateDisplay">1.00</strong>
                   <input type="range" id="voiceRateSlider" min="0.5" max="2.0" step="0.05" value="1.0">
                 </label>
               </div>
@@ -692,7 +668,7 @@
               <p class="muted small-note">
                 When LeetCode Effects triggers, it selects the most specific matching category. If that category is empty, it falls back smoothly down the chain:
                 <br>• <strong>Wins:</strong> First Try → Hard → <strong>Accepted</strong>.
-                <br>• <strong>Losses:</strong> Mercy → Verdict-Specific (e.g. Time Limit) → <strong>Wrong Answer</strong>.
+                <br>• <strong>Losses:</strong> Mercy → Result-Specific (e.g. Time Limit) → <strong>Wrong Answer</strong>.
               </p>
             </div>
 
@@ -705,57 +681,259 @@
       </div>
 
       <p id="studioStatus" role="status" class="muted"></p>
-      <div class="back-to-top-wrap"><a href="#general" class="back-to-top-link">↑ Back to top</a></div>
+      <div class="back-to-top-wrap"><a href="#studio" class="back-to-top-link">↑ Back to top</a></div>
     </section>
 
-    <!-- Per-Verdict Mapping -->
-    <section id="verdictOverrides" aria-labelledby="h-verdict-overrides">
-      <h2 id="h-verdict-overrides">Verdict overrides</h2>
-      <details id="accVerdictOverrides" class="settings-accordion">
+    <!-- Section 5: Settings & Advanced -->
+    <section id="settings" aria-labelledby="h-settings">
+      <div class="section-title-wrap">
+        <h2 id="h-settings">Settings</h2>
+        <p class="section-desc">Simple preferences for how animations and audio play.</p>
+      </div>
+
+      <div class="core-settings-card">
+        <label class="setting-item">
+          <input type="checkbox" id="enabled">
+          <div class="setting-text">
+            <strong>Play effects when I submit</strong>
+            <span class="muted small-note">Shows animations and audio when you submit a solution on LeetCode.</span>
+          </div>
+        </label>
+
+        <label class="setting-item">
+          <input type="checkbox" id="muted">
+          <div class="setting-text">
+            <strong>Mute sounds</strong>
+            <span class="muted small-note">Silences all audio effects and spoken voices.</span>
+          </div>
+        </label>
+
+        <div class="setting-item stack">
+          <div class="setting-text">
+            <strong>Sound volume</strong>
+            <span class="muted small-note">Adjusts master loudness from 0% to 100%.</span>
+          </div>
+          <input type="range" id="volume" min="0" max="1" step="0.05" aria-label="Master sound volume">
+        </div>
+
+        <label class="setting-item">
+          <input type="checkbox" id="calmAnimations">
+          <div class="setting-text">
+            <strong>Calmer animations (no shaking or flashing)</strong>
+            <span class="muted small-note">Disables screen shaking and bright flashes for a smoother, comfortable experience.</span>
+          </div>
+        </label>
+      </div>
+
+      <!-- Unified Closed Advanced Dropdown -->
+      <details id="accAdvanced" class="settings-accordion">
         <summary class="accordion-summary">
           <div class="accordion-title-wrap">
             <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
             <div>
-              <span class="accordion-title">Per-verdict theme & sound overrides</span>
-              <span class="accordion-subtitle">Customize theme and sound for specific verdicts like Wrong Answer or Time Limit</span>
+              <span class="accordion-title">Advanced settings ▾</span>
+              <span class="accordion-subtitle">Animation length, separate themes, voice options, per-result choices, and preview tools</span>
             </div>
           </div>
         </summary>
         <div class="accordion-content">
-          <p class="muted">Assign custom themes and sounds to specific failure verdicts. Any unmapped verdict uses your default rejected theme.</p>
-          <div id="verdictGrid" class="verdict-grid"></div>
+          <!-- 1. Animation -->
+          <div class="advanced-group">
+            <h3 class="advanced-group-title">Animation</h3>
+            <label class="row stack">Animation length scale
+              <input type="range" id="durationScale" min="0.6" max="1.6" step="0.1" aria-label="Animation length scale">
+            </label>
+            <input type="checkbox" id="safeMode" hidden>
+            <input type="checkbox" id="reducedMotion" hidden>
+            <input type="checkbox" id="screenShake" hidden>
+          </div>
+
+          <!-- 2. Themes -->
+          <div class="advanced-group">
+            <h3 class="advanced-group-title">Themes</h3>
+            <label class="row">
+              <input type="checkbox" id="separateWinLossThemes">
+              <span>Use different themes for wins and losses</span>
+            </label>
+            <input type="hidden" id="themeMode" value="fixed">
+          </div>
+
+          <!-- 3. Voice -->
+          <div class="advanced-group">
+            <h3 class="advanced-group-title">Voice</h3>
+            <input type="checkbox" id="voiceEnabled" hidden>
+            <input type="hidden" id="voiceMode" value="fixed">
+            <label class="row stack">Voice and sound together
+              <select id="voiceLayering" aria-label="Voice and sound together">
+                <option value="both">Play both</option>
+                <option value="voice-only">Voice only</option>
+                <option value="sfx-only">Sound effect only</option>
+              </select>
+            </label>
+            <label class="row stack">Voice volume
+              <input type="range" id="voiceVolume" min="0" max="1" step="0.05" aria-label="Voice volume">
+            </label>
+            <label class="row">
+              <input type="checkbox" id="voiceLocalOnly">
+              <span>Only use voices that run on this device</span>
+            </label>
+
+            <!-- Per-voice speed and pitch tuning -->
+            <div id="voiceTuningSection" class="group-sub">
+              <strong>Per-voice speed and pitch tuning</strong>
+              <div class="control-row-2">
+                <label class="row stack">Select voice
+                  <select id="voiceTuningSelect" aria-label="Select voice for tuning"></select>
+                </label>
+                <button type="button" id="btnResetSelectedVoiceTuning" class="button small">Reset Defaults</button>
+              </div>
+              <div class="voice-sliders-group">
+                <label class="row stack">Voice pitch: <strong id="voiceTuningPitchVal">1.00</strong>
+                  <input type="range" id="voiceTuningPitch" min="0.5" max="2.0" step="0.05" value="1.0">
+                </label>
+                <label class="row stack">Voice speed: <strong id="voiceTuningRateVal">1.00</strong>
+                  <input type="range" id="voiceTuningRate" min="0.5" max="2.0" step="0.05" value="1.0">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Per-result choices -->
+          <div class="advanced-group">
+            <h3 class="advanced-group-title">Per-result choices</h3>
+            <details id="accVerdictOverrides" class="settings-accordion nested-accordion">
+              <summary class="accordion-summary">
+                <div class="accordion-title-wrap">
+                  <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                  <div>
+                    <span class="accordion-title">Use a different theme or sound for specific results</span>
+                    <span class="accordion-subtitle">Assign dedicated themes or sounds for Wrong Answer, Time Limit, etc.</span>
+                  </div>
+                </div>
+              </summary>
+              <div class="accordion-content">
+                <div id="verdictGrid" class="verdict-grid"></div>
+              </div>
+            </details>
+
+            <details id="accVoiceOverrides" class="settings-accordion nested-accordion">
+              <summary class="accordion-summary">
+                <div class="accordion-title-wrap">
+                  <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                  <div>
+                    <span class="accordion-title">Use a different voice for wins vs losses</span>
+                    <span class="accordion-subtitle">Assign dedicated speaking voices for wins vs losses</span>
+                  </div>
+                </div>
+              </summary>
+              <div class="accordion-content">
+                <div class="voice-overrides-grid">
+                  <label class="row stack">Wins voice
+                    <select id="voiceOverrideAccepted" aria-label="Voice for accepted results">
+                      <option value="">Default (From selected voices)</option>
+                    </select>
+                  </label>
+                  <label class="row stack">Losses voice
+                    <select id="voiceOverrideRejected" aria-label="Voice for rejected results">
+                      <option value="">Default (From selected voices)</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- 5. Share image -->
+          <div class="advanced-group">
+            <h3 class="advanced-group-title">Share image</h3>
+            <label class="row">
+              <input type="checkbox" id="hideProblemName">
+              <span>Hide problem name on share cards (privacy mode)</span>
+            </label>
+          </div>
+
+          <!-- 6. Preview tools -->
+          <div class="advanced-group">
+            <h3 class="advanced-group-title">Preview tools</h3>
+            <section id="simulator" aria-labelledby="h-simulator">
+              <h4 id="h-simulator">Submission simulator</h4>
+              <p class="muted">Test drive the complete visual and sound experience with any difficulty and result.</p>
+              <div class="simulator-grid">
+                <label class="row stack">Difficulty
+                  <select id="testDifficulty" aria-label="Submission Difficulty">
+                    <option value="Easy">Easy</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="Hard">Hard</option>
+                  </select>
+                </label>
+                <label class="row stack">Result
+                  <select id="testVerdict" aria-label="Submission Result">
+                    <option value="accepted" selected>Accepted (Win)</option>
+                    <option value="wrong_answer">Wrong Answer (Heavy slam)</option>
+                    <option value="time_limit">Time Limit Exceeded (Pulse)</option>
+                    <option value="memory_limit">Memory Limit Exceeded</option>
+                    <option value="runtime_error">Runtime Error (Scanlines)</option>
+                    <option value="compile_error">Compile Error (Glitch jitter)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="simulator-actions">
+                <button type="button" id="btnTestPlay" class="button play-btn">Play Submission Animation</button>
+              </div>
+            </section>
+
+            <details id="accCategoryTester" class="settings-accordion nested-accordion">
+              <summary class="accordion-summary">
+                <div class="accordion-title-wrap">
+                  <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                  <div>
+                    <span class="accordion-title">Voice line scenario tester</span>
+                    <span class="accordion-subtitle">Hear what your voices say in specific scenarios</span>
+                  </div>
+                </div>
+              </summary>
+              <div class="accordion-content">
+                <div class="category-tester-controls">
+                  <label class="row stack">Scenario
+                    <select id="testerScenario" aria-label="Scenario to test">
+                      <option value="accepted">Accepted (Standard win)</option>
+                      <option value="first_try">First try (Attempt 1 win)</option>
+                      <option value="hard">Hard difficulty win</option>
+                      <option value="wrong_answer">Wrong Answer</option>
+                      <option value="time_limit">Time Limit Exceeded</option>
+                      <option value="memory_limit">Memory Limit Exceeded</option>
+                      <option value="runtime_error">Runtime Error</option>
+                      <option value="compile_error">Compile Error</option>
+                      <option value="mercy">Mercy (5 consecutive losses)</option>
+                    </select>
+                  </label>
+                  <label class="row stack">Audition Voice
+                    <select id="testerPersona" aria-label="Voice to test">
+                      <option value="__active__">Active Selection (Current settings)</option>
+                    </select>
+                  </label>
+                  <div class="tester-btn-wrap">
+                    <button type="button" id="btnRunTester" class="button play-btn">Audition Scenario</button>
+                  </div>
+                </div>
+                <div id="testerFeedback" class="tester-feedback-wrap" style="display:none">
+                  <div class="tester-feedback-tags">
+                    <span id="testerFeedbackPersona" class="sticky-pill"></span>
+                    <span id="testerFeedbackCat" class="cat-pill"></span>
+                    <span id="testerFeedbackType" class="source-pill"></span>
+                  </div>
+                  <p id="testerFeedbackLine" class="tester-feedback-line"></p>
+                </div>
+              </div>
+            </details>
+          </div>
         </div>
       </details>
-      <div class="back-to-top-wrap"><a href="#general" class="back-to-top-link">↑ Back to top</a></div>
-    </section>
 
-    <!-- "Test it" Live Submission Simulator Panel -->
-    <section id="simulator" aria-labelledby="h-simulator">
-      <h2 id="h-simulator">Test it</h2>
-      <p class="muted">Test drive the complete visual and sound experience with real strip animations, sound effects, and voice lines.</p>
-      <div class="simulator-grid">
-        <label class="row stack">Difficulty
-          <select id="testDifficulty" aria-label="Submission Difficulty">
-            <option value="Easy">Easy</option>
-            <option value="Medium" selected>Medium</option>
-            <option value="Hard">Hard</option>
-          </select>
-        </label>
-        <label class="row stack">Verdict
-          <select id="testVerdict" aria-label="Submission Verdict">
-            <option value="accepted" selected>Accepted (Win)</option>
-            <option value="wrong_answer">Wrong Answer (Heavy slam)</option>
-            <option value="time_limit">Time Limit Exceeded (Pulse)</option>
-            <option value="memory_limit">Memory Limit Exceeded</option>
-            <option value="runtime_error">Runtime Error (Scanlines)</option>
-            <option value="compile_error">Compile Error (Glitch jitter)</option>
-          </select>
-        </label>
+      <div class="settings-reset-wrap">
+        <button type="button" id="btnResetDefaults" class="button danger">Reset all settings to default</button>
       </div>
-      <div class="simulator-actions">
-        <button type="button" id="btnTestPlay" class="button play-btn">Play Submission Animation</button>
-      </div>
-      <div class="back-to-top-wrap"><a href="#general" class="back-to-top-link">↑ Back to top</a></div>
+      <div class="back-to-top-wrap"><a href="#settings" class="back-to-top-link">↑ Back to top</a></div>
     </section>
 
     <!-- Trim & Tune Modal Dialog -->
@@ -801,7 +979,7 @@
 
         <div class="modal-footer">
           <button type="button" id="btnTrimPreview" class="button">Preview Trimmed</button>
-          <button type="button" id="btnTrimApply" class="button primary">Apply to Theme Pool</button>
+          <button type="button" id="btnTrimApply" class="button primary">Apply to Theme List</button>
           <button type="button" id="btnTrimCancel" class="button">Cancel</button>
         </div>
       </div>
@@ -842,12 +1020,12 @@
 
           <div class="import-previews-row">
             <div class="import-preview-col">
-              <span class="preview-mini-title">Wins (Accepted)</span>
+              <span class="preview-mini-title">When you win</span>
               <div id="importWinPreview" class="mini-stage"></div>
               <button type="button" id="btnImportPlayWin" class="button small">Play Win</button>
             </div>
             <div class="import-preview-col">
-              <span class="preview-mini-title">Losses (Rejected)</span>
+              <span class="preview-mini-title">When you lose</span>
               <div id="importLossPreview" class="mini-stage"></div>
               <button type="button" id="btnImportPlayLoss" class="button small">Play Loss</button>
             </div>

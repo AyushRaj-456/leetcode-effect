@@ -50,5 +50,17 @@ Closed Shadow DOM host on `document.documentElement`. Animation is CSS keyframes
 | uploaded images and audio | IndexedDB `leetcode-effects/assets`, referenced as `idb:<uuid>` |
 | presets and bundled assets | extension files, referenced as `assets/...` |
 
+## Settings & Progressive Disclosure
+The settings page (`options.html`) and popup (`popup.html`) follow strict progressive disclosure:
+- **Level 1 (Directly Visible Essentials):** Top navigation (strictly 5 links: Themes, Voices, Sounds, Create your own, Settings), 3-step onboarding row, "Currently using" active summary with instant Play button, selected theme/voice/sound overview cards, closed-by-default galleries opened via "Browse all N" buttons, and 4 core settings (Play effects on submit, Mute sounds, Master sound volume, Calmer animations).
+- **Level 2 (Unified Advanced Dropdown):** Rarely needed options consolidated under `#accAdvanced` (Animation duration scale, separate win/loss theme toggle, voice layering, device-local voice filter, per-voice tuning, per-result overrides, share card privacy mode, submission simulator, and scenario category tester).
+- **Level 3 (Create your own Studio):** 3 choice cards ("Make a theme", "Add my own sound", "Record my voice") with "Start from an existing theme" presets, live interactive stage preview, and save confirmation with "Use it now".
+
+### Merged Settings & Backward Compatibility
+- **Calmer animations (`calmAnimations`):** Merges `safeMode`, `reducedMotion`, and inverted `screenShake` into a single, intuitive toggle while automatically respecting the OS `prefers-reduced-motion` media query.
+- **Unified Theme Selection (`separateWinLossThemes`):** Default single "Use this theme" sets both `acceptedThemeId` and `rejectedThemeId`. When `separateWinLossThemes` is enabled in Advanced, separate win and loss buttons are displayed.
+- **Voice Selection (`voiceIds`):** Ticking 1 voice sets fixed mode; ticking multiple voices enables random pick among the selection.
+- **UI Language:** All visible UI strings adhere to plain language (no jargon: verdict $\rightarrow$ result, persona $\rightarrow$ voice, strip $\rightarrow$ animation, TTS $\rightarrow$ voice speed and pitch, SFX $\rightarrow$ sound).
+
 ## Known limits
 - Audio may be blocked if the browser sees no recent user gesture. Submitting counts as one in practice.

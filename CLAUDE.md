@@ -12,6 +12,9 @@ A Chrome MV3 extension for leetcode.com. On a submission verdict it plays a them
 4. Verdict -> effects trigger -> renderer. Keep these layers separate.
 5. Voices are **personas** (JSON, `docs/VOICE_PACKS.md`) that are independent of themes. Selection logic stays pure in `src/voice/selector.js`.
 6. Bundled voice content must be general-audience: **no sexual or explicit content**, no slurs, no real-person impersonation, no copyrighted catchphrases. Users may upload their own audio locally.
+7. **Zero emojis**: no emojis anywhere in code, UI, data, or documentation.
+8. **Dropdowns closed by default**: all galleries, accordions, and disclosures start strictly closed on page load.
+9. **Plain language only**: all user-facing UI text must be simple and free of technical jargon (verdict -> result, persona -> voice, strip -> animation, TTS -> voice speed and pitch, SFX -> sound).
 
 ## Technical rules
 - Vanilla JS, ES modules, bundled by esbuild. No frameworks unless a prompt says so.
