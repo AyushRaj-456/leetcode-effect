@@ -190,21 +190,6 @@ body {
   outline: 2px solid var(--cobalt);
   outline-offset: -2px;
 }
-  background: none;
-  border: none;
-  text-align: left;
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink);
-  cursor: pointer;
-  width: 100%;
-}
-
-.top-menu-item:hover {
-  background: var(--surface);
-  color: var(--cobalt);
-}
 
 .save-indicator {
   font-size: 12px;
