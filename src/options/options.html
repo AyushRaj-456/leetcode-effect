@@ -24,16 +24,17 @@
           <span>Effects on</span>
         </label>
         <div class="top-preview-wrap">
-          <button type="button" id="btnTopBarPreview" class="top-preview-btn" aria-haspopup="true" aria-expanded="false">Preview ▾</button>
-          <div id="topBarPreviewMenu" class="top-preview-menu" hidden>
-            <button type="button" id="btnPreviewWinTop" class="top-menu-item">Play a win</button>
-            <button type="button" id="btnPreviewLossTop" class="top-menu-item">Play a loss</button>
-          </div>
+          <button type="button" id="btnTopBarPreview" class="top-preview-btn" aria-haspopup="true" aria-expanded="false" aria-controls="topBarPreviewMenu">Preview ▾</button>
         </div>
         <div id="saveIndicator" class="save-indicator" aria-live="polite" style="display:none">Saved</div>
       </div>
     </div>
   </nav>
+
+  <div id="topBarPreviewMenu" class="top-preview-menu" role="menu" hidden>
+    <button type="button" id="btnPreviewWinTop" class="top-menu-item" role="menuitem">Play a win</button>
+    <button type="button" id="btnPreviewLossTop" class="top-menu-item" role="menuitem">Play a loss</button>
+  </div>
 
   <main>
     <header class="page-header">

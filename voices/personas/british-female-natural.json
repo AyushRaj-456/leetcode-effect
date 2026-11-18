@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "id": "british-female-natural",
+  "name": "British Woman",
+  "description": "Warm, clear and friendly. Sounds best with a high-quality voice installed.",
+  "author": "LeetCode Effects",
+  "gender": "female",
+  "language": "en",
+  "style": "friendly",
+  "tags": [
+    "female",
+    "english",
+    "british",
+    "natural",
+    "warm",
+    "friendly"
+  ],
+  "tts": {
+    "lang": "en-GB",
+    "gender": "female",
+    "pitch": 1.0,
+    "rate": 0.95,
+    "hints": [
+      "Microsoft Sonia Online (Natural) - English (United Kingdom)",
+      "Microsoft Libby Online (Natural) - English (United Kingdom)",
+      "Microsoft Maisie Online (Natural) - English (United Kingdom)",
+      "Google UK English Female",
+      "Serena",
+      "Kate",
+      "Libby",
+      "Sonia",
+      "Maisie"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      { "id": "british-female-natural-accepted-1", "text": "Brilliant, that's every test passing." },
+      { "id": "british-female-natural-accepted-2", "text": "Lovely work, well done." },
+      { "id": "british-female-natural-accepted-3", "text": "Spot on. Clean and nicely solved." },
+      { "id": "british-female-natural-accepted-4", "text": "Cracking solution. All green across the board." },
+      { "id": "british-female-natural-accepted-5", "text": "Splendid effort. That wrapped up beautifully." }
+    ],
+    "accepted_first_try": [
+      { "id": "british-female-natural-accepted_first_try-1", "text": "First attempt, straight in. Absolutely brilliant." },
+      { "id": "british-female-natural-accepted_first_try-2", "text": "Right on the very first try. Top marks." },
+      { "id": "british-female-natural-accepted_first_try-3", "text": "Flawless on the first run. You made that look easy." }
+    ],
+    "accepted_hard": [
+      { "id": "british-female-natural-accepted_hard-1", "text": "That was a proper tough problem. Superbly handled." },
+      { "id": "british-female-natural-accepted_hard-2", "text": "Cracking a hard one like that is no small feat. Well played." },
+      { "id": "british-female-natural-accepted_hard-3", "text": "Splendid work. You really held your nerve on that tricky one." }
+    ],
+    "rejected": [
+      { "id": "british-female-natural-rejected-1", "text": "Not quite. Have another go." },
+      { "id": "british-female-natural-rejected-2", "text": "Close one. Take a breath and try again." },
+      { "id": "british-female-natural-rejected-3", "text": "Almost there. A tiny adjustment will do it." },
+      { "id": "british-female-natural-rejected-4", "text": "Don't fret. You're very close to cracking this." },
+      { "id": "british-female-natural-rejected-5", "text": "No worries at all. Let's trace it through once more." }
+    ],
+    "rejected_wrong_answer": [
+      { "id": "british-female-natural-rejected_wrong_answer-1", "text": "Just an edge case slipped past. Have a quick look at the logic." },
+      { "id": "british-female-natural-rejected_wrong_answer-2", "text": "One of the test cases caught us out. You'll spot it in a moment." },
+      { "id": "british-female-natural-rejected_wrong_answer-3", "text": "A small discrepancy in the output. Easy fix when you see it." }
+    ],
+    "rejected_time_limit": [
+      { "id": "british-female-natural-rejected_time_limit-1", "text": "Ran out of time there. Might need a slightly thriftier loop." },
+      { "id": "british-female-natural-rejected_time_limit-2", "text": "Time limit reached. Let's see if we can trim that inner step." },
+      { "id": "british-female-natural-rejected_time_limit-3", "text": "Just a touch too slow. A hash map or quick prune will sort it." }
+    ],
+    "rejected_memory_limit": [
+      { "id": "british-female-natural-rejected_memory_limit-1", "text": "A bit heavy on the memory. Let's streamline what we store." },
+      { "id": "british-female-natural-rejected_memory_limit-2", "text": "Memory cap reached. Can we reuse that space in place?" },
+      { "id": "british-female-natural-rejected_memory_limit-3", "text": "Just used a bit too much space. A leaner structure will do the trick." }
+    ],
+    "rejected_runtime_error": [
+      { "id": "british-female-natural-rejected_runtime_error-1", "text": "A small runtime hiccup. Double-check for nulls or out-of-bounds." },
+      { "id": "british-female-natural-rejected_runtime_error-2", "text": "Something tripped up mid-execution. Have a quick look at the boundaries." },
+      { "id": "british-female-natural-rejected_runtime_error-3", "text": "An unexpected exception popped up. Trace the edge conditions." }
+    ],
+    "rejected_compile_error": [
+      { "id": "british-female-natural-rejected_compile_error-1", "text": "Just a syntax typo. A quick glance at the line will fix it." },
+      { "id": "british-female-natural-rejected_compile_error-2", "text": "Compiler had a complaint. Probably just a missing semicolon or bracket." },
+      { "id": "british-female-natural-rejected_compile_error-3", "text": "Small syntax slip. Have a peek at the compiler message." }
+    ],
+    "mercy": [
+      { "id": "british-female-natural-mercy-1", "text": "Take a gentle pause. Step away, grab a cuppa, and it'll click." },
+      { "id": "british-female-natural-mercy-2", "text": "Persistent problems yield to patience. You're doing splendidly." },
+      { "id": "british-female-natural-mercy-3", "text": "Don't let this one get you down. Fresh eyes will solve it in minutes." }
+    ]
+  }
+}

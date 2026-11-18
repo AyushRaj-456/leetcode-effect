@@ -16,7 +16,7 @@ test('migrateSettings handles null or missing input with defaults', () => {
   assert.equal(result.separateWinLossThemes, false);
   assert.equal(result.acceptedThemeId, 'anime-studio');
   assert.equal(result.rejectedThemeId, 'anime-studio');
-  assert.deepEqual(result.voiceIds, ['deep-commander']);
+  assert.deepEqual(result.voiceIds, ['british-female-natural']);
 });
 
 test('Calmer animations merges safeMode, reducedMotion, and screenShake', () => {

@@ -5,6 +5,8 @@ import {
   cleanupLegacyData,
   DEFAULT_SETTINGS,
 } from '../shared/storage.js';
+import { getActiveSelection } from '../shared/selection.js';
+import { playVerdictEffects } from '../content/runner.js';
 import { loadAllThemes, pickTheme } from '../themes/loader.js';
 import { play } from '../content/renderer.js';
 import { playSound, playVoiceLine, matchedVoiceName, BUILTIN_SOUND_METADATA } from '../content/audio.js';
@@ -31,7 +33,7 @@ import {
   createBlankPersona,
   generatePersonaId,
 } from '../voice/package.js';
-import { getVoiceInstallHelp, pickVoice } from '../voice/tts-match.js';
+import { getVoiceInstallHelp, pickVoice, isHighQualityVoice } from '../voice/tts-match.js';
 import { validatePersona } from '../voice/validate.js';
 
 const $ = (id) => document.getElementById(id);
@@ -81,115 +83,57 @@ function updateStickyBar() {
   if ($('separateWinLossThemes')) $('separateWinLossThemes').checked = !!settings.separateWinLossThemes;
   if ($('volume')) $('volume').value = settings.volume;
 
-  const isRandom = settings.themeMode === 'random';
-  const winTheme = themes.find((t) => t.id === settings.acceptedThemeId) || themes[0];
-  const lossTheme = themes.find((t) => t.id === settings.rejectedThemeId) || themes[0];
+  const selection = getActiveSelection(settings, themes, personas);
 
   // Currently using card
   const winThemeEl = $('activeWinTheme');
   if (winThemeEl) {
-    if (isRandom) {
-      winThemeEl.textContent = 'Surprise me (random)';
-    } else if (settings.separateWinLossThemes && settings.acceptedThemeId !== settings.rejectedThemeId) {
-      winThemeEl.textContent = `${winTheme?.name || 'Theme'} (wins) / ${lossTheme?.name || 'Theme'} (losses)`;
-    } else {
-      winThemeEl.textContent = winTheme ? winTheme.name : 'Anime Studio';
-    }
+    winThemeEl.textContent = selection.themeDisplay;
   }
 
   const voiceSummary = $('activeVoiceSummary');
   if (voiceSummary) {
-    if (!settings.voiceEnabled) {
-      voiceSummary.textContent = 'Off';
-    } else if (settings.voiceIds && settings.voiceIds.length > 0) {
-      if (settings.voiceIds.length === 1) {
-        const p = personas.find((item) => item.id === settings.voiceIds[0]);
-        voiceSummary.textContent = p ? p.name : settings.voiceIds[0];
-      } else {
-        voiceSummary.textContent = `Random (${settings.voiceIds.length} voices)`;
-      }
-    } else {
-      voiceSummary.textContent = 'None';
-    }
+    voiceSummary.textContent = selection.voiceDisplay;
   }
 
   const soundSummary = $('activeSoundSummary');
   if (soundSummary) {
-    if (settings.muted) {
-      soundSummary.textContent = 'Muted';
-    } else {
-      const activeSound = winTheme?.accepted?.sound || 'Victory Rise';
-      soundSummary.textContent = typeof activeSound === 'string' ? activeSound : (activeSound?.id || 'Custom');
-    }
+    soundSummary.textContent = selection.soundDisplay;
   }
 
   // Level 1 Overview cards
-  if ($('overviewThemeName') && winTheme) {
-    $('overviewThemeName').textContent = isRandom ? 'Surprise me (random)' : winTheme.name;
-    if ($('overviewThemeTags')) $('overviewThemeTags').textContent = (winTheme.tags || []).join(', ');
+  if ($('overviewThemeName')) {
+    $('overviewThemeName').textContent = selection.themeDisplay;
+    if ($('overviewThemeTags') && selection.winTheme) {
+      $('overviewThemeTags').textContent = (selection.winTheme.tags || []).join(', ');
+    }
   }
 
   if ($('overviewVoiceName')) {
-    const activeVoice = personas.find((p) => p.id === settings.voiceIds?.[0]) || personas[0];
-    if (activeVoice) {
-      $('overviewVoiceName').textContent = settings.voiceIds?.length > 1
-        ? `${activeVoice.name} (+${settings.voiceIds.length - 1} more)`
-        : activeVoice.name;
-      if ($('overviewVoiceDesc')) $('overviewVoiceDesc').textContent = activeVoice.description || '';
+    $('overviewVoiceName').textContent = selection.voiceDisplay;
+    if ($('overviewVoiceDesc')) {
+      const activeVoice = selection.voices[0] || personas[0];
+      $('overviewVoiceDesc').textContent = activeVoice?.description || '';
     }
   }
 
   if ($('overviewSoundName')) {
-    const curSound = winTheme?.accepted?.sound || 'Victory Rise';
-    $('overviewSoundName').textContent = typeof curSound === 'string' ? curSound : (curSound?.id || 'Custom');
+    $('overviewSoundName').textContent = selection.soundDisplay;
   }
 }
 
 async function previewCurrent(side = 'accepted') {
   if (!settings) settings = await getSettings();
-  const isWin = side === 'accepted';
-  const targetThemeId = isWin ? settings.acceptedThemeId : settings.rejectedThemeId;
-  const activeTheme = themes.find((t) => t.id === targetThemeId) || themes[0];
-  const sideConfig = isWin ? activeTheme?.accepted : activeTheme?.rejected;
-  const view = isWin ? SAMPLE : { ...SAMPLE, verdict: 'wrong_answer', verdictLabel: 'Wrong Answer', runtimePercentile: null };
+  if (themes.length === 0) themes = await loadAllThemes(settings);
+  if (personas.length === 0) personas = await loadPersonas(settings);
 
-  if (sideConfig) {
-    const voiceOn = !settings.muted && settings.voiceEnabled && settings.voiceLayering !== 'sfx-only';
-    if (!settings.muted && (settings.voiceLayering !== 'voice-only' || !settings.voiceEnabled)) {
-      playSound(sideConfig.sound, settings);
-    }
-
-    let voicePromise = null;
-    if (voiceOn) {
-      const pick = pickVoiceLine({
-        personas,
-        selectedIds: settings.voiceIds,
-        mode: settings.voiceIds?.length > 1 ? 'random' : 'fixed',
-        side: isWin ? 'accepted' : 'rejected',
-        view,
-        effects: [],
-        overrides: settings.voiceOverrides,
-      });
-      if (pick) {
-        const delay = settings.voiceLayering === 'both' ? 350 : 0;
-        voicePromise = new Promise((resolve) => {
-          setTimeout(async () => {
-            try {
-              await playVoiceLine(pick, settings);
-            } finally {
-              resolve();
-            }
-          }, delay);
-        });
-      }
-    }
-
-    await play(isWin ? 'accepted' : 'wrong_answer', sideConfig, view, {
-      settings,
-      effects: [],
-      holdUntil: voicePromise,
-    });
-  }
+  await playVerdictEffects({
+    side,
+    verdict: side === 'accepted' ? 'accepted' : 'wrong_answer',
+    settings,
+    themes,
+    personas,
+  });
 }
 
 function bindFirstRunNotice() {
@@ -277,27 +221,109 @@ function bindGeneral() {
     settings = await saveSettings({ hasSeenHowItWorks: true });
   });
 
-  // Top Bar Preview menu & buttons
+  // Top Bar Preview menu & buttons (Change 3)
   const btnTopPreview = $('btnTopBarPreview');
   const topPreviewMenu = $('topBarPreviewMenu');
+
+  function positionPreviewMenu() {
+    if (!btnTopPreview || !topPreviewMenu) return;
+    const rect = btnTopPreview.getBoundingClientRect();
+    const menuWidth = 160;
+    const menuHeight = 96;
+
+    let top = rect.bottom + 6;
+    if (top + menuHeight > window.innerHeight && rect.top - menuHeight > 0) {
+      top = rect.top - menuHeight - 6;
+    }
+
+    let left = rect.right - menuWidth;
+    if (left < 8) left = 8;
+    if (left + menuWidth > window.innerWidth - 8) {
+      left = window.innerWidth - menuWidth - 8;
+    }
+
+    topPreviewMenu.style.top = Math.round(top) + 'px';
+    topPreviewMenu.style.left = Math.round(left) + 'px';
+  }
+
+  function openPreviewMenu() {
+    if (!topPreviewMenu || !btnTopPreview) return;
+    topPreviewMenu.hidden = false;
+    btnTopPreview.setAttribute('aria-expanded', 'true');
+    positionPreviewMenu();
+    const firstItem = topPreviewMenu.querySelector('.top-menu-item');
+    firstItem?.focus();
+  }
+
+  function closePreviewMenu(returnFocus = true) {
+    if (!topPreviewMenu || !btnTopPreview) return;
+    if (!topPreviewMenu.hidden) {
+      topPreviewMenu.hidden = true;
+      btnTopPreview.setAttribute('aria-expanded', 'false');
+      if (returnFocus) btnTopPreview.focus();
+    }
+  }
+
   btnTopPreview?.addEventListener('click', (e) => {
     e.stopPropagation();
-    const isClosed = topPreviewMenu.hidden;
-    topPreviewMenu.hidden = !isClosed;
-    btnTopPreview.setAttribute('aria-expanded', String(isClosed));
-  });
-  document.addEventListener('click', () => {
-    if (topPreviewMenu && !topPreviewMenu.hidden) {
-      topPreviewMenu.hidden = true;
-      btnTopPreview?.setAttribute('aria-expanded', 'false');
+    if (topPreviewMenu.hidden) {
+      openPreviewMenu();
+    } else {
+      closePreviewMenu(false);
     }
   });
+
+  btnTopPreview?.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openPreviewMenu();
+    }
+  });
+
+  topPreviewMenu?.addEventListener('keydown', (e) => {
+    const items = Array.from(topPreviewMenu.querySelectorAll('.top-menu-item'));
+    const currentIndex = items.indexOf(document.activeElement);
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closePreviewMenu(true);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const nextIndex = (currentIndex + 1) % items.length;
+      items[nextIndex]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prevIndex = (currentIndex - 1 + items.length) % items.length;
+      items[prevIndex]?.focus();
+    } else if (e.key === 'Tab') {
+      closePreviewMenu(false);
+    }
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (
+      topPreviewMenu &&
+      !topPreviewMenu.hidden &&
+      !topPreviewMenu.contains(e.target) &&
+      !btnTopPreview?.contains(e.target)
+    ) {
+      closePreviewMenu(false);
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (topPreviewMenu && !topPreviewMenu.hidden) {
+      positionPreviewMenu();
+    }
+  });
+
   $('btnPreviewWinTop')?.addEventListener('click', () => {
-    topPreviewMenu.hidden = true;
+    closePreviewMenu(true);
     previewCurrent('accepted');
   });
+
   $('btnPreviewLossTop')?.addEventListener('click', () => {
-    topPreviewMenu.hidden = true;
+    closePreviewMenu(true);
     previewCurrent('rejected');
   });
 
@@ -315,9 +341,8 @@ function bindGeneral() {
     if (p) previewVoice(p, 'win');
   });
   $('btnPlayActiveSound')?.addEventListener('click', () => {
-    const t = themes.find((item) => item.id === settings.acceptedThemeId) || themes[0];
-    const snd = t?.accepted?.sound || 'bell';
-    playSound(snd, settings);
+    const selection = getActiveSelection(settings, themes, personas);
+    playSound(selection.winSound, settings);
   });
 
   // Reset defaults button
@@ -616,9 +641,9 @@ function updateVoicesSummary() {
 function updateSoundsSummary() {
   const el = $('soundsSummary');
   if (!el) return;
-  const count = BUILTIN_SOUND_METADATA.length;
-  const categories = new Set(BUILTIN_SOUND_METADATA.map((s) => s.category));
-  el.textContent = `${count} sounds · ${categories.size} categories`;
+  const count = BUILTIN_SOUND_METADATA.length + 1;
+  const selection = getActiveSelection(settings, themes, personas);
+  el.textContent = `${count} sounds · Active: ${selection.soundDisplay}`;
 }
 
 function createDisclosure({
@@ -757,29 +782,39 @@ function renderVoiceTagFilters() {
   if (!container) return;
   container.replaceChildren();
 
-  const filterTags = [
-    'all',
-    'featured',
-    'female',
-    'male',
-    'british',
-    'english',
-    'japanese',
-    'korean',
-    'warm',
-    'confident',
-  ];
+  // Dynamic tags derived from current remaining personas
+  const candidateTags = ['all', 'featured', 'female', 'male'];
 
-  for (const tag of filterTags) {
+  for (const p of personas) {
+    if (p.language) {
+      const lang = p.language.toLowerCase();
+      if (!candidateTags.includes(lang)) candidateTags.push(lang);
+    }
+    if (Array.isArray(p.tags)) {
+      for (const t of p.tags) {
+        const tag = t.toLowerCase();
+        if (!candidateTags.includes(tag)) candidateTags.push(tag);
+      }
+    }
+    if (p.style) {
+      const style = p.style.toLowerCase();
+      if (!candidateTags.includes(style)) candidateTags.push(style);
+    }
+  }
+
+  for (const tag of candidateTags) {
     const count = tag === 'all'
       ? personas.length
       : personas.filter((p) => {
         if (tag === 'featured') return Boolean(p.featured);
+        if (p.gender === tag) return true;
+        if (p.language === tag) return true;
         const hasTag = Array.isArray(p.tags) && p.tags.map((t) => t.toLowerCase()).includes(tag);
         const hasStyle = (p.style || '').toLowerCase() === tag;
         return hasTag || hasStyle;
       }).length;
 
+    // Prune chips with 0 remaining voices (Change 1 requirement)
     if (count === 0 && tag !== 'all') continue;
 
     const btn = document.createElement('button');
@@ -914,8 +949,10 @@ async function renderVoices() {
     });
   }
 
-  // Stable sort: featured personas first
+  // Sort British Woman first, then featured, then others
   list.sort((a, b) => {
+    if (a.id === 'british-female-natural') return -1;
+    if (b.id === 'british-female-natural') return 1;
     const aFeat = Boolean(a.featured);
     const bFeat = Boolean(b.featured);
     if (aFeat && !bFeat) return -1;
@@ -953,10 +990,15 @@ async function renderVoices() {
     h.textContent = p.name;
     label.append(cb, h);
 
-    if (p.featured) {
+    if (p.id === 'british-female-natural') {
+      const badge = document.createElement('span');
+      badge.className = 'badge-default';
+      badge.textContent = 'Default';
+      label.appendChild(badge);
+    } else if (p.featured) {
       const badge = document.createElement('span');
       badge.className = 'badge-featured';
-      badge.textContent = 'New';
+      badge.textContent = 'Featured';
       label.appendChild(badge);
     }
 
@@ -990,6 +1032,30 @@ async function renderVoices() {
         helpActionWrap.replaceChildren(btnHelp);
       }
     });
+
+    if (p.id === 'british-female-natural') {
+      const systemVoices = typeof window !== 'undefined' && 'speechSynthesis' in window
+        ? window.speechSynthesis.getVoices()
+        : [];
+      const best = pickVoice(systemVoices, {
+        lang: p.tts?.lang || 'en-GB',
+        gender: p.tts?.gender || 'female',
+        hints: p.tts?.hints || [],
+      });
+      if (best) {
+        const vInfo = document.createElement('p');
+        vInfo.className = 'tags';
+        vInfo.textContent = `Browser voice: ${best.name} (${best.lang})`;
+        body.appendChild(vInfo);
+
+        if (!isHighQualityVoice(best)) {
+          const tip = document.createElement('p');
+          tip.className = 'desc voice-edge-tip';
+          tip.textContent = 'For a more natural sound, open this page in Microsoft Edge, which includes natural British voices, or add recorded clips.';
+          body.appendChild(tip);
+        }
+      }
+    }
 
     const actions = document.createElement('div');
     actions.className = 'actions';
@@ -4168,9 +4234,44 @@ function renderSounds() {
   const g = $('soundGallery');
   if (!g) return;
   g.replaceChildren();
+
+  const isThemeSound = !settings.soundChoice || settings.soundChoice === 'theme';
+
+  // 1. Theme's own sound card (default option)
+  const themeCard = document.createElement('div');
+  themeCard.className = 'card' + (isThemeSound ? ' active-win' : '');
+  const themeBody = document.createElement('div');
+  themeBody.className = 'card-body';
+  const themeH = document.createElement('h3');
+  themeH.textContent = "Theme's own sound";
+  const themeDesc = document.createElement('p');
+  themeDesc.className = 'desc';
+  themeDesc.textContent = 'Each theme plays its own signature sound effect.';
+  const themeTags = document.createElement('p');
+  themeTags.className = 'tags';
+  themeTags.textContent = 'default, adaptive';
+  const themeActions = document.createElement('div');
+  themeActions.className = 'actions';
+  const btnUseTheme = document.createElement('button');
+  btnUseTheme.type = 'button';
+  btnUseTheme.textContent = isThemeSound ? "In use: Theme sound" : "Use theme's own sound";
+  btnUseTheme.setAttribute('aria-pressed', String(isThemeSound));
+  btnUseTheme.addEventListener('click', async () => {
+    settings = await saveSettings({ soundChoice: 'theme' });
+    updateStickyBar();
+    updateSoundsSummary();
+    renderSounds();
+  });
+  themeActions.appendChild(btnUseTheme);
+  themeBody.append(themeH, themeDesc, themeTags, themeActions);
+  themeCard.appendChild(themeBody);
+  g.appendChild(themeCard);
+
+  // 2. Builtin sound choices
   for (const snd of BUILTIN_SOUND_METADATA) {
+    const isChosen = settings.soundChoice === snd.id || settings.soundChoice === `builtin:${snd.id}`;
     const card = document.createElement('div');
-    card.className = 'card';
+    card.className = 'card' + (isChosen ? ' active-win' : '');
     const body = document.createElement('div');
     body.className = 'card-body';
     const h = document.createElement('h3');
@@ -4180,12 +4281,27 @@ function renderSounds() {
     cat.textContent = snd.category;
     const actions = document.createElement('div');
     actions.className = 'actions';
-    const btn = document.createElement('button');
-    btn.textContent = 'Preview';
-    btn.addEventListener('click', () => {
+
+    const btnPrev = document.createElement('button');
+    btnPrev.type = 'button';
+    btnPrev.textContent = 'Preview';
+    btnPrev.addEventListener('click', () => {
       playSound({ sources: [`builtin:${snd.id}`], volume: 1 }, settings);
     });
-    actions.appendChild(btn);
+    actions.appendChild(btnPrev);
+
+    const btnUse = document.createElement('button');
+    btnUse.type = 'button';
+    btnUse.textContent = isChosen ? 'In use' : 'Use this sound';
+    btnUse.setAttribute('aria-pressed', String(isChosen));
+    btnUse.addEventListener('click', async () => {
+      settings = await saveSettings({ soundChoice: snd.id });
+      updateStickyBar();
+      updateSoundsSummary();
+      renderSounds();
+    });
+    actions.appendChild(btnUse);
+
     body.append(h, cat, actions);
     card.appendChild(body);
     g.appendChild(card);
@@ -4406,7 +4522,7 @@ if (typeof window !== 'undefined') {
   onStorageChanged(async () => {
     settings = await getSettings();
     themes = await loadAllThemes(settings);
-    personas = await loadPersonas();
+    personas = await loadPersonas(settings);
     populateVoiceSelectorDropdowns();
     updateStickyBar();
     updateThemesSummary();

@@ -14,11 +14,11 @@ test('all shipped personas are valid and ids match the index', () => {
   for (const p of personas) assert.ok(validatePersona(p).ok, `${p.id}: ${validatePersona(p).errors}`);
 });
 
-test('personas cover male, female, japanese, cute and more', () => {
+test('personas cover male, female, japanese, and multiple styles', () => {
   assert.ok(personas.some((p) => p.gender === 'male' && p.style === 'deep'));
   assert.ok(personas.some((p) => p.gender === 'female' && p.language === 'en'));
   assert.ok(personas.some((p) => p.language === 'ja' && p.gender === 'male'));
-  assert.ok(personas.some((p) => p.language === 'ja' && p.gender === 'female' && p.style === 'cute'));
+  assert.ok(personas.some((p) => p.language === 'ja' && p.gender === 'female'));
   assert.ok(personas.length >= 12);
 });
 
@@ -245,4 +245,70 @@ test('featured personas sort before all others in a stable order', () => {
   for (let i = 10; i < sorted.length; i++) {
     assert.equal(Boolean(sorted[i].featured), false, `Item ${i} should not be featured`);
   }
+});
+
+test('british-female-natural exists, validates, and has rich lines with unique ids', () => {
+  const p = byId('british-female-natural');
+  assert.ok(p, 'british-female-natural persona must exist');
+  assert.equal(p.name, 'British Woman');
+  assert.equal(p.gender, 'female');
+  assert.equal(p.language, 'en');
+  assert.equal(p.tts.lang, 'en-GB');
+  assert.equal(p.tts.pitch, 1.0);
+  assert.equal(p.tts.rate, 0.95);
+
+  const seenIds = new Set();
+  const expectedCats = [
+    'accepted', 'accepted_first_try', 'accepted_hard',
+    'rejected', 'rejected_wrong_answer', 'rejected_time_limit',
+    'rejected_memory_limit', 'rejected_runtime_error', 'rejected_compile_error',
+    'mercy',
+  ];
+
+  for (const cat of expectedCats) {
+    assert.ok(Array.isArray(p.lines[cat]) && p.lines[cat].length >= 3, `Must have >= 3 lines for ${cat}`);
+    for (const line of p.lines[cat]) {
+      assert.ok(line.id, 'Line must have an id');
+      assert.ok(!seenIds.has(line.id), `Duplicate line id found: ${line.id}`);
+      seenIds.add(line.id);
+      assert.ok(line.text.length > 5 && line.text.length < 150, `Line length sanity failed: ${line.text}`);
+    }
+  }
+});
+
+test('TTS quality ranking prioritizes Natural/Neural voices and deprioritizes robotic synthesizers', () => {
+  // Edge / Windows fixture with Natural voices vs old Desktop voices
+  const edgeVoices = [
+    { name: 'Microsoft Hazel Desktop - English (Great Britain)', lang: 'en-GB', localService: true },
+    { name: 'Microsoft George Desktop - English (Great Britain)', lang: 'en-GB', localService: true },
+    { name: 'Microsoft Sonia Online (Natural) - English (United Kingdom)', lang: 'en-GB', localService: false },
+    { name: 'Microsoft Libby Online (Natural) - English (United Kingdom)', lang: 'en-GB', localService: false },
+  ];
+  const pickedEdge = pickVoice(edgeVoices, { lang: 'en-GB', gender: 'female', hints: ['Sonia', 'Libby'] });
+  assert.ok(pickedEdge.name.includes('Natural'), 'Should pick Natural online voice over Hazel Desktop');
+
+  // Linux fixture with eSpeak vs Google Chrome
+  const linuxVoices = [
+    { name: 'eSpeak English (Great Britain)', lang: 'en-GB', localService: true },
+    { name: 'Google UK English Female', lang: 'en-GB', localService: true },
+    { name: 'festival-en-gb', lang: 'en-GB', localService: true },
+  ];
+  const pickedLinux = pickVoice(linuxVoices, { lang: 'en-GB', gender: 'female' });
+  assert.equal(pickedLinux.name, 'Google UK English Female');
+
+  // macOS fixture with Enhanced / Siri voices vs compact
+  const macVoices = [
+    { name: 'Serena (Enhanced)', lang: 'en-GB', localService: true },
+    { name: 'Kate (Compact)', lang: 'en-GB', localService: true },
+  ];
+  const pickedMac = pickVoice(macVoices, { lang: 'en-GB', gender: 'female', hints: ['Serena'] });
+  assert.equal(pickedMac.name, 'Serena (Enhanced)');
+
+  // Android fixture
+  const androidVoices = [
+    { name: 'Google English UK', lang: 'en-GB', localService: true },
+    { name: 'Android TTS compact', lang: 'en-GB', localService: true },
+  ];
+  const pickedAndroid = pickVoice(androidVoices, { lang: 'en-GB', gender: 'female' });
+  assert.equal(pickedAndroid.name, 'Google English UK');
 });

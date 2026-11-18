@@ -1,12 +1,10 @@
 import { startDetector } from './detector.js';
 import { getSettings, saveLastWin } from '../shared/storage.js';
-import { loadAllThemes, pickTheme } from '../themes/loader.js';
-import { play } from './renderer.js';
-import { playSound, playVoiceLine } from './audio.js';
+import { loadAllThemes } from '../themes/loader.js';
 import { loadPersonas } from '../voice/loader.js';
-import { pickVoiceLine } from '../voice/selector.js';
 import { showShareToast } from './share-toast.js';
 import { sessionTracker } from './session.js';
+import { playVerdictEffects } from './runner.js';
 
 let lastVoiceKey = null;
 const prettify = (slug) =>
@@ -31,8 +29,7 @@ async function handle(event) {
   }
 
   const themes = await loadAllThemes(settings);
-  const theme = pickTheme(themes, settings, side, event.verdict);
-  if (!theme) return;
+  const personas = await loadPersonas(settings);
 
   const view = {
     ...event,
@@ -41,10 +38,19 @@ async function handle(event) {
     failuresInARow: sessionInfo.failuresInARow,
   };
 
-  const soundOverride = side !== 'accepted' && event.verdict && settings.verdictSounds?.[event.verdict];
-  const soundConfig = soundOverride
-    ? { sources: [soundOverride], volume: 1 }
-    : theme[side].sound;
+  const playRes = await playVerdictEffects({
+    side,
+    verdict: event.verdict,
+    view,
+    settings,
+    themes,
+    personas,
+    effects,
+    lastVoiceKey,
+  });
+
+  if (!playRes) return;
+  lastVoiceKey = playRes.lastVoiceKey;
 
   if (side === 'accepted') {
     saveLastWin({
@@ -54,47 +60,11 @@ async function handle(event) {
       runtime: event.runtime,
       runtimePercentile: event.runtimePercentile,
       memoryPercentile: event.memoryPercentile,
-      themeId: theme.id,
+      themeId: playRes.theme?.id,
       timestamp: event.timestamp || Date.now(),
     }).catch(() => {});
-  }
 
-  const voiceOn = settings.voiceEnabled && settings.voiceLayering !== 'sfx-only';
-  if (settings.voiceLayering !== 'voice-only' || !settings.voiceEnabled) {
-    playSound(soundConfig, settings);
-  }
-
-  let voicePromise = null;
-  if (voiceOn) {
-    const personas = await loadPersonas(settings);
-    const pick = pickVoiceLine({
-      personas,
-      selectedIds: settings.voiceIds,
-      mode: settings.voiceMode,
-      side,
-      view,
-      effects,
-      overrides: settings.voiceOverrides,
-      lastKey: lastVoiceKey,
-    });
-    if (pick) {
-      lastVoiceKey = pick.key;
-      const delay = settings.voiceLayering === 'both' ? 350 : 0;
-      voicePromise = new Promise((resolve) => {
-        setTimeout(async () => {
-          try {
-            await playVoiceLine(pick, settings);
-          } finally {
-            resolve();
-          }
-        }, delay);
-      });
-    }
-  }
-
-  await play(side, theme[side], view, { settings, effects, holdUntil: voicePromise, theme });
-  if (side === 'accepted') {
-    showShareToast(theme, view, settings);
+    showShareToast(playRes.theme, view, settings);
   }
 }
 

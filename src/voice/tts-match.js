@@ -41,6 +41,45 @@ function normalizeLang(lang) {
 }
 
 /**
+ * Check if a voice name indicates modern natural/neural synthesis.
+ */
+export function isHighQualityVoice(voice) {
+  if (!voice) return false;
+  const name = String(voice.name || '').toLowerCase();
+  return (
+    name.includes('natural') ||
+    name.includes('neural') ||
+    name.includes('online') ||
+    name.includes('premium') ||
+    name.includes('enhanced')
+  );
+}
+
+const GOOD_NAMED_VOICES = [
+  'sonia',
+  'libby',
+  'maisie',
+  'google uk english female',
+  'google english uk',
+  'serena',
+  'kate',
+  'samantha',
+  'allison',
+  'ava',
+  'stephanie',
+  'oliver',
+];
+
+const ROBOTIC_VOICE_MARKERS = [
+  'espeak',
+  'festival',
+  'compact',
+  'desktop',
+  'klatt',
+  'mbrola',
+];
+
+/**
  * Score a candidate voice against requested criteria.
  */
 export function scoreVoice(voice, want = {}) {
@@ -54,14 +93,14 @@ export function scoreVoice(voice, want = {}) {
 
   // Language matching: NEVER speak in the wrong language base
   if (voiceLang === wantLang) {
-    score += 15;
+    score += 20;
   } else if (voiceBase === wantBase) {
     score += 10;
   } else {
     return -1; // Incompatible language
   }
 
-  // Name hints matching (e.g. persona specified "kyoko", "nanami", "david")
+  // Name hints matching (e.g. persona specified "sonia", "libby", "serena")
   for (const hint of want.hints || []) {
     const h = String(hint || '').toLowerCase().trim();
     if (h && name.includes(h)) {
@@ -81,13 +120,25 @@ export function scoreVoice(voice, want = {}) {
     else if (isFem) score -= 6;
   }
 
-  // Quality preference for natural, neural, or British voices
-  if (name.includes('natural') || name.includes('online (natural)')) {
-    score += 4;
+  // Quality ranking tier 1: Neural and Natural voices strongly preferred
+  if (isHighQualityVoice(voice)) {
+    score += 14;
   }
-  if (wantLang === 'en-gb' && want.gender === 'female') {
+
+  // Quality ranking tier 2: Good named platform voices
+  if (GOOD_NAMED_VOICES.some((g) => name.includes(g))) {
+    score += 6;
+  }
+
+  // Quality ranking penalty: Old robotic / legacy synthesizer voices ranked last
+  if (ROBOTIC_VOICE_MARKERS.some((r) => name.includes(r))) {
+    score -= 15;
+  }
+
+  // Region match bonus for British voices when en-GB requested
+  if (wantLang === 'en-gb') {
     if (name.includes('uk') || name.includes('united kingdom') || name.includes('great britain') || name.includes('british')) {
-      score += 3;
+      score += 4;
     }
   }
 

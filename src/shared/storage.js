@@ -1,3 +1,14 @@
+export const DELETED_PERSONA_IDS = [
+  'cute-jp-girl',
+  'korean-idol',
+  'hindi-hype',
+  'kannada-hype',
+  'tamil-hype',
+  'hindi-calm-female',
+  'tsundere-jp-girl',
+  'energetic-jp-boy',
+];
+
 export const DEFAULT_SETTINGS = {
   enabled: true,
   muted: false,
@@ -9,10 +20,11 @@ export const DEFAULT_SETTINGS = {
   rejectedThemeId: 'anime-studio',
   separateWinLossThemes: false,  // whether user chooses different themes for win vs loss
   verdictThemes: {},             // per-verdict theme overrides: { [verdict]: themeId }
+  soundChoice: 'theme',          // 'theme' | soundId
   verdictSounds: {},             // per-verdict sound overrides: { [verdict]: soundSource }
   voiceEnabled: true,
   voiceMode: 'random',           // 'random' among ticked personas
-  voiceIds: ['deep-commander'],  // ticked persona ids
+  voiceIds: ['british-female-natural'],  // ticked persona ids (default is British Woman)
   voiceLayering: 'both',         // 'both' | 'voice-only' | 'sfx-only'
   voiceVolume: 1,
   voiceLocalOnly: false,         // only use voices that run on this device
@@ -85,14 +97,55 @@ export function migrateSettings(raw) {
     );
   }
 
-  // 3. Voice mode migration: tick-one-or-many rule
-  if (raw.voiceMode === 'fixed' && Array.isArray(raw.voiceIds) && raw.voiceIds.length > 1) {
-    s.voiceIds = [raw.voiceIds[0]];
-    s.voiceMode = 'random';
-  } else if (Array.isArray(raw.voiceIds) && raw.voiceIds.length > 0) {
-    s.voiceIds = [...raw.voiceIds];
+  // 3. Sound choice
+  if (!s.soundChoice) {
+    s.soundChoice = 'theme';
+  }
+
+  // 4. Voice mode and pruning of deleted voices
+  const deletedSet = new Set(DELETED_PERSONA_IDS);
+
+  if (Array.isArray(s.voiceIds)) {
+    s.voiceIds = s.voiceIds.filter((id) => !deletedSet.has(id));
   } else {
-    s.voiceIds = ['deep-commander'];
+    s.voiceIds = [];
+  }
+
+  if (raw.voiceMode === 'fixed' && s.voiceIds.length > 1) {
+    s.voiceIds = [s.voiceIds[0]];
+    s.voiceMode = 'random';
+  } else if (s.voiceIds.length === 0) {
+    s.voiceIds = ['british-female-natural'];
+    s.voiceMode = 'random';
+  }
+
+  // 5. Clean deleted voices from overrides, tuning, and tester
+  if (s.voiceOverrides && typeof s.voiceOverrides === 'object') {
+    const nextOverrides = { ...s.voiceOverrides };
+    let changed = false;
+    for (const [k, v] of Object.entries(nextOverrides)) {
+      if (deletedSet.has(v)) {
+        nextOverrides[k] = null;
+        changed = true;
+      }
+    }
+    if (changed) s.voiceOverrides = nextOverrides;
+  }
+
+  if (s.personaTuning && typeof s.personaTuning === 'object') {
+    const nextTuning = { ...s.personaTuning };
+    let changed = false;
+    for (const id of DELETED_PERSONA_IDS) {
+      if (id in nextTuning) {
+        delete nextTuning[id];
+        changed = true;
+      }
+    }
+    if (changed) s.personaTuning = nextTuning;
+  }
+
+  if (s.testerPersona && deletedSet.has(s.testerPersona)) {
+    s.testerPersona = '__active__';
   }
 
   return s;

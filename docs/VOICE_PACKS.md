@@ -32,21 +32,21 @@ Only `accepted` and `rejected` are required. If a persona lacks a specific categ
 ```json
 {
   "schema": 1,
-  "id": "cute-jp-girl",
-  "name": "Cute Japanese Girl",
-  "description": "Bright, cheerful idol-style Japanese voice.",
+  "id": "british-female-natural",
+  "name": "British Woman",
+  "description": "Warm, clear and friendly. Sounds best with a high-quality voice installed.",
   "author": "LeetCode Effects",
   "gender": "female",
-  "language": "ja",
-  "style": "cute",
-  "tags": ["female", "japanese", "cute", "anime"],
-  "tts": { "lang": "ja-JP", "gender": "female", "pitch": 1.8, "rate": 1.1, "hints": ["kyoko", "nanami"] },
+  "language": "en",
+  "style": "friendly",
+  "tags": ["female", "english", "british", "natural", "warm", "friendly"],
+  "tts": { "lang": "en-GB", "gender": "female", "pitch": 1.0, "rate": 0.95, "hints": ["Microsoft Sonia Online (Natural)", "Microsoft Libby Online (Natural)", "Google UK English Female", "Serena"] },
   "lines": {
     "accepted": [
-      { "id": "cute-jp-girl-accepted-1", "text": "やったー！すごいすごい！" },
-      { "id": "cute-jp-girl-accepted-2", "text": "えらい！", "src": "assets/voices/cute-jp-girl/erai.mp3" }
+      { "id": "british-female-natural-accepted-1", "text": "Brilliant, that's every test passing." },
+      { "id": "british-female-natural-accepted-2", "text": "Lovely work, well done." }
     ],
-    "rejected": [{ "id": "cute-jp-girl-rejected-1", "text": "あれれ？もう一回やってみよう！" }]
+    "rejected": [{ "id": "british-female-natural-rejected-1", "text": "Not quite. Have another go." }]
   }
 }
 ```
@@ -56,9 +56,14 @@ Only `accepted` and `rejected` are required. If a persona lacks a specific categ
 - A line may override voice settings with its own `tts` object.
 - Persona ids: 2-40 chars, `a-z 0-9 -`.
 
-## Shipped personas (35)
+## Shipped personas (28)
 
-### Featured Expressive & Velvet Personas (Highlighted with Red Accent Border & New Badge)
+### Default Persona (Installed & Ticked by Default)
+| Persona | Gender | Language | Style | ID |
+|---|---|---|---|---|
+| British Woman | female | English (`en-GB`) | warm, clear, friendly | `british-female-natural` |
+
+### Featured Expressive & Velvet Personas (Highlighted with Red Accent Border & Featured Badge)
 | Persona | Gender | Language | Style | ID |
 |---|---|---|---|---|
 | Resonant Velvet Male | male | English (`en-US`) | velvet, deep, smooth | `sultry-male-deep` |
@@ -77,7 +82,6 @@ Only `accepted` and `rejected` are required. If a persona lacks a specific categ
 |---|---|---|---|
 | Deep Commander | male | English (`en-US`) | deep, commanding |
 | Calm Announcer | female | English (`en-US`) | calm, professional |
-| Cute Japanese Girl | female | Japanese (`ja-JP`) | cute, idol/anime |
 | Stoic Japanese Hero | male | Japanese (`ja-JP`) | samurai / mentor |
 | Calm Senpai | female | Japanese (`ja-JP`) | composed, warm |
 | Sports Commentator | male | English (`en-US`) | fast, excited |
@@ -85,16 +89,9 @@ Only `accepted` and `rejected` are required. If a persona lacks a specific categ
 | Smooth Villain | male | English (`en-GB`) | theatrical |
 | Epic Narrator | male | English (`en-GB`) | cinematic trailer |
 | Cheerful Grandma | female | English (`en-US`) | warm, proud |
-| Hindi Hype | male | Hindi (`hi-IN`) | loud, energetic |
 | Smooth Operator | male | English (`en-US`) | cool, confident |
-| Korean Idol Girl | female | Korean (`ko-KR`) | cute, bright K-pop |
 | Telenovela Narrator | male | Spanish (`es-ES`) | dramatic, passionate |
 | French Critic | male | French (`fr-FR`) | sophisticated, poetic |
-| Kannada Hype | male | Kannada (`kn-IN`) | energetic, celebratory |
-| Tamil Hype | male | Tamil (`ta-IN`) | energetic, punchy |
-| Hindi Calm Guide | female | Hindi (`hi-IN`) | calm, gentle, encouraging |
-| Japanese Tsundere Girl | female | Japanese (`ja-JP`) | tsundere, feisty |
-| Japanese Energetic Boy | male | Japanese (`ja-JP`) | shonen anime protagonist |
 | Drill Sergeant | male | English (`en-US`) | authoritative, military |
 | Wise Old Wizard | male | English (`en-GB`) | mystical, wise mentor |
 | Pirate Captain | male | English (`en-GB`) | adventurous seafaring |

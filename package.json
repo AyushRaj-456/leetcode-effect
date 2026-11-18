@@ -14,6 +14,7 @@
     "themes:check": "node scripts/check-themes.mjs",
     "themes:contrast": "node scripts/check-contrast.mjs",
     "voices:check": "node scripts/check-voices.mjs",
+    "voices:link": "node scripts/link-voice-clips.mjs",
     "package": "node scripts/package.mjs"
   },
   "devDependencies": {
