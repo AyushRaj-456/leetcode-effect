@@ -1,0 +1,82 @@
+{
+  "schema": 1.1,
+  "id": "thunderstorm",
+  "name": "Thunderstorm",
+  "description": "Layered storm clouds, driving rain, forked lightning, and rolling thunder.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "weather",
+    "nature",
+    "cinematic",
+    "flagship"
+  ],
+  "scene": {
+    "engine": "thunderstorm",
+    "intensity": 1
+  },
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#0d1b2a",
+          "#1b263b",
+          "#415a77"
+        ]
+      },
+      "text": {
+        "main": "STORM CLEARED",
+        "sub": "HORIZON BREAKTHROUGH · BEATS {runtimePercentile}%",
+        "subFallback": "HORIZON BREAKTHROUGH",
+        "color": "#ffffff",
+        "font": "brush"
+      },
+      "accentColor": "#e0e1dd",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(13, 27, 42, 0.4)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:weather-thunder"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#080e14",
+          "#111b24",
+          "#1e2c38"
+        ]
+      },
+      "text": {
+        "main": "HEAVY RAIN",
+        "sub": "WAIT FOR SUNLIGHT · {verdictLabel}",
+        "subFallback": "WAIT FOR SUNLIGHT",
+        "color": "#ced4da",
+        "font": "brush"
+      },
+      "accentColor": "#778da9",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(8, 14, 20, 0.6)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:weather-rain"
+      ],
+      "volume": 1
+    }
+  }
+}

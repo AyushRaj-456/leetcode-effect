@@ -1,6 +1,7 @@
 import { resolveAssetUrl } from '../shared/assets.js';
 import { FONT_STACKS, buildBackground, fillTemplate, safeColor } from '../themes/style.js';
-import { stopAudio } from './audio.js';
+import { stopAudio, startAmbience } from './audio.js';
+import { SceneInstance } from './scene-engine.js';
 
 const CSS = `
 :host { all: initial; }
@@ -493,7 +494,7 @@ export function buildLiveAnnouncement(side, view = {}, effects = []) {
  * side: 'accepted' | 'rejected'; cfg: theme[side]; view: template data (see ARCHITECTURE.md)
  * Resolves when the animation finishes all 3 phases (Enter -> Hold -> Exit) or user skips (click / Esc).
  */
-export async function play(side, cfg, view = {}, { settings = {}, effects = [], holdUntil = null } = {}) {
+export async function play(side, cfg, view = {}, { settings = {}, effects = [], holdUntil = null, theme = null } = {}) {
   stop();
   const seq = playSeq;
   const reduced = isReducedOrSafe(settings);
@@ -531,6 +532,21 @@ export async function play(side, cfg, view = {}, { settings = {}, effects = [], 
 
   const stage = document.createElement('div');
   stage.className = 'stage';
+
+  // Mount background scene engine if configured
+  const sceneEngine = cfg.scene?.engine || cfg.scene?.id || (typeof cfg.scene === 'string' ? cfg.scene : null)
+    || theme?.scene?.engine || theme?.scene?.id || (typeof theme?.scene === 'string' ? theme?.scene : null);
+  let sceneInstance = null;
+  if (sceneEngine && sceneEngine !== 'none') {
+    sceneInstance = new SceneInstance({
+      engine: sceneEngine,
+      side,
+      settings,
+    });
+    sceneInstance.mount(stage);
+    startAmbience(sceneEngine, settings);
+  }
+
   // Screen shake: energetic vibration when enabled and not reduced/safe mode
   if (!reduced && settings.screenShake !== false) {
     stage.classList.add('shake');
@@ -617,6 +633,8 @@ export async function play(side, cfg, view = {}, { settings = {}, effects = [], 
       finished = true;
       clearTimeout(timer);
       window.removeEventListener('keydown', onKey, true);
+      sceneInstance?.destroy();
+      sceneInstance = null;
       stopAudio();
       host.remove();
       if (active === finish) active = null;
@@ -660,6 +678,7 @@ export async function play(side, cfg, view = {}, { settings = {}, effects = [], 
       // Phase 2: Hold
       root.classList.remove('phase-enter');
       root.classList.add('phase-hold');
+      sceneInstance?.setPhase('hold');
 
       const minHoldPromise = new Promise((r) => { timer = setTimeout(r, minHoldDuration); });
       const maxCapPromise = new Promise((r) => setTimeout(r, 20000));
@@ -678,6 +697,7 @@ export async function play(side, cfg, view = {}, { settings = {}, effects = [], 
       // Phase 3: Exit
       root.classList.remove('phase-hold');
       root.classList.add('phase-exit');
+      sceneInstance?.setPhase('exit');
 
       timer = setTimeout(finish, exitDuration);
     }, enterDuration);

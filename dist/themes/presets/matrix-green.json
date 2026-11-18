@@ -40,9 +40,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:cyber-glitch"
+        "builtin:hacker-data-burst"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "code",
+      "density": 1
     }
   },
   "rejected": {
@@ -70,9 +74,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:buzzer-deny"
+        "builtin:cyber-glitch"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "code",
+      "density": 0.8
     }
   }
 }

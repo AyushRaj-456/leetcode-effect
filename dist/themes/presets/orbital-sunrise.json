@@ -1,0 +1,79 @@
+{
+  "schema": 1.1,
+  "id": "orbital-sunrise",
+  "name": "Orbital Sunrise",
+  "description": "Brilliant golden sunrise bursting over the curved blue rim of Earth.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "space",
+    "nature"
+  ],
+  "scene": {
+    "engine": "orbital-sunrise"
+  },
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#02020a",
+          "#0b1a3a",
+          "#78290f"
+        ]
+      },
+      "text": {
+        "main": "FIRST LIGHT",
+        "sub": "ORBITAL DAWN · BEATS {runtimePercentile}%",
+        "subFallback": "ORBITAL DAWN",
+        "color": "#ffffff",
+        "font": "clean"
+      },
+      "accentColor": "#ffd166",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(2, 2, 10, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:space-orbital-sunrise"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#030510",
+          "#081024",
+          "#121d38"
+        ]
+      },
+      "text": {
+        "main": "NIGHT PASS",
+        "sub": "SHADOW SECTOR · {verdictLabel}",
+        "subFallback": "SHADOW SECTOR",
+        "color": "#e2eafc",
+        "font": "clean"
+      },
+      "accentColor": "#48cae4",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(3, 5, 16, 0.65)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:space-warp-hum"
+      ],
+      "volume": 1
+    }
+  }
+}

@@ -40,9 +40,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:laser-blast"
+        "builtin:city-neon-sunset"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "code",
+      "density": 1
     }
   },
   "rejected": {
@@ -70,9 +74,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:glitch"
+        "builtin:cyber-glitch"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "code",
+      "density": 0.8
     }
   }
 }

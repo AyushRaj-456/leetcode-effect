@@ -1,0 +1,79 @@
+{
+  "schema": 1.1,
+  "id": "ocean-sunset-scene",
+  "name": "Ocean Sunset",
+  "description": "Golden hour swell rolling over tide lines with serene surf ambience.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "nature",
+    "zen"
+  ],
+  "scene": {
+    "engine": "ocean-sunset"
+  },
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#3a0ca3",
+          "#560bad",
+          "#7209b7"
+        ]
+      },
+      "text": {
+        "main": "GOLDEN SHORE",
+        "sub": "EVENING CALM · BEATS {runtimePercentile}%",
+        "subFallback": "EVENING CALM",
+        "color": "#ffffff",
+        "font": "brush"
+      },
+      "accentColor": "#ffba08",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(58, 12, 163, 0.35)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:ambience-ocean-waves"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1e0840",
+          "#33125e",
+          "#4d1d78"
+        ]
+      },
+      "text": {
+        "main": "EVENING TIDE",
+        "sub": "WAIT FOR MORNING · {verdictLabel}",
+        "subFallback": "WAIT FOR MORNING",
+        "color": "#f8edeb",
+        "font": "brush"
+      },
+      "accentColor": "#f72585",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(30, 8, 64, 0.6)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:ambience-ocean-waves"
+      ],
+      "volume": 1
+    }
+  }
+}

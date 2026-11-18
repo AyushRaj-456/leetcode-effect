@@ -40,9 +40,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:zen-gong"
+        "builtin:zen-bell-wind"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "dust",
+      "density": 1
     }
   },
   "rejected": {
@@ -70,9 +74,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:defeat-down"
+        "builtin:zen-gong"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "dust",
+      "density": 0.8
     }
   }
 }

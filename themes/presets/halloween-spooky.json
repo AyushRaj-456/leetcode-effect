@@ -40,9 +40,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:thunder"
+        "builtin:weather-thunder"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "embers",
+      "density": 1
     }
   },
   "rejected": {
@@ -70,9 +74,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:dramatic-sting"
+        "builtin:haunted-creak-drone"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "embers",
+      "density": 0.8
     }
   }
 }

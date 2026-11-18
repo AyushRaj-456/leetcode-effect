@@ -39,6 +39,10 @@
         "builtin:airhorn-burst"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "confetti",
+      "density": 1
     }
   },
   "rejected": {
@@ -66,9 +70,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:record-scratch"
+        "builtin:sad-trombone"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "confetti",
+      "density": 0.8
     }
   }
 }

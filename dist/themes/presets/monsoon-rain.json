@@ -40,9 +40,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:zen-gong"
+        "builtin:monsoon-thunder-shower"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "rain",
+      "density": 1
     }
   },
   "rejected": {
@@ -70,9 +74,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:defeat-down"
+        "builtin:weather-rain"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "rain",
+      "density": 0.8
     }
   }
 }

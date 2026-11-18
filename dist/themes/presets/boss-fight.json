@@ -5,27 +5,81 @@
   "description": "Intense crimson boss fight finish with heavy impact and sword crest.",
   "author": "LeetCode Effects",
   "version": "1.0.0",
-  "tags": ["rpg", "boss", "hard-mode"],
+  "tags": [
+    "rpg",
+    "boss",
+    "hard-mode"
+  ],
   "accepted": {
     "strip": {
-      "background": { "type": "gradient", "angle": 90, "stops": ["#b00020", "#d84315"] },
-      "text": { "main": "K.O.", "sub": "BOSS DEFEATED · BEATS {runtimePercentile}%", "subFallback": "ACCEPTED · {difficulty}", "color": "#ffffff", "font": "impact" },
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#b00020",
+          "#d84315"
+        ]
+      },
+      "text": {
+        "main": "K.O.",
+        "sub": "BOSS DEFEATED · BEATS {runtimePercentile}%",
+        "subFallback": "ACCEPTED · {difficulty}",
+        "color": "#ffffff",
+        "font": "impact"
+      },
       "accentColor": "#ffe082",
-      "image": { "src": "assets/images/swords-crossed.svg", "position": "right" },
+      "image": {
+        "src": "assets/images/swords-crossed.svg",
+        "position": "right"
+      },
       "speedLines": true
     },
-    "overlay": { "tint": "rgba(176,0,32,0.3)" },
-    "sound": { "sources": ["builtin:boss-ko", "builtin:ko-hit"], "volume": 1 }
+    "overlay": {
+      "tint": "rgba(176,0,32,0.3)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:boss-ko"
+      ],
+      "volume": 1
+    },
+    "motion": {
+      "particles": "embers",
+      "density": 1
+    }
   },
   "rejected": {
     "strip": {
-      "background": { "type": "gradient", "angle": 90, "stops": ["#1b1b1b", "#3e0000"] },
-      "text": { "main": "YOU DIED", "sub": "{verdictLabel}", "color": "#ffffff", "font": "impact" },
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1b1b1b",
+          "#3e0000"
+        ]
+      },
+      "text": {
+        "main": "FALLEN IN BATTLE",
+        "sub": "{verdictLabel}",
+        "color": "#ffffff",
+        "font": "impact"
+      },
       "accentColor": "#b00020",
       "image": null,
       "speedLines": false
     },
-    "overlay": { "tint": "rgba(0,0,0,0.45)" },
-    "sound": { "sources": ["builtin:dramatic-sting"], "volume": 1 }
+    "overlay": {
+      "tint": "rgba(0,0,0,0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:dramatic-sting"
+      ],
+      "volume": 1
+    },
+    "motion": {
+      "particles": "embers",
+      "density": 0.8
+    }
   }
 }

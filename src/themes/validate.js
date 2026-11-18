@@ -2,6 +2,31 @@ export const ALLOWED_FONTS = new Set(['impact', 'brush', 'serif', 'mono', 'clean
 export const ALLOWED_IMAGE_PREFIXES = ['builtin:', 'tts:', 'assets/', 'idb:', 'data:image/'];
 export const ALLOWED_SOUND_PREFIXES = ['builtin:', 'tts:', 'assets/', 'idb:', 'data:audio/'];
 
+export const ALLOWED_SCENE_ENGINES = new Set([
+  'rocket',
+  'thunderstorm',
+  'tornado',
+  'volcanic-eruption',
+  'earthquake',
+  'tsunami',
+  'blizzard',
+  'meteor-shower',
+  'sandstorm',
+  'aurora-night',
+  'lunar-landing',
+  'orbital-sunrise',
+  'ocean-sunset',
+  'mountain-sunrise',
+  'hyperspace-jump',
+  'deep-sea',
+  'neon-coast-sunset',
+  'palm-street-night',
+  'getaway-drive',
+  'beachfront-cruise',
+  'skyline-searchlights',
+  'none',
+]);
+
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
 export const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // 5 MB
 export const MAX_BUNDLE_MEDIA_BYTES = 8 * 1024 * 1024; // 8 MB
@@ -61,6 +86,57 @@ function hasDisallowedUrl(src) {
   );
 }
 
+function validateScene(scene, path, errors) {
+  if (scene === null || scene === undefined) return;
+  if (typeof scene === 'string') {
+    if (!ALLOWED_SCENE_ENGINES.has(scene) && !/^[a-z0-9-]{2,40}$/.test(scene)) {
+      errors.push(`${path} must be a known scene engine or valid identifier`);
+    }
+    return;
+  }
+  if (typeof scene !== 'object' || Array.isArray(scene)) {
+    errors.push(`${path} must be a string or object`);
+    return;
+  }
+  const engine = scene.engine || scene.id;
+  if (engine !== undefined) {
+    if (typeof engine !== 'string' || (!ALLOWED_SCENE_ENGINES.has(engine) && !/^[a-z0-9-]{2,40}$/.test(engine))) {
+      errors.push(`${path}.engine must be one of: ${[...ALLOWED_SCENE_ENGINES].join(', ')}`);
+    }
+  }
+  if (scene.intensity !== undefined) {
+    if (typeof scene.intensity !== 'number' || scene.intensity < 0 || scene.intensity > 1) {
+      errors.push(`${path}.intensity must be a number between 0 and 1`);
+    }
+  }
+  const checkValues = (obj, p) => {
+    if (!obj || typeof obj !== 'object') return;
+    for (const [k, v] of Object.entries(obj)) {
+      if (typeof v === 'string') {
+        if (hasMarkup(v)) errors.push(`${p}.${k} must not contain HTML markup or tags`);
+        if (hasDisallowedUrl(v)) errors.push(`${p}.${k} contains disallowed URL scheme`);
+      } else if (typeof v === 'object' && v !== null) {
+        checkValues(v, `${p}.${k}`);
+      }
+    }
+  };
+  checkValues(scene, path);
+}
+
+function validateMotion(motion, path, errors) {
+  if (motion === null || motion === undefined) return;
+  if (typeof motion !== 'object' || Array.isArray(motion)) {
+    errors.push(`${path} must be an object`);
+    return;
+  }
+  if (motion.particles !== undefined && (typeof motion.particles !== 'string' || hasMarkup(motion.particles))) {
+    errors.push(`${path}.particles must be a string without HTML markup`);
+  }
+  if (motion.density !== undefined && (typeof motion.density !== 'number' || motion.density < 0 || motion.density > 5)) {
+    errors.push(`${path}.density must be a number between 0 and 5`);
+  }
+}
+
 /**
  * Validates a theme object against all schema, security, size, and type rules.
  */
@@ -69,7 +145,7 @@ export function validateTheme(t) {
   if (!t || typeof t !== 'object' || Array.isArray(t)) {
     return { ok: false, errors: ['Theme is not an object'] };
   }
-  if (t.schema !== 1) errors.push('schema must be 1');
+  if (t.schema !== 1 && t.schema !== 1.1 && t.schema !== '1.1') errors.push('schema must be 1 or 1.1');
   if (typeof t.id !== 'string' || !/^[a-z0-9-]{2,40}$/.test(t.id)) {
     errors.push('id must be 2-40 chars: a-z, 0-9, -');
   }
@@ -121,6 +197,11 @@ export function validateTheme(t) {
     }
   }
 
+  // Scene validation at root
+  if (t.scene !== undefined) {
+    validateScene(t.scene, 'scene', errors);
+  }
+
   let totalEmbeddedMediaBytes = 0;
 
   for (const side of ['accepted', 'rejected']) {
@@ -128,6 +209,13 @@ export function validateTheme(t) {
     if (!c || typeof c !== 'object' || Array.isArray(c)) {
       errors.push(`${side} section is missing or invalid`);
       continue;
+    }
+
+    if (c.scene !== undefined) {
+      validateScene(c.scene, `${side}.scene`, errors);
+    }
+    if (c.motion !== undefined) {
+      validateMotion(c.motion, `${side}.motion`, errors);
     }
     if (!c.strip || typeof c.strip !== 'object' || Array.isArray(c.strip)) {
       errors.push(`${side}.strip is required`);
@@ -321,7 +409,7 @@ export function validateThemePack(pack) {
   if (!pack || typeof pack !== 'object' || Array.isArray(pack)) {
     return { ok: false, errors: ['Theme pack is not an object'] };
   }
-  if (pack.schema !== 1) errors.push('schema must be 1');
+  if (pack.schema !== 1 && pack.schema !== 1.1 && pack.schema !== '1.1') errors.push('schema must be 1 or 1.1');
   if (pack.type !== 'theme-pack') errors.push("type must be 'theme-pack'");
   if (typeof pack.name !== 'string' || !pack.name.trim() || hasMarkup(pack.name)) {
     errors.push('pack name is required and must not contain markup');
@@ -389,10 +477,37 @@ export function safeSanitizeTheme(raw) {
     clean.tags = raw.tags.map((t) => (typeof t === 'string' ? t.trim() : t));
   }
 
+  if (raw.scene !== undefined) {
+    if (typeof raw.scene === 'string') {
+      clean.scene = raw.scene.trim();
+    } else if (raw.scene && typeof raw.scene === 'object' && !Array.isArray(raw.scene)) {
+      clean.scene = Object.create(null);
+      if (raw.scene.engine !== undefined) clean.scene.engine = String(raw.scene.engine);
+      if (raw.scene.id !== undefined) clean.scene.id = String(raw.scene.id);
+      if (raw.scene.intensity !== undefined) clean.scene.intensity = Number(raw.scene.intensity);
+      if (raw.scene.preset !== undefined) clean.scene.preset = String(raw.scene.preset);
+    }
+  }
+
   for (const side of ['accepted', 'rejected']) {
     const rawSide = raw[side];
     if (rawSide && typeof rawSide === 'object' && !Array.isArray(rawSide)) {
       clean[side] = Object.create(null);
+
+      if (rawSide.scene !== undefined) {
+        if (typeof rawSide.scene === 'string') {
+          clean[side].scene = rawSide.scene.trim();
+        } else if (rawSide.scene && typeof rawSide.scene === 'object' && !Array.isArray(rawSide.scene)) {
+          clean[side].scene = Object.create(null);
+          if (rawSide.scene.engine !== undefined) clean[side].scene.engine = String(rawSide.scene.engine);
+          if (rawSide.scene.intensity !== undefined) clean[side].scene.intensity = Number(rawSide.scene.intensity);
+        }
+      }
+      if (rawSide.motion && typeof rawSide.motion === 'object' && !Array.isArray(rawSide.motion)) {
+        clean[side].motion = Object.create(null);
+        if (rawSide.motion.particles !== undefined) clean[side].motion.particles = String(rawSide.motion.particles);
+        if (rawSide.motion.density !== undefined) clean[side].motion.density = Number(rawSide.motion.density);
+      }
 
       // strip
       if (rawSide.strip && typeof rawSide.strip === 'object' && !Array.isArray(rawSide.strip)) {

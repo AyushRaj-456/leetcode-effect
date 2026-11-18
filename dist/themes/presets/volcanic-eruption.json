@@ -1,0 +1,79 @@
+{
+  "schema": 1.1,
+  "id": "volcanic-eruption",
+  "name": "Volcanic Eruption",
+  "description": "Fiery magma crest, glowing ash plume, and arcing lava bombs.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "nature",
+    "impacts"
+  ],
+  "scene": {
+    "engine": "volcanic-eruption"
+  },
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1f0808",
+          "#6a040f",
+          "#dc2f02"
+        ]
+      },
+      "text": {
+        "main": "MAGMA SURGE",
+        "sub": "CRUST UNLEASHED · BEATS {runtimePercentile}%",
+        "subFallback": "CRUST UNLEASHED",
+        "color": "#ffffff",
+        "font": "impact"
+      },
+      "accentColor": "#ffba08",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(40, 8, 8, 0.5)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:impact-volcano"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#120808",
+          "#241212",
+          "#3a1e1e"
+        ]
+      },
+      "text": {
+        "main": "COOLING ASH",
+        "sub": "CALDERA QUIET · {verdictLabel}",
+        "subFallback": "CALDERA QUIET",
+        "color": "#e9ecef",
+        "font": "impact"
+      },
+      "accentColor": "#e85d04",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(24, 10, 10, 0.65)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:impact-volcano"
+      ],
+      "volume": 1
+    }
+  }
+}

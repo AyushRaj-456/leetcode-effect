@@ -42,6 +42,10 @@
         "builtin:power-up"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "sparks",
+      "density": 1
     }
   },
   "rejected": {
@@ -72,6 +76,10 @@
         "builtin:defeat-buzz"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "sparks",
+      "density": 0.8
     }
   }
 }

@@ -40,9 +40,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:fanfare"
+        "builtin:stadium-crowd-cheer"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "confetti",
+      "density": 1
     }
   },
   "rejected": {
@@ -70,9 +74,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:defeat-buzz"
+        "builtin:buzzer-deny"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "confetti",
+      "density": 0.8
     }
   }
 }

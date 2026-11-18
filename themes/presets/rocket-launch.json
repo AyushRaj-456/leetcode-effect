@@ -1,0 +1,81 @@
+{
+  "schema": 1.1,
+  "id": "rocket-launch",
+  "name": "Rocket Launch",
+  "description": "Cinematic launchpad dawn ascent with roaring exhaust and orbital sunrise.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "space",
+    "cinematic",
+    "flagship"
+  ],
+  "scene": {
+    "engine": "rocket",
+    "intensity": 1
+  },
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1c2541",
+          "#28385e",
+          "#023e8a"
+        ]
+      },
+      "text": {
+        "main": "ORBIT ACHIEVED",
+        "sub": "ALL SYSTEMS NOMINAL · BEATS {runtimePercentile}%",
+        "subFallback": "ALL SYSTEMS NOMINAL",
+        "color": "#ffffff",
+        "font": "clean"
+      },
+      "accentColor": "#ff9e00",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(11, 19, 43, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:space-rocket-rumble"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1f1418",
+          "#331821",
+          "#4f1e29"
+        ]
+      },
+      "text": {
+        "main": "HOLD COUNTDOWN",
+        "sub": "SAFE SHUTDOWN · {verdictLabel}",
+        "subFallback": "SAFE SHUTDOWN",
+        "color": "#f8f9fa",
+        "font": "clean"
+      },
+      "accentColor": "#e63946",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(20, 10, 15, 0.55)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:space-thruster"
+      ],
+      "volume": 1
+    }
+  }
+}

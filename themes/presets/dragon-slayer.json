@@ -40,9 +40,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:boss-ko"
+        "builtin:fantasy-choir-chime"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "embers",
+      "density": 1
     }
   },
   "rejected": {
@@ -73,6 +77,10 @@
         "builtin:dramatic-sting"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "embers",
+      "density": 0.8
     }
   }
 }

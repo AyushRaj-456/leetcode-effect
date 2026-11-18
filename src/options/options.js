@@ -15,6 +15,7 @@ import { resolveAssetUrl, putAsset, deleteAsset } from '../shared/assets.js';
 import { generateThemeId, cloneTheme, createBlankTheme, HistoryStack, findOrphanedAssets } from '../themes/studio.js';
 import { validateTheme } from '../themes/validate.js';
 import { exportTheme, exportThemePack, importThemeFile, installImportedTheme } from '../themes/package.js';
+import { getScenePoster } from '../content/scene-engine.js';
 import { downloadBlob } from '../share/card.js';
 import {
   isLoudAudio,
@@ -1047,6 +1048,12 @@ function buildMiniaturePreview(t, side = 'accepted') {
   const stage = document.createElement('div');
   stage.className = 'mini-stage';
 
+  const sceneEngine = t.scene?.engine || t.scene?.id || (typeof t.scene === 'string' ? t.scene : null)
+    || cfg.scene?.engine || cfg.scene?.id || (typeof cfg.scene === 'string' ? cfg.scene : null);
+  if (sceneEngine && sceneEngine !== 'none') {
+    stage.style.background = getScenePoster(sceneEngine);
+  }
+
   if (s.speedLines) {
     const lines = document.createElement('div');
     lines.className = 'mini-lines';
@@ -1252,6 +1259,10 @@ function renderTagFilters() {
     'comedy',
     'hacker',
     'seasonal',
+    'weather',
+    'nature',
+    'space',
+    'city',
   ];
 
   for (const tag of filterTags) {
@@ -1349,6 +1360,14 @@ function renderGallery() {
     const h = document.createElement('h3');
     h.textContent = t.name;
     titleRow.appendChild(h);
+
+    const isNewTheme = Boolean(t.scene) || (Array.isArray(t.tags) && (t.tags.includes('city') || t.tags.includes('flagship')));
+    if (isNewTheme) {
+      const newBadge = document.createElement('span');
+      newBadge.className = 'badge-new';
+      newBadge.textContent = 'New';
+      titleRow.appendChild(newBadge);
+    }
 
     if (isSelected) {
       const inUseBadge = document.createElement('span');
@@ -1688,6 +1707,11 @@ function renderStudioLivePreview() {
   stage.className = 'studio-stage-wrap';
   stage.style.position = 'absolute';
   stage.style.inset = '0';
+
+  const sceneEngine = studioDraft.scene?.engine || studioDraft.scene?.id || (typeof studioDraft.scene === 'string' ? studioDraft.scene : null);
+  if (sceneEngine && sceneEngine !== 'none') {
+    stage.style.background = getScenePoster(sceneEngine);
+  }
 
   // Speed lines
   if (s.speedLines) {
@@ -2297,6 +2321,12 @@ function updateStudioUI() {
 
   // Artwork
   $('studioArtPosition').value = s.image?.position || 'right';
+
+  // Background Scene
+  if ($('studioSceneSelect')) {
+    const sceneVal = studioDraft.scene?.engine || studioDraft.scene?.id || (typeof studioDraft.scene === 'string' ? studioDraft.scene : 'none');
+    $('studioSceneSelect').value = sceneVal || 'none';
+  }
 
   // Sound Pool & Custom Audio
   renderStudioSoundPool();
@@ -3228,6 +3258,19 @@ function bindStudio() {
     }
   });
 
+  // Background scene dropdown
+  $('studioSceneSelect')?.addEventListener('change', (e) => {
+    const val = e.target.value;
+    if (val === 'none') {
+      delete studioDraft.scene;
+    } else {
+      studioDraft.scene = { engine: val };
+    }
+    renderStudioLivePreview();
+    studioHistory.push(studioDraft);
+    updateStudioHistoryButtons();
+  });
+
   // Text inputs
   $('studioMainText')?.addEventListener('input', (e) => {
     studioDraft[studioSide].strip.text.main = e.target.value;
@@ -3473,7 +3516,7 @@ function bindStudio() {
       verdict: studioSide === 'accepted' ? 'accepted' : 'wrong_answer',
       verdictLabel: studioSide === 'accepted' ? 'ACCEPTED' : 'WRONG ANSWER',
     };
-    await play(studioSide, cfg, view, { settings, effects: [] });
+    await play(studioSide, cfg, view, { settings, effects: [], theme: studioDraft });
   });
 
   // Save Theme (Task 5)

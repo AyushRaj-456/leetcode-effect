@@ -1,0 +1,79 @@
+{
+  "schema": 1.1,
+  "id": "mountain-sunrise",
+  "name": "Mountain Sunrise",
+  "description": "Mist rising through pine valleys with warm light rays and birdsong.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "nature",
+    "zen"
+  ],
+  "scene": {
+    "engine": "mountain-sunrise"
+  },
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1d3557",
+          "#457b9d",
+          "#e76f51"
+        ]
+      },
+      "text": {
+        "main": "PEAK REACHED",
+        "sub": "VALLEY HORIZON · BEATS {runtimePercentile}%",
+        "subFallback": "VALLEY HORIZON",
+        "color": "#ffffff",
+        "font": "clean"
+      },
+      "accentColor": "#f4a261",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(29, 53, 87, 0.4)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:ambience-mountain-breeze"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#111f33",
+          "#1e334d",
+          "#2d4766"
+        ]
+      },
+      "text": {
+        "main": "VALLEY MIST",
+        "sub": "PATH HIDDEN · {verdictLabel}",
+        "subFallback": "PATH HIDDEN",
+        "color": "#f1faee",
+        "font": "clean"
+      },
+      "accentColor": "#a8dadc",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(17, 31, 51, 0.6)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:ambience-mountain-breeze"
+      ],
+      "volume": 1
+    }
+  }
+}

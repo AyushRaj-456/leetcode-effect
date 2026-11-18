@@ -1,0 +1,79 @@
+{
+  "schema": 1.1,
+  "id": "tsunami-wave",
+  "name": "Tsunami",
+  "description": "Rising deep sea tidal wall surging across the coastal horizon.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "weather",
+    "nature"
+  ],
+  "scene": {
+    "engine": "tsunami"
+  },
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#03045e",
+          "#023e8a",
+          "#0077b6"
+        ]
+      },
+      "text": {
+        "main": "RIDING THE CREST",
+        "sub": "MASSIVE SWELL · BEATS {runtimePercentile}%",
+        "subFallback": "MASSIVE SWELL",
+        "color": "#ffffff",
+        "font": "brush"
+      },
+      "accentColor": "#90e0ef",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(3, 4, 94, 0.4)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:impact-tsunami"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#020b14",
+          "#0a1c2a",
+          "#122c42"
+        ]
+      },
+      "text": {
+        "main": "DEEP WATER SURGE",
+        "sub": "TIDE RETREATS · {verdictLabel}",
+        "subFallback": "TIDE RETREATS",
+        "color": "#caf0f8",
+        "font": "brush"
+      },
+      "accentColor": "#48cae4",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(2, 11, 20, 0.6)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:impact-tsunami"
+      ],
+      "volume": 1
+    }
+  }
+}

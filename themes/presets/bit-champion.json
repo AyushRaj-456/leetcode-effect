@@ -40,9 +40,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:coin-cascade"
+        "builtin:chiptune-arpeggio"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "confetti",
+      "density": 1
     }
   },
   "rejected": {
@@ -73,6 +77,10 @@
         "builtin:retro-game-over"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "confetti",
+      "density": 0.8
     }
   }
 }

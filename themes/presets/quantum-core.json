@@ -42,6 +42,10 @@
         "builtin:laser-blast"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "sparks",
+      "density": 1
     }
   },
   "rejected": {
@@ -69,9 +73,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:cyber-glitch"
+        "builtin:sub-drop"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "sparks",
+      "density": 0.8
     }
   }
 }

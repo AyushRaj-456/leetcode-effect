@@ -36,9 +36,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:record-scratch"
+        "builtin:vinyl-warm-spin"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "dust",
+      "density": 1
     }
   },
   "rejected": {
@@ -66,9 +70,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:sad-trombone"
+        "builtin:record-scratch"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "dust",
+      "density": 0.8
     }
   }
 }

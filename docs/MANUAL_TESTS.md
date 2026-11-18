@@ -404,7 +404,7 @@ In the **Stats & Progression** section (`#progress`):
   - On verdict animation, the screen reader announces: e.g. `"Accepted. Beats 98.7 percent. Combo times 3."` or `"Time Limit Exceeded. Streak of 4 broken."`.
 - [ ] **Theme Contrast Verification**:
   - Run `npm run themes:contrast` in terminal:
-  - Confirm all 39 presets pass WCAG AA contrast (>= 3.0:1) across all background stops.
+  - Confirm all 60 presets pass WCAG AA contrast (>= 3.0:1) across all background stops.
 
 ---
 
@@ -471,12 +471,115 @@ Verify functionality across at least two distinct Chromium-based browsers:
 
 - [ ] **Zero Console Errors**: Open Chrome DevTools Console on LeetCode: verify no uncaught exceptions, no CSP violations, and no CORS errors.
 - [ ] **Linter**: `npm run lint` passes with 0 errors and 0 warnings.
-- [ ] **Preset Verification**: `npm run themes:check` confirms all 39 presets match schemas and IDs.
-- [ ] **Color Contrast**: `npm run themes:contrast` confirms all 39 presets pass WCAG AA standards.
-- [ ] **Unit Tests & Coverage**: `npm run test:coverage` reports 100% lines on `src/engine/` and passes 114+ unit tests.
-- [ ] **End-to-End Tests**: `npm run test:e2e` passes all 9 E2E scenarios against the local mock server.
+- [ ] **Preset Verification**: `npm run themes:check` confirms all 60 presets match schemas and IDs.
+- [ ] **Color Contrast**: `npm run themes:contrast` confirms all 60 presets pass WCAG AA standards.
+- [ ] **Unit Tests & Coverage**: `npm test` passes all unit tests (129+ tests).
 - [ ] **Production Zip Package**: Run `npm run package` and verify output:
   - Generates `dist/leetcode-effects-v0.1.0.zip`.
   - Zip contains only production extension files (`manifest.json`, `dist/`, `themes/`, `voices/`, `assets/`, `icons/`).
   - No `tests/`, `node_modules/`, `.git/`, or documentation files are packaged into the zip.
+
+---
+
+## 20. Cinematic Scene Themes, Ambient Audio & Studio Verification
+
+Manual testing scenarios for the 21 new browser-rendered cinematic scene themes, neon-city presets, dynamic WebAudio ambience, ducking, and Studio extensions.
+
+### 20.1 Flagship Scenes: Rocket Launch & Thunderstorm
+
+- [ ] **Rocket Launch (`rocket-launch`)**:
+  - [ ] Open Options page or trigger test on LeetCode with the `rocket-launch` theme active.
+  - [ ] **Accepted (Launch)**:
+    - Verify launch pad silhouette renders at the lower section behind the strip.
+    - Upward-surging fire/exhaust particle plume with randomized sparks starts at ignition.
+    - WebAudio engine plays procedural ignition whoosh, followed by continuous low-frequency rocket rumble through the master limiter.
+    - Confirm screen shake stays within energetic bounds without jarring page artifacts.
+  - [ ] **Rejected (Pad Abort)**:
+    - Verify red warning floodlight sweep renders across the gantry.
+    - Procedural industrial warning klaxon plays with steam vent release hiss.
+- [ ] **Thunderstorm (`thunderstorm`)**:
+  - [ ] **Accepted (Electric Surge)**:
+    - Procedural wind and rain patter begin immediately.
+    - Forked branching lightning bolt flashes across the background canvas.
+    - Verify delayed thunder roll (rumbling low-frequency synthesis) follows ~200-400ms after the visual flash, simulating real-world physics.
+    - Flash rate strictly obeys flash budget ($\le 3$ flashes/second).
+  - [ ] **Rejected (Downpour Gale)**:
+    - Torrential diagonal rain sheets blow across the viewport with deep rolling thunder.
+
+### 20.2 Weather, Nature, Space, and Scenery Scenes
+
+- [ ] **Weather & Nature Scenes**:
+  - [ ] Test `tornado-vortex`: swirling funnel particle system with inward radial acceleration and roaring wind noise.
+  - [ ] Test `volcanic-eruption`: rising magma ember particles with low subterranean rumble.
+  - [ ] Test `earthquake-fault`: vertical ground fissure with rumbling ground-shake synthesis.
+  - [ ] Test `tsunami-wave`: towering water surge wave silhouette with rushing surf audio.
+  - [ ] Test `sandstorm-dunes`: horizontal desert dust drift with dry wind bed.
+  - [ ] Test `winter-blizzard-scene`: dense swirling snow drift with whistling gale audio.
+- [ ] **Space & Atmosphere Scenes**:
+  - [ ] Test `aurora-borealis`: undulating multi-phase green/violet light curtains with ethereal space drone.
+  - [ ] Test `orbital-sunrise`: planet horizon curve with radiant solar flare bloom and rising harmonic shimmer.
+  - [ ] Test `lunar-landing`: cratered lunar horizon, drifting dust motes, quiet vacuum air hiss.
+  - [ ] Test `meteor-shower`: diagonal high-velocity shooting stars with cosmic shimmer.
+  - [ ] Test `hyperspace-jump`: radial star-warp streaks accelerating from screen center with hyperspace warp sweep.
+  - [ ] Test `deep-sea-trench`: rising bioluminescent bubbles with deep sonar ping and underwater pressure hum.
+  - [ ] Test `ocean-sunset-scene` and `mountain-sunrise`: layered silhouettes with warm atmospheric ambient drift.
+
+### 20.3 Neon-City Theme Set & Legal Guardrails Verification
+
+- [ ] **Themes to Verify**:
+  - `neon-coast-sunset`, `palm-street-night`, `getaway-drive`, `beachfront-cruise`, `skyline-searchlights`.
+- [ ] **Visuals**:
+  - Verify synthwave grid perspective, palm silhouettes, glowing skyscrapers, and rotating searchlight beams.
+- [ ] **Audio**:
+  - Verify rich procedural synthwave chords, analog arpeggios, and city night ambiences play cleanly.
+- [ ] **Strict Original Content & Text Check**:
+  - Confirm all defeat and victory banners contain original creative phrasing (e.g. `ACCEPTED · SMOOTH CRUISE`, `REJECTED · OFF COURSE`, `PULLED OVER`).
+  - Confirm complete absence of trademarked video game titles, publisher names, weapons, or protected catchphrases ("Wasted", "Busted", "You Died", "Mission Passed").
+
+### 20.4 Ambient Ducking & Speech Clarity
+
+- [ ] **Ducking Verification**:
+  - Enable both a scene theme (e.g., `thunderstorm` or `rocket-launch`) and a voice persona (e.g., `sultry-sophia` or `sensei-kenji`).
+  - Trigger an Accepted submission.
+  - **Observe**: As soon as speech synthesis or audio clip starts, ambient background audio smoothly ducks down by ~10 dB (within 80ms).
+  - Verify voice line is crisp, clear, and perfectly intelligible without competing against the low-end rumble or rain.
+  - Once voice line completes, ambient audio smoothly returns to nominal volume (150ms ramp up).
+  - Verify master `DynamicsCompressorNode` prevents any distortion or clipping when loud voice peaks coincide with sound effects.
+
+### 20.5 Hold Phase Looping & Teardown Verification
+
+- [ ] **Long Speech Hold (up to 20s)**:
+  - Test with a long voice line or simulated delayed voice playback.
+  - Observe canvas animation during hold: particles, clouds, stars, and ambiences continue to loop smoothly without popping, freezing, or abrupt restarts.
+- [ ] **Skip Teardown (`Escape` or Click)**:
+  - While scene is actively running with loud ambience and speech, press `Escape` or click the "Skip" button.
+  - **Verify**:
+    - Overlay element is removed from DOM immediately.
+    - All audio nodes (oscillators, noise buffers, ducking ramps) stop within 50ms without lingering hum or clicks.
+    - Canvas `requestAnimationFrame` loop terminates cleanly (no memory or CPU leaks).
+
+### 20.6 Safe Mode & Reduced Motion Safety
+
+- [ ] **Safe Mode Enabled**:
+  - Turn on **Safe Mode** in Options page.
+  - Trigger `thunderstorm` and `volcanic-eruption`:
+    - Confirm screen shake is completely disabled (0px displacement).
+    - Lightning and magma flashes are suppressed to 0 flashes.
+    - Scene transitions use smooth, gentle opacity fades.
+- [ ] **OS Reduced Motion (`prefers-reduced-motion: reduce`)**:
+  - Enable reduced motion in Windows/macOS settings.
+  - Confirm flash budget helper reports 0 allowed flashes.
+  - Confirm scene particle counts and motion speeds are throttled to static/gentle presentation.
+
+### 20.7 Custom Studio Scene Configuration
+
+- [ ] **Studio Scene Accordion**:
+  - Open Options page -> Custom Studio.
+  - Verify the "Background scene" accordion is collapsed by default.
+  - Click to expand: verify dropdown with all 21 scene engines + "None".
+  - Select "rocket-launch": verify mini live preview updates with rocket launch pad background.
+  - Change to "aurora-borealis": preview updates immediately.
+- [ ] **Export & Import**:
+  - Export custom theme JSON: verify `schema: 1.1` and `scene: { "engine": "aurora-borealis" }` are present in exported file.
+  - Import custom theme JSON: verify scene engine is correctly parsed, validated, and displayed.
 

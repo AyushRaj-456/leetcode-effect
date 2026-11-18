@@ -1,0 +1,79 @@
+{
+  "schema": 1.1,
+  "id": "tornado-vortex",
+  "name": "Tornado",
+  "description": "Swirling funnel cloud and sweeping winds breaking into clear light.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "weather",
+    "nature"
+  ],
+  "scene": {
+    "engine": "tornado"
+  },
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#2b2d42",
+          "#3d405b",
+          "#4a4e69"
+        ]
+      },
+      "text": {
+        "main": "VORTEX BROKEN",
+        "sub": "WINDS SUBSIDE · BEATS {runtimePercentile}%",
+        "subFallback": "WINDS SUBSIDE",
+        "color": "#ffffff",
+        "font": "clean"
+      },
+      "accentColor": "#edf2f4",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(43, 45, 66, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:weather-wind-howl"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1a1a24",
+          "#2e2e3a",
+          "#3f3f50"
+        ]
+      },
+      "text": {
+        "main": "EYE OF THE STORM",
+        "sub": "SEEK SHELTER · {verdictLabel}",
+        "subFallback": "SEEK SHELTER",
+        "color": "#f8f9fa",
+        "font": "clean"
+      },
+      "accentColor": "#d90429",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(20, 20, 28, 0.6)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:weather-tornado"
+      ],
+      "volume": 1
+    }
+  }
+}

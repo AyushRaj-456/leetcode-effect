@@ -1,0 +1,80 @@
+{
+  "schema": 1.1,
+  "id": "palm-street-night",
+  "name": "Palm Street Night",
+  "description": "Wet dark asphalt reflecting neon avenue glow under light night drizzle.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "city",
+    "neon",
+    "retro"
+  ],
+  "scene": {
+    "engine": "palm-street-night"
+  },
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#0a0e17",
+          "#121c2d",
+          "#1f1235"
+        ]
+      },
+      "text": {
+        "main": "JOB DONE",
+        "sub": "AVENUE CLEAR · BEATS {runtimePercentile}%",
+        "subFallback": "AVENUE CLEAR",
+        "color": "#ffffff",
+        "font": "clean"
+      },
+      "accentColor": "#48cae4",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(10, 14, 23, 0.5)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:city-wet-asphalt"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#070a10",
+          "#0f1622",
+          "#181026"
+        ]
+      },
+      "text": {
+        "main": "ROADBLOCK",
+        "sub": "TRY ANOTHER ROUTE · {verdictLabel}",
+        "subFallback": "TRY ANOTHER ROUTE",
+        "color": "#dee2e6",
+        "font": "clean"
+      },
+      "accentColor": "#f72585",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(7, 10, 16, 0.65)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:buzzer-deny"
+      ],
+      "volume": 1
+    }
+  }
+}

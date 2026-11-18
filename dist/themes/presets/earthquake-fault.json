@@ -1,0 +1,79 @@
+{
+  "schema": 1.1,
+  "id": "earthquake-fault",
+  "name": "Earthquake",
+  "description": "Tectonic rift tremors, falling rubble, and ground-shaking low rumbles.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "nature",
+    "impacts"
+  ],
+  "scene": {
+    "engine": "earthquake"
+  },
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#28261e",
+          "#494236",
+          "#7f735d"
+        ]
+      },
+      "text": {
+        "main": "SOLID FOUNDATION",
+        "sub": "TECTONIC RESILIENCE · BEATS {runtimePercentile}%",
+        "subFallback": "TECTONIC RESILIENCE",
+        "color": "#ffffff",
+        "font": "impact"
+      },
+      "accentColor": "#e9c46a",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(35, 30, 24, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:impact-earthquake"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1c1a15",
+          "#2a2720",
+          "#3d3930"
+        ]
+      },
+      "text": {
+        "main": "GROUND SHIFT",
+        "sub": "FAULT TREMOR · {verdictLabel}",
+        "subFallback": "FAULT TREMOR",
+        "color": "#dee2e6",
+        "font": "impact"
+      },
+      "accentColor": "#e76f51",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(25, 22, 18, 0.6)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:impact-earthquake"
+      ],
+      "volume": 1
+    }
+  }
+}

@@ -43,6 +43,10 @@
         "builtin:magic-sparkle"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "snow",
+      "density": 1
     }
   },
   "rejected": {
@@ -70,9 +74,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:defeat-down"
+        "builtin:weather-blizzard"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "snow",
+      "density": 0.8
     }
   }
 }

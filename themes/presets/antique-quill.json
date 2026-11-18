@@ -37,9 +37,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:fanfare"
+        "builtin:vinyl-warm-spin"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "dust",
+      "density": 1
     }
   },
   "rejected": {
@@ -67,9 +71,13 @@
     },
     "sound": {
       "sources": [
-        "builtin:defeat-down"
+        "builtin:haunted-creak-drone"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "dust",
+      "density": 0.8
     }
   }
 }

@@ -92,7 +92,7 @@ async function handle(event) {
     }
   }
 
-  await play(side, theme[side], view, { settings, effects, holdUntil: voicePromise });
+  await play(side, theme[side], view, { settings, effects, holdUntil: voicePromise, theme });
   if (side === 'accepted') {
     showShareToast(theme, view, settings);
   }

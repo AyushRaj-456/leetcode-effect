@@ -5,27 +5,81 @@
   "description": "Classic shonen anime slash with vibrant red-orange speedlines.",
   "author": "LeetCode Effects",
   "version": "1.0.0",
-  "tags": ["anime", "action", "shonen"],
+  "tags": [
+    "anime",
+    "action",
+    "shonen"
+  ],
   "accepted": {
     "strip": {
-      "background": { "type": "gradient", "angle": 90, "stops": ["#ff2e63", "#d65b00"] },
-      "text": { "main": "完了!", "sub": "ACCEPTED · BEATS {runtimePercentile}%", "subFallback": "ACCEPTED · {difficulty}", "color": "#ffffff", "font": "impact" },
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#ff2e63",
+          "#d65b00"
+        ]
+      },
+      "text": {
+        "main": "完了!",
+        "sub": "ACCEPTED · BEATS {runtimePercentile}%",
+        "subFallback": "ACCEPTED · {difficulty}",
+        "color": "#ffffff",
+        "font": "impact"
+      },
       "accentColor": "#ffffff",
-      "image": { "src": "assets/images/katana.svg", "position": "right" },
+      "image": {
+        "src": "assets/images/katana.svg",
+        "position": "right"
+      },
       "speedLines": true
     },
-    "overlay": { "tint": "rgba(255,46,99,0.22)" },
-    "sound": { "sources": ["builtin:victory-rise"], "volume": 1 }
+    "overlay": {
+      "tint": "rgba(255,46,99,0.22)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:katana-slash"
+      ],
+      "volume": 1
+    },
+    "motion": {
+      "particles": "sparks",
+      "density": 1
+    }
   },
   "rejected": {
     "strip": {
-      "background": { "type": "gradient", "angle": 90, "stops": ["#2b2d42", "#4a4e69"] },
-      "text": { "main": "失敗", "sub": "{verdictLabel}", "color": "#ffffff", "font": "impact" },
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#2b2d42",
+          "#4a4e69"
+        ]
+      },
+      "text": {
+        "main": "失敗",
+        "sub": "{verdictLabel}",
+        "color": "#ffffff",
+        "font": "impact"
+      },
       "accentColor": "#ff2e63",
       "image": null,
       "speedLines": false
     },
-    "overlay": { "tint": "rgba(0,0,0,0.45)" },
-    "sound": { "sources": ["builtin:defeat-down"], "volume": 1 }
+    "overlay": {
+      "tint": "rgba(0,0,0,0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:dramatic-sting"
+      ],
+      "volume": 1
+    },
+    "motion": {
+      "particles": "sparks",
+      "density": 0.8
+    }
   }
 }

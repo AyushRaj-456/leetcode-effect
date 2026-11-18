@@ -34,6 +34,10 @@
         "builtin:combo-ping"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "dust",
+      "density": 1
     }
   },
   "rejected": {
@@ -59,6 +63,10 @@
         "builtin:buzzer-deny"
       ],
       "volume": 1
+    },
+    "motion": {
+      "particles": "dust",
+      "density": 0.8
     }
   }
 }

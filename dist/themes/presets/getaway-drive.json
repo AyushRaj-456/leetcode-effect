@@ -1,0 +1,79 @@
+{
+  "schema": 1.1,
+  "id": "getaway-drive",
+  "name": "Getaway Drive",
+  "description": "Streaming taillights and high-speed motion along the dusk highway.",
+  "author": "LeetCode Effects",
+  "version": "1.0.0",
+  "tags": [
+    "city",
+    "retro"
+  ],
+  "scene": {
+    "engine": "getaway-drive"
+  },
+  "accepted": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#1a0826",
+          "#3e1259",
+          "#c72c41"
+        ]
+      },
+      "text": {
+        "main": "CLEAN GETAWAY",
+        "sub": "HIGHWAY CLEARED · BEATS {runtimePercentile}%",
+        "subFallback": "HIGHWAY CLEARED",
+        "color": "#ffffff",
+        "font": "impact"
+      },
+      "accentColor": "#f56a79",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(26, 8, 38, 0.45)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:city-getaway-rev"
+      ],
+      "volume": 1
+    }
+  },
+  "rejected": {
+    "strip": {
+      "background": {
+        "type": "gradient",
+        "angle": 90,
+        "stops": [
+          "#100418",
+          "#210930",
+          "#380d40"
+        ]
+      },
+      "text": {
+        "main": "TRY AGAIN",
+        "sub": "DETOUR AHEAD · {verdictLabel}",
+        "subFallback": "DETOUR AHEAD",
+        "color": "#f8f9fa",
+        "font": "impact"
+      },
+      "accentColor": "#c72c41",
+      "speedLines": false,
+      "image": null
+    },
+    "overlay": {
+      "tint": "rgba(16, 4, 24, 0.65)"
+    },
+    "sound": {
+      "sources": [
+        "builtin:city-wet-asphalt"
+      ],
+      "volume": 1
+    }
+  }
+}
