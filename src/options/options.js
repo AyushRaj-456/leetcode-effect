@@ -6,6 +6,7 @@ import {
   DEFAULT_SETTINGS,
 } from '../shared/storage.js';
 import { getActiveSelection } from '../shared/selection.js';
+import { createDropdownMenu } from '../shared/menu-dropdown.js';
 import { playVerdictEffects } from '../content/runner.js';
 import { loadAllThemes, pickTheme } from '../themes/loader.js';
 import { play } from '../content/renderer.js';
@@ -112,7 +113,7 @@ function updateStickyBar() {
   if ($('overviewVoiceName')) {
     $('overviewVoiceName').textContent = selection.voiceDisplay;
     if ($('overviewVoiceDesc')) {
-      const activeVoice = selection.voices[0] || personas[0];
+      const activeVoice = selection.voices[0] || personas.find((item) => item.id === 'british-female-natural') || null;
       $('overviewVoiceDesc').textContent = activeVoice?.description || '';
     }
   }
@@ -225,107 +226,27 @@ function bindGeneral() {
   const btnTopPreview = $('btnTopBarPreview');
   const topPreviewMenu = $('topBarPreviewMenu');
 
-  function positionPreviewMenu() {
-    if (!btnTopPreview || !topPreviewMenu) return;
-    const rect = btnTopPreview.getBoundingClientRect();
-    const menuWidth = 160;
-    const menuHeight = 96;
-
-    let top = rect.bottom + 6;
-    if (top + menuHeight > window.innerHeight && rect.top - menuHeight > 0) {
-      top = rect.top - menuHeight - 6;
-    }
-
-    let left = rect.right - menuWidth;
-    if (left < 8) left = 8;
-    if (left + menuWidth > window.innerWidth - 8) {
-      left = window.innerWidth - menuWidth - 8;
-    }
-
-    topPreviewMenu.style.top = Math.round(top) + 'px';
-    topPreviewMenu.style.left = Math.round(left) + 'px';
+  if (btnTopPreview && topPreviewMenu) {
+    createDropdownMenu({
+      button: btnTopPreview,
+      menu: topPreviewMenu,
+      isReducedMotion: () =>
+        Boolean(
+          settings?.calmAnimations ||
+          settings?.safeMode ||
+          settings?.reducedMotion ||
+          (typeof window !== 'undefined' &&
+            window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+        ),
+      onSelect: (itemId) => {
+        if (itemId === 'btnPreviewWinTop') {
+          previewCurrent('accepted');
+        } else if (itemId === 'btnPreviewLossTop') {
+          previewCurrent('rejected');
+        }
+      },
+    });
   }
-
-  function openPreviewMenu() {
-    if (!topPreviewMenu || !btnTopPreview) return;
-    topPreviewMenu.hidden = false;
-    btnTopPreview.setAttribute('aria-expanded', 'true');
-    positionPreviewMenu();
-    const firstItem = topPreviewMenu.querySelector('.top-menu-item');
-    firstItem?.focus();
-  }
-
-  function closePreviewMenu(returnFocus = true) {
-    if (!topPreviewMenu || !btnTopPreview) return;
-    if (!topPreviewMenu.hidden) {
-      topPreviewMenu.hidden = true;
-      btnTopPreview.setAttribute('aria-expanded', 'false');
-      if (returnFocus) btnTopPreview.focus();
-    }
-  }
-
-  btnTopPreview?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (topPreviewMenu.hidden) {
-      openPreviewMenu();
-    } else {
-      closePreviewMenu(false);
-    }
-  });
-
-  btnTopPreview?.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      openPreviewMenu();
-    }
-  });
-
-  topPreviewMenu?.addEventListener('keydown', (e) => {
-    const items = Array.from(topPreviewMenu.querySelectorAll('.top-menu-item'));
-    const currentIndex = items.indexOf(document.activeElement);
-
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      closePreviewMenu(true);
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      const nextIndex = (currentIndex + 1) % items.length;
-      items[nextIndex]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      const prevIndex = (currentIndex - 1 + items.length) % items.length;
-      items[prevIndex]?.focus();
-    } else if (e.key === 'Tab') {
-      closePreviewMenu(false);
-    }
-  });
-
-  document.addEventListener('pointerdown', (e) => {
-    if (
-      topPreviewMenu &&
-      !topPreviewMenu.hidden &&
-      !topPreviewMenu.contains(e.target) &&
-      !btnTopPreview?.contains(e.target)
-    ) {
-      closePreviewMenu(false);
-    }
-  });
-
-  window.addEventListener('resize', () => {
-    if (topPreviewMenu && !topPreviewMenu.hidden) {
-      positionPreviewMenu();
-    }
-  });
-
-  $('btnPreviewWinTop')?.addEventListener('click', () => {
-    closePreviewMenu(true);
-    previewCurrent('accepted');
-  });
-
-  $('btnPreviewLossTop')?.addEventListener('click', () => {
-    closePreviewMenu(true);
-    previewCurrent('rejected');
-  });
 
   // First screen & overview Play buttons
   $('btnPreviewCurrent')?.addEventListener('click', () => {
@@ -337,7 +258,7 @@ function bindGeneral() {
   });
   $('btnPlayActiveVoiceSample')?.addEventListener('click', () => {
     const activeId = settings.voiceIds?.[0];
-    const p = personas.find((item) => item.id === activeId) || personas[0];
+    const p = personas.find((item) => item.id === activeId) || personas.find((item) => item.id === 'british-female-natural') || null;
     if (p) previewVoice(p, 'win');
   });
   $('btnPlayActiveSound')?.addEventListener('click', () => {

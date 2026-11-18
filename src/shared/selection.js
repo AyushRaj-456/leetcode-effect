@@ -72,9 +72,14 @@ export function getActiveSelection(settings = {}, themes = [], personas = []) {
 
   // 4. Resolve voice selection
   const rawVoiceIds = Array.isArray(settings.voiceIds) ? settings.voiceIds : [];
-  const activeVoices = rawVoiceIds
+  let activeVoices = rawVoiceIds
     .map((id) => personas.find((p) => p.id === id))
     .filter(Boolean);
+
+  if (activeVoices.length === 0 && settings.voiceEnabled !== false) {
+    const defaultPersona = personas.find((p) => p.id === 'british-female-natural');
+    if (defaultPersona) activeVoices = [defaultPersona];
+  }
 
   let voiceDisplay;
   if (!settings.voiceEnabled) {

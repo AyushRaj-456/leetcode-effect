@@ -24,16 +24,16 @@
           <span>Effects on</span>
         </label>
         <div class="top-preview-wrap">
-          <button type="button" id="btnTopBarPreview" class="top-preview-btn" aria-haspopup="true" aria-expanded="false" aria-controls="topBarPreviewMenu">Preview ▾</button>
+          <button type="button" id="btnTopBarPreview" class="top-preview-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="topBarPreviewMenu">Preview ▾</button>
         </div>
         <div id="saveIndicator" class="save-indicator" aria-live="polite" style="display:none">Saved</div>
       </div>
     </div>
   </nav>
 
-  <div id="topBarPreviewMenu" class="top-preview-menu" role="menu" hidden>
-    <button type="button" id="btnPreviewWinTop" class="top-menu-item" role="menuitem">Play a win</button>
-    <button type="button" id="btnPreviewLossTop" class="top-menu-item" role="menuitem">Play a loss</button>
+  <div id="topBarPreviewMenu" class="top-preview-menu" role="menu" hidden inert>
+    <button type="button" id="btnPreviewWinTop" class="top-menu-item" role="menuitem" tabindex="-1">Play a win</button>
+    <button type="button" id="btnPreviewLossTop" class="top-menu-item" role="menuitem" tabindex="-1">Play a loss</button>
   </div>
 
   <main>
@@ -75,15 +75,15 @@
         <div class="currently-using-items">
           <div class="cu-item">
             <span class="cu-label">Theme:</span>
-            <strong id="activeWinTheme">Anime Studio</strong>
+            <strong id="activeWinTheme">Surprise me (a different theme each time)</strong>
           </div>
           <div class="cu-item">
             <span class="cu-label">Voice:</span>
-            <strong id="activeVoiceSummary">Deep Commander</strong>
+            <strong id="activeVoiceSummary">British Woman</strong>
           </div>
           <div class="cu-item">
             <span class="cu-label">Sound:</span>
-            <strong id="activeSoundSummary">Victory Rise</strong>
+            <strong id="activeSoundSummary">Theme's own sound</strong>
           </div>
         </div>
       </div>
@@ -563,11 +563,7 @@
                     <select id="selectAddBuiltin" aria-label="Select sound effect"></select>
                     <button type="button" id="btnAddBuiltin" class="button small">+ Add Sound Effect</button>
                   </div>
-                  <!-- Add Voice Line -->
-                  <div class="add-pool-row">
-                    <input type="text" id="inputAddTts" placeholder="Voice line (e.g. 完了！ or Solved it!)" maxlength="80">
-                    <button type="button" id="btnAddTts" class="button small">+ Add Voice Line</button>
-                  </div>
+
                   <!-- Add Custom -->
                   <div class="add-pool-row">
                     <select id="selectAddCustom" aria-label="Select custom sound from library"></select>

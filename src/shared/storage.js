@@ -15,7 +15,7 @@ export const DEFAULT_SETTINGS = {
   volume: 0.8,
   reducedMotion: false,
   durationScale: 1,
-  themeMode: 'fixed',            // 'fixed' | 'random'
+  themeMode: 'random',           // 'random' | 'fixed' (Surprise me by default)
   acceptedThemeId: 'anime-studio',
   rejectedThemeId: 'anime-studio',
   separateWinLossThemes: false,  // whether user chooses different themes for win vs loss
@@ -24,7 +24,7 @@ export const DEFAULT_SETTINGS = {
   verdictSounds: {},             // per-verdict sound overrides: { [verdict]: soundSource }
   voiceEnabled: true,
   voiceMode: 'random',           // 'random' among ticked personas
-  voiceIds: ['british-female-natural'],  // ticked persona ids (default is British Woman)
+  voiceIds: ['british-female-natural'],  // ticked persona ids (strictly British Woman by default)
   voiceLayering: 'both',         // 'both' | 'voice-only' | 'sfx-only'
   voiceVolume: 1,
   voiceLocalOnly: false,         // only use voices that run on this device
@@ -115,7 +115,7 @@ export function migrateSettings(raw) {
     s.voiceIds = [s.voiceIds[0]];
     s.voiceMode = 'random';
   } else if (s.voiceIds.length === 0) {
-    s.voiceIds = ['british-female-natural'];
+    s.voiceIds = [...DEFAULT_SETTINGS.voiceIds];
     s.voiceMode = 'random';
   }
 
@@ -146,6 +146,11 @@ export function migrateSettings(raw) {
 
   if (s.testerPersona && deletedSet.has(s.testerPersona)) {
     s.testerPersona = '__active__';
+  }
+
+  // 6. Theme mode: if missing or invalid, default to 'random' (Surprise me)
+  if (!s.themeMode || (s.themeMode !== 'random' && s.themeMode !== 'fixed')) {
+    s.themeMode = 'random';
   }
 
   return s;

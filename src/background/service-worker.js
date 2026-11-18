@@ -1,8 +1,13 @@
-import { DEFAULT_SETTINGS, cleanupLegacyData } from '../shared/storage.js';
+import { DEFAULT_SETTINGS, cleanupLegacyData, migrateSettings } from '../shared/storage.js';
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   await cleanupLegacyData();
-  const { settings } = await chrome.storage.local.get('settings');
-  if (!settings) await chrome.storage.local.set({ settings: DEFAULT_SETTINGS });
-  if (reason === 'install') chrome.runtime.openOptionsPage();
+  if (reason === 'install') {
+    await chrome.storage.local.set({ settings: { ...DEFAULT_SETTINGS } });
+    chrome.runtime.openOptionsPage();
+  } else {
+    const { settings } = await chrome.storage.local.get('settings');
+    const migrated = migrateSettings(settings);
+    await chrome.storage.local.set({ settings: migrated });
+  }
 });

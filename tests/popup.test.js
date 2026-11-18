@@ -9,7 +9,7 @@ test('DEFAULT_SETTINGS contains pure effects settings without gamification', () 
   assert.equal(DEFAULT_SETTINGS.muted, false);
   assert.equal(DEFAULT_SETTINGS.volume, 0.8);
   assert.equal(DEFAULT_SETTINGS.voiceEnabled, true);
-  assert.equal(DEFAULT_SETTINGS.themeMode, 'fixed');
+  assert.equal(DEFAULT_SETTINGS.themeMode, 'random');
   assert.equal(DEFAULT_SETTINGS.hideProblemName, false);
   assert.equal(DEFAULT_SETTINGS.safeMode, false);
   assert.equal(DEFAULT_SETTINGS.reducedMotion, false);

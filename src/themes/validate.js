@@ -1,6 +1,6 @@
 export const ALLOWED_FONTS = new Set(['impact', 'brush', 'serif', 'mono', 'clean']);
-export const ALLOWED_IMAGE_PREFIXES = ['builtin:', 'tts:', 'assets/', 'idb:', 'data:image/'];
-export const ALLOWED_SOUND_PREFIXES = ['builtin:', 'tts:', 'assets/', 'idb:', 'data:audio/'];
+export const ALLOWED_IMAGE_PREFIXES = ['builtin:', 'assets/', 'idb:', 'data:image/'];
+export const ALLOWED_SOUND_PREFIXES = ['builtin:', 'assets/', 'idb:', 'data:audio/'];
 
 export const ALLOWED_SCENE_ENGINES = new Set([
   'rocket',
@@ -561,7 +561,12 @@ export function safeSanitizeTheme(raw) {
         clean[side].sound = Object.create(null);
         if (rawSide.sound.volume !== undefined) clean[side].sound.volume = rawSide.sound.volume;
         if (Array.isArray(rawSide.sound.sources)) {
-          clean[side].sound.sources = rawSide.sound.sources.map((srcItem) => {
+          clean[side].sound.sources = rawSide.sound.sources
+            .filter((srcItem) => {
+              const s = typeof srcItem === 'string' ? srcItem : srcItem?.src;
+              return typeof s === 'string' && !s.startsWith('tts:');
+            })
+            .map((srcItem) => {
             if (typeof srcItem === 'string') return srcItem;
             if (srcItem && typeof srcItem === 'object' && !Array.isArray(srcItem)) {
               const cleanedItem = Object.create(null);

@@ -759,7 +759,8 @@ export async function playSound(sound, settings = {}) {
         activeGainNodes.delete(master);
       }, 2500);
     } else if (src.startsWith('tts:')) {
-      await speak(src.slice(4), {}, vol);
+      // Theme sounds must be non-speech only (effects, music, ambience). Legacy tts: sources are ignored.
+      return;
     } else {
       const url = await resolveAssetUrl(src);
       if (!url) return;
@@ -832,7 +833,7 @@ export function calcSpeechEstimate(text = '', rate = 1) {
   return Math.min(20, Math.max(2.5, estimatedSeconds)) * 1000;
 }
 
-/** tts: { lang, gender, hints[], pitch, rate, localOnly }
+/** tts: { lang, gender, hints[], pitch, rate, localOnly, personaId? }
  * Returns a Promise that resolves when the voice line finishes speaking, errors, or times out.
  */
 export async function speak(text, tts = {}, volume = 0.8) {
@@ -840,18 +841,46 @@ export async function speak(text, tts = {}, volume = 0.8) {
   const textStr = String(text || '').slice(0, 160).trim();
   if (!textStr) return;
 
-  const voices = await loadVoices();
-  const voice = pickVoice(voices, tts);
-  const u = new SpeechSynthesisUtterance(textStr);
-  if (voice) { u.voice = voice; u.lang = voice.lang; } else if (tts.lang) u.lang = tts.lang;
-  u.pitch = clamp(tts.pitch ?? 1, 0, 2);
-  u.rate = clamp(tts.rate ?? 1, 0.5, 2);
-  u.volume = clamp(volume, 0, 1);
-
+  // Immediately cancel any previous or queued speech before starting
   clearSpeechKeepAlive();
   try {
     speechSynthesis.cancel();
   } catch { /* ignore */ }
+
+  const wantLang = tts.lang || 'en-GB';
+  const wantBase = wantLang.toLowerCase().replace(/_/g, '-').split('-')[0];
+
+  const voices = await loadVoices();
+  const voice = pickVoice(voices, tts);
+
+  // STRICT LANGUAGE LOCK:
+  // If no matching voice for this language was found, stay completely silent.
+  // Never call speechSynthesis.speak() without an explicit voice matching the required language.
+  if (!voice || !voice.lang) {
+    console.debug(`[LeetCode Effects] No matching voice for language: ${wantLang} (persona: ${tts.personaId || 'unknown'}). Speech silenced to prevent incorrect language playback.`);
+    return;
+  }
+
+  const voiceBase = String(voice.lang).toLowerCase().replace(/_/g, '-').split('-')[0];
+  if (voiceBase !== wantBase) {
+    console.debug(`[LeetCode Effects] Voice language mismatch (wanted: ${wantLang}, got: ${voice.lang}). Speech silenced.`);
+    return;
+  }
+
+  console.debug('[LeetCode Effects] Spoken line:', {
+    personaId: tts.personaId || null,
+    text: textStr,
+    utteranceLang: voice.lang,
+    matchedVoiceName: voice.name,
+    matchedVoiceLang: voice.lang,
+  });
+
+  const u = new SpeechSynthesisUtterance(textStr);
+  u.voice = voice;
+  u.lang = voice.lang || wantLang;
+  u.pitch = clamp(tts.pitch ?? 1, 0, 2);
+  u.rate = clamp(tts.rate ?? 1, 0.5, 2);
+  u.volume = clamp(volume, 0, 1);
 
   return new Promise((resolve) => {
     let settled = false;
@@ -927,6 +956,9 @@ export async function preloadClip(src) {
  */
 export async function playVoiceLine(pick, settings = {}) {
   if (!pick || settings.muted) return;
+  if (typeof speechSynthesis !== 'undefined') {
+    try { speechSynthesis.cancel(); } catch { /* ignore */ }
+  }
   startAmbienceDucking(10);
   try {
     const vol = clamp((settings.volume ?? 0.8) * (settings.voiceVolume ?? 1), 0, 1);
@@ -935,8 +967,10 @@ export async function playVoiceLine(pick, settings = {}) {
     // Apply per-persona TTS tuning if configured
     const personaTune = settings.personaTuning?.[persona?.id] || {};
     const ttsSettings = {
+      personaId: persona?.id,
       ...(persona?.tts || {}),
       ...(line?.tts || {}),
+      lang: line?.tts?.lang || persona?.tts?.lang || 'en-GB',
       pitch: personaTune.pitch ?? line?.tts?.pitch ?? persona?.tts?.pitch ?? 1,
       rate: personaTune.rate ?? line?.tts?.rate ?? persona?.tts?.rate ?? 1,
       localOnly: settings.voiceLocalOnly,

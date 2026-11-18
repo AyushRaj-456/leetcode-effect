@@ -81,30 +81,49 @@ const ROBOTIC_VOICE_MARKERS = [
 
 /**
  * Score a candidate voice against requested criteria.
+ * Hard requirement: voice must strictly match the requested language base.
+ * Returns -1 if voice language base is incompatible.
  */
 export function scoreVoice(voice, want = {}) {
-  const wantLang = normalizeLang(want.lang || 'en-US');
+  if (!voice || !voice.lang) return -1;
+  const wantLang = normalizeLang(want.lang || 'en-GB');
   const wantBase = wantLang.split('-')[0];
   const voiceLang = normalizeLang(voice.lang);
   const voiceBase = voiceLang.split('-')[0];
   const name = String(voice.name || '').toLowerCase();
 
+  // Strict language lock: NEVER speak in the wrong language base
+  if (voiceBase !== wantBase) {
+    return -1; // Incompatible language
+  }
+
   let score = 0;
 
-  // Language matching: NEVER speak in the wrong language base
+  // Language matching: prioritize exact locale, then dialect
   if (voiceLang === wantLang) {
-    score += 20;
-  } else if (voiceBase === wantBase) {
-    score += 10;
+    score += 50;
   } else {
-    return -1; // Incompatible language
+    score += 20;
+  }
+
+  // Region match bonus for British voices when en-GB requested
+  if (wantLang === 'en-gb') {
+    if (
+      name.includes('uk') ||
+      name.includes('united kingdom') ||
+      name.includes('great britain') ||
+      name.includes('british') ||
+      voiceLang === 'en-gb'
+    ) {
+      score += 25;
+    }
   }
 
   // Name hints matching (e.g. persona specified "sonia", "libby", "serena")
   for (const hint of want.hints || []) {
     const h = String(hint || '').toLowerCase().trim();
     if (h && name.includes(h)) {
-      score += 8;
+      score += 15;
     }
   }
 
@@ -113,21 +132,21 @@ export function scoreVoice(voice, want = {}) {
   const isMasc = isMaleVoice(name);
 
   if (want.gender === 'female') {
-    if (isFem) score += 6;
-    else if (isMasc) score -= 6;
+    if (isFem) score += 10;
+    else if (isMasc) score -= 10;
   } else if (want.gender === 'male') {
-    if (isMasc) score += 6;
-    else if (isFem) score -= 6;
+    if (isMasc) score += 10;
+    else if (isFem) score -= 10;
   }
 
   // Quality ranking tier 1: Neural and Natural voices strongly preferred
   if (isHighQualityVoice(voice)) {
-    score += 14;
+    score += 30;
   }
 
   // Quality ranking tier 2: Good named platform voices
   if (GOOD_NAMED_VOICES.some((g) => name.includes(g))) {
-    score += 6;
+    score += 15;
   }
 
   // Quality ranking penalty: Old robotic / legacy synthesizer voices ranked last
@@ -135,35 +154,39 @@ export function scoreVoice(voice, want = {}) {
     score -= 15;
   }
 
-  // Region match bonus for British voices when en-GB requested
-  if (wantLang === 'en-gb') {
-    if (name.includes('uk') || name.includes('united kingdom') || name.includes('great britain') || name.includes('british')) {
-      score += 4;
-    }
-  }
-
   // On-device locality bonus
   if (voice.localService) {
-    score += 2;
+    score += 5;
   }
 
-  return score;
+  return Math.max(1, score);
 }
 
 /**
  * voices: SpeechSynthesisVoice[]; want: { lang, gender?, hints?, localOnly? }
+ * Strictly filters by language first, ranks by quality second.
  * Returns the best voice or null.
  */
 export function pickVoice(voices, want = {}) {
   if (!Array.isArray(voices) || !voices.length) return null;
 
+  const wantLang = normalizeLang(want.lang || 'en-GB');
+  const wantBase = wantLang.split('-')[0];
+
+  // Hard filter: only consider voices that match the requested language base
+  const candidates = voices.filter((v) => {
+    if (!v || !v.lang) return false;
+    if (want.localOnly && v.localService === false) return false;
+    const vBase = normalizeLang(v.lang).split('-')[0];
+    return vBase === wantBase;
+  });
+
+  if (!candidates.length) return null;
+
   let best = null;
   let bestScore = -1;
 
-  for (const v of voices) {
-    if (!v) continue;
-    if (want.localOnly && v.localService === false) continue;
-
+  for (const v of candidates) {
     const score = scoreVoice(v, want);
     if (score > bestScore) {
       best = v;

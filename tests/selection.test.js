@@ -91,9 +91,12 @@ test('(a) Selection resolver: voice display variations (none, single, multiple, 
   const sOff = { ...DEFAULT_SETTINGS, voiceEnabled: false, voiceIds: ['british-female-natural'] };
   assert.equal(getActiveSelection(sOff, mockThemes, mockPersonas).voiceDisplay, 'Off');
 
-  // No voices ticked
+  // No voices ticked falls back to British Woman per FIX 3
   const sNone = { ...DEFAULT_SETTINGS, voiceEnabled: true, voiceIds: [] };
-  assert.equal(getActiveSelection(sNone, mockThemes, mockPersonas).voiceDisplay, 'None');
+  assert.equal(getActiveSelection(sNone, mockThemes, mockPersonas).voiceDisplay, 'British Woman');
+
+  // When no personas exist or match, voiceDisplay is 'None'
+  assert.equal(getActiveSelection(sNone, mockThemes, []).voiceDisplay, 'None');
 
   // Single voice
   const sOne = { ...DEFAULT_SETTINGS, voiceEnabled: true, voiceIds: ['british-female-natural'] };

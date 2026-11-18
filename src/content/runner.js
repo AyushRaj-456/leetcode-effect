@@ -66,10 +66,11 @@ export async function playVerdictEffects({
   let newVoiceKey = lastVoiceKey;
 
   if (voiceOn && selection.voices.length > 0) {
+    const effectiveVoiceIds = selection.voices.map((p) => p.id);
     const pick = pickVoiceLine({
       personas,
-      selectedIds: settings.voiceIds,
-      mode: settings.voiceIds?.length > 1 ? 'random' : 'fixed',
+      selectedIds: effectiveVoiceIds,
+      mode: effectiveVoiceIds.length > 1 ? 'random' : 'fixed',
       side,
       view: resolvedView,
       effects,
