@@ -10,7 +10,7 @@ import { createDropdownMenu } from '../shared/menu-dropdown.js';
 import { playVerdictEffects } from '../content/runner.js';
 import { loadAllThemes, pickTheme } from '../themes/loader.js';
 import { play } from '../content/renderer.js';
-import { playSound, playVoiceLine, matchedVoiceName, BUILTIN_SOUND_METADATA } from '../content/audio.js';
+import { playSound, playVoiceLine, speak, matchedVoiceName, BUILTIN_SOUND_METADATA } from '../content/audio.js';
 import { loadPersonas } from '../voice/loader.js';
 import { pickVoiceLine } from '../voice/selector.js';
 import { buildBackground, safeColor, fillTemplate, FONT_STACKS } from '../themes/style.js';
@@ -123,7 +123,7 @@ function updateStickyBar() {
   }
 }
 
-async function previewCurrent(side = 'accepted') {
+async function previewCurrent(side = 'accepted', path = 'Play') {
   if (!settings) settings = await getSettings();
   if (themes.length === 0) themes = await loadAllThemes(settings);
   if (personas.length === 0) personas = await loadPersonas(settings);
@@ -134,6 +134,7 @@ async function previewCurrent(side = 'accepted') {
     settings,
     themes,
     personas,
+    path,
   });
 }
 
@@ -240,9 +241,9 @@ function bindGeneral() {
         ),
       onSelect: (itemId) => {
         if (itemId === 'btnPreviewWinTop') {
-          previewCurrent('accepted');
+          previewCurrent('accepted', 'Preview');
         } else if (itemId === 'btnPreviewLossTop') {
-          previewCurrent('rejected');
+          previewCurrent('rejected', 'Preview');
         }
       },
     });
@@ -250,7 +251,7 @@ function bindGeneral() {
 
   // First screen & overview Play buttons
   $('btnPreviewCurrent')?.addEventListener('click', () => {
-    previewCurrent('accepted');
+    previewCurrent('accepted', 'Play');
   });
   $('btnPlayActiveTheme')?.addEventListener('click', () => {
     const t = themes.find((item) => item.id === settings.acceptedThemeId) || themes[0];
@@ -793,23 +794,34 @@ function populateVoiceSelectorDropdowns() {
     return 0;
   });
 
-  const curAcc = settings.voiceOverrides?.accepted || '';
-  const curRej = settings.voiceOverrides?.rejected || '';
+  const selectedVoiceIds = new Set(settings.voiceIds || []);
+  const curAcc = (selectedVoiceIds.has(settings.voiceOverrides?.accepted) && settings.voiceOverrides?.accepted) || '';
+  const curRej = (selectedVoiceIds.has(settings.voiceOverrides?.rejected) && settings.voiceOverrides?.rejected) || '';
+
+  // If a saved override pointed to an unselected or removed voice, clear it immediately
+  if (settings.voiceOverrides?.accepted && !curAcc) {
+    saveSettings({ voiceOverrides: { ...(settings.voiceOverrides || {}), accepted: null } }).then((s) => { settings = s; });
+  }
+  if (settings.voiceOverrides?.rejected && !curRej) {
+    saveSettings({ voiceOverrides: { ...(settings.voiceOverrides || {}), rejected: null } }).then((s) => { settings = s; });
+  }
 
   selAcc.replaceChildren();
   selRej.replaceChildren();
 
   const optDefAcc = document.createElement('option');
   optDefAcc.value = '';
-  optDefAcc.textContent = 'Default (From selected voice pool)';
+  optDefAcc.textContent = 'Same as my selected voices';
   selAcc.appendChild(optDefAcc);
 
   const optDefRej = document.createElement('option');
   optDefRej.value = '';
-  optDefRej.textContent = 'Default (From selected voice pool)';
+  optDefRej.textContent = 'Same as my selected voices';
   selRej.appendChild(optDefRej);
 
-  for (const p of sortedPersonas) {
+  // Overrides must come only from the user's selected voices
+  const availablePersonas = sortedPersonas.filter((p) => selectedVoiceIds.has(p.id));
+  for (const p of availablePersonas) {
     const oA = document.createElement('option');
     oA.value = p.id;
     oA.textContent = `${p.name} (${p.gender}, ${p.language})`;
@@ -903,8 +915,25 @@ async function renderVoices() {
     cb.checked = settings.voiceIds.includes(p.id);
     cb.addEventListener('change', async () => {
       const ids = new Set(settings.voiceIds);
-      cb.checked ? ids.add(p.id) : ids.delete(p.id);
-      settings = await saveSettings({ voiceIds: [...ids] });
+      let patchOverrides = null;
+      if (cb.checked) {
+        ids.add(p.id);
+      } else {
+        ids.delete(p.id);
+        // When a voice is deleted or unticked, any override pointing to it is cleared immediately
+        if (settings.voiceOverrides?.accepted === p.id || settings.voiceOverrides?.rejected === p.id) {
+          patchOverrides = {
+            ...(settings.voiceOverrides || {}),
+            ...(settings.voiceOverrides?.accepted === p.id ? { accepted: null } : {}),
+            ...(settings.voiceOverrides?.rejected === p.id ? { rejected: null } : {}),
+          };
+        }
+      }
+      const patch = { voiceIds: [...ids] };
+      if (patchOverrides) patch.voiceOverrides = patchOverrides;
+      settings = await saveSettings(patch);
+      populateVoiceSelectorDropdowns();
+      updateStickyBar();
       updateVoicesSummary();
     });
     const h = document.createElement('strong');
@@ -1569,17 +1598,7 @@ function bindSimulator() {
   btn.addEventListener('click', async () => {
     const difficulty = $('testDifficulty').value;
     const verdict = $('testVerdict').value;
-
     const side = verdict === 'accepted' ? 'accepted' : 'rejected';
-    const theme = pickTheme(themes, settings, side, verdict);
-    if (!theme) return;
-
-    const soundOverride = side !== 'accepted' && settings.verdictSounds?.[verdict];
-    const soundToPlay = soundOverride
-      ? { sources: [soundOverride], volume: 1 }
-      : theme[side].sound;
-
-    playSound(soundToPlay, settings);
 
     const view = {
       problem: 'Longest Substring Without Repeating Characters',
@@ -1592,32 +1611,15 @@ function bindSimulator() {
       attempt: 1,
     };
 
-    let voicePromise = null;
-    if (settings.voiceEnabled && settings.voiceLayering !== 'sfx-only') {
-      const pick = pickVoiceLine({
-        personas,
-        selectedIds: settings.voiceIds,
-        mode: settings.voiceMode,
-        side,
-        view,
-        effects: [],
-        overrides: settings.voiceOverrides,
-      });
-      if (pick) {
-        const delay = settings.voiceLayering === 'both' ? 350 : 0;
-        voicePromise = new Promise((resolve) => {
-          setTimeout(async () => {
-            try {
-              await playVoiceLine(pick, settings);
-            } finally {
-              resolve();
-            }
-          }, delay);
-        });
-      }
-    }
-
-    await play(side, theme[side], view, { settings, effects: [], holdUntil: voicePromise });
+    await playVerdictEffects({
+      side,
+      verdict,
+      view,
+      settings,
+      themes,
+      personas,
+      path: 'Test',
+    });
   });
 }
 
@@ -2076,25 +2078,7 @@ function renderVoiceCategories() {
         btnPlay.className = 'button small';
         btnPlay.textContent = 'Play';
         btnPlay.addEventListener('click', async () => {
-          if (line.src) {
-            const url = await resolveAssetUrl(line.src);
-            if (url) {
-              const a = new Audio(url);
-              a.volume = settings.voiceVolume ?? 1;
-              a.play().catch(() => {});
-            }
-          } else if (line.text && 'speechSynthesis' in window) {
-            window.speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(line.text);
-            const lang = studioVoiceDraft.tts?.lang || 'en-US';
-            u.lang = lang;
-            u.pitch = studioVoiceDraft.tts?.pitch ?? 1.0;
-            u.rate = studioVoiceDraft.tts?.rate ?? 1.0;
-            const voices = window.speechSynthesis.getVoices();
-            const v = pickVoice(voices, { lang, gender: studioVoiceDraft.gender, localOnly: settings.voiceLocalOnly });
-            if (v) u.voice = v;
-            window.speechSynthesis.speak(u);
-          }
+          await playVoiceLine({ persona: studioVoiceDraft, line }, settings, { path: 'Test' });
         });
         actions.appendChild(btnPlay);
 
@@ -3903,39 +3887,41 @@ function bindStudio() {
     }
   });
 
-  $('btnVoiceHearSample')?.addEventListener('click', () => {
+  $('btnVoiceHearSample')?.addEventListener('click', async () => {
     let lang = $('voiceLanguage').value;
     if (lang === 'custom') lang = $('voiceCustomLang').value.trim() || 'en-US';
     const pitch = parseFloat($('voicePitchSlider').value) || 1.0;
     const rate = parseFloat($('voiceRateSlider').value) || 1.0;
     const gender = $('voiceGender').value;
 
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const sampleSentences = {
-        ja: '準備完了！今日も最高のコードを書こう！',
-        ko: '준비 완료! 멋지게 해결해 보자!',
-        es: '¡Todo listo! ¡Vamos a programar con pasión!',
-        fr: 'Parfait! Montrons notre talent!',
-        hi: 'तैयारी पूरी! आज नया रिकॉर्ड बनाएंगे!',
-        ta: 'தயாராகிவிட்டது! கலக்குவோம்!',
-        kn: 'ಸಿದ್ಧವಾಗಿದೆ! ಅದ್ಭುತವಾಗಿ ಕೋಡ್ ಮಾಡೋಣ!',
-        de: 'Bereit! Lass uns großartigen Code schreiben!',
-        zh: '准备就绪！开始编写优秀的代码！',
-        en: 'System ready! Let us write some exceptional code today!',
-      };
-      const langPrefix = lang.split('-')[0].toLowerCase();
-      const sampleText = sampleSentences[langPrefix] || sampleSentences.en;
+    const sampleSentences = {
+      ja: '準備完了！今日も最高のコードを書こう！',
+      ko: '준비 완료! 멋지게 해결해 보자!',
+      es: '¡Todo listo! ¡Vamos a programar con pasión!',
+      fr: 'Parfait! Montrons notre talent!',
+      hi: 'तैयारी पूरी! आज नया रिकॉर्ड बनाएंगे!',
+      ta: 'தயாராகிவிட்டது! கலக்குவோம்!',
+      kn: 'ಸಿದ್ಧವಾಗಿದೆ! ಅದ್ಭುತವಾಗಿ ಕೋಡ್ ಮಾಡೋಣ!',
+      de: 'Bereit! Lass uns großartigen Code schreiben!',
+      zh: '准备就绪！开始编写优秀的代码！',
+      en: 'System ready! Let us write some exceptional code today!',
+    };
+    const langPrefix = lang.split('-')[0].toLowerCase();
+    const sampleText = sampleSentences[langPrefix] || sampleSentences.en;
 
-      const u = new SpeechSynthesisUtterance(sampleText);
-      u.lang = lang;
-      u.pitch = pitch;
-      u.rate = rate;
-      const voices = window.speechSynthesis.getVoices();
-      const v = pickVoice(voices, { lang, gender, localOnly: settings.voiceLocalOnly });
-      if (v) u.voice = v;
-      window.speechSynthesis.speak(u);
-    }
+    await speak(
+      sampleText,
+      {
+        lang,
+        gender,
+        pitch,
+        rate,
+        personaId: 'sample-test',
+        localOnly: settings.voiceLocalOnly,
+      },
+      settings.voiceVolume ?? 1,
+      { path: 'Test', side: 'accepted' }
+    );
   });
 
   $('voicePitchSlider')?.addEventListener('input', (e) => {

@@ -69,19 +69,24 @@ export function pickVoiceLine({
   }
   if (!pool.length) return null;
 
-  pool = mode === 'fixed' || overrideId ? [pool[0]] : shuffle(pool, rng);
+  // Pick exactly ONE persona from the pool
+  const chosenPersona = mode === 'fixed' || overrideId ? pool[0] : shuffle(pool, rng)[0];
+  if (!chosenPersona) return null;
+
   const cats = categoriesFor(side, view, effects);
 
-  for (const persona of pool) {
-    for (const cat of cats) {
-      const lines = persona.lines?.[cat];
-      if (!lines?.length) continue;
-      const indexed = lines.map((line, i) => ({ line, key: `${persona.id}:${cat}:${i}` }));
-      const fresh = indexed.filter((x) => x.key !== lastKey);
-      const choices = fresh.length ? fresh : indexed;
-      const pick = choices[Math.floor(rng() * choices.length)];
-      return { persona, category: cat, line: pick.line, key: pick.key };
-    }
+  // Category fallback stays strictly within the SAME chosen persona
+  for (const cat of cats) {
+    const lines = chosenPersona.lines?.[cat];
+    if (!lines?.length) continue;
+    const indexed = lines.map((line, i) => ({ line, key: `${chosenPersona.id}:${cat}:${i}` }));
+    const fresh = indexed.filter((x) => x.key !== lastKey);
+    const choices = fresh.length ? fresh : indexed;
+    const pick = choices[Math.floor(rng() * choices.length)];
+    return { persona: chosenPersona, category: cat, line: pick.line, key: pick.key };
   }
+
+  // If the chosen persona has no lines for any category for this verdict/side, stay silent.
+  // Never borrow lines from another persona.
   return null;
 }

@@ -38,24 +38,33 @@
       { "id": "british-female-natural-accepted-2", "text": "Lovely work, well done." },
       { "id": "british-female-natural-accepted-3", "text": "Spot on. Clean and nicely solved." },
       { "id": "british-female-natural-accepted-4", "text": "Cracking solution. All green across the board." },
-      { "id": "british-female-natural-accepted-5", "text": "Splendid effort. That wrapped up beautifully." }
+      { "id": "british-female-natural-accepted-5", "text": "Splendid effort. That wrapped up beautifully." },
+      { "id": "british-female-natural-accepted-6", "text": "Splendid. Passed with flying colours." },
+      { "id": "british-female-natural-accepted-7", "text": "Top job. That is all green and sorted." },
+      { "id": "british-female-natural-accepted-8", "text": "Brilliant work. Straight through and done." }
     ],
     "accepted_first_try": [
       { "id": "british-female-natural-accepted_first_try-1", "text": "First attempt, straight in. Absolutely brilliant." },
       { "id": "british-female-natural-accepted_first_try-2", "text": "Right on the very first try. Top marks." },
-      { "id": "british-female-natural-accepted_first_try-3", "text": "Flawless on the first run. You made that look easy." }
+      { "id": "british-female-natural-accepted_first_try-3", "text": "Flawless on the first run. You made that look easy." },
+      { "id": "british-female-natural-accepted_first_try-4", "text": "Spot on at the first time of asking. Tremendous effort." }
     ],
     "accepted_hard": [
       { "id": "british-female-natural-accepted_hard-1", "text": "That was a proper tough problem. Superbly handled." },
       { "id": "british-female-natural-accepted_hard-2", "text": "Cracking a hard one like that is no small feat. Well played." },
-      { "id": "british-female-natural-accepted_hard-3", "text": "Splendid work. You really held your nerve on that tricky one." }
+      { "id": "british-female-natural-accepted_hard-3", "text": "Splendid work. You really held your nerve on that tricky one." },
+      { "id": "british-female-natural-accepted_hard-4", "text": "That was a proper brain-teaser. Brilliant determination." },
+      { "id": "british-female-natural-accepted_hard-5", "text": "Marvellous execution. Tackling a hard problem like that takes real grit." }
     ],
     "rejected": [
       { "id": "british-female-natural-rejected-1", "text": "Not quite. Have another go." },
       { "id": "british-female-natural-rejected-2", "text": "Close one. Take a breath and try again." },
       { "id": "british-female-natural-rejected-3", "text": "Almost there. A tiny adjustment will do it." },
       { "id": "british-female-natural-rejected-4", "text": "Don't fret. You're very close to cracking this." },
-      { "id": "british-female-natural-rejected-5", "text": "No worries at all. Let's trace it through once more." }
+      { "id": "british-female-natural-rejected-5", "text": "No worries at all. Let's trace it through once more." },
+      { "id": "british-female-natural-rejected-6", "text": "Never mind. A fresh look will sort it right out." },
+      { "id": "british-female-natural-rejected-7", "text": "Keep your chin up. We are getting closer with every run." },
+      { "id": "british-female-natural-rejected-8", "text": "Nearly had it. Let's give it one more quick pass." }
     ],
     "rejected_wrong_answer": [
       { "id": "british-female-natural-rejected_wrong_answer-1", "text": "Just an edge case slipped past. Have a quick look at the logic." },

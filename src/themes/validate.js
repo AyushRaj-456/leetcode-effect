@@ -362,7 +362,9 @@ export function validateTheme(t) {
                 errors.push(`${side}.sound.sources item requires a non-empty 'src'`);
                 continue;
               }
-              if (hasDisallowedUrl(srcStr)) {
+              if (srcStr.startsWith('tts:')) {
+                errors.push(`${side}.sound.sources cannot use 'tts:' source; theme sounds must not contain speech`);
+              } else if (hasDisallowedUrl(srcStr)) {
                 errors.push(`${side}.sound.sources item contains disallowed URL scheme (remote HTTP/HTTPS or script URLs not allowed)`);
               } else if (!ALLOWED_SOUND_PREFIXES.some((p) => srcStr.startsWith(p))) {
                 errors.push(`${side}.sound.sources item prefix must be one of: ${ALLOWED_SOUND_PREFIXES.join(', ')}`);

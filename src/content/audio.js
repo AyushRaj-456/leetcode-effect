@@ -833,10 +833,47 @@ export function calcSpeechEstimate(text = '', rate = 1) {
   return Math.min(20, Math.max(2.5, estimatedSeconds)) * 1000;
 }
 
+/**
+ * Checks whether text script contradicts the requested persona language.
+ * English personas must never speak Japanese (Hiragana/Katakana/Kanji), Korean, or Devanagari script.
+ * Japanese/Korean personas must not be pure Latin text.
+ */
+export function isScriptMismatch(lang, text) {
+  if (!lang || !text) return false;
+  const base = String(lang).toLowerCase().replace(/_/g, '-').split('-')[0];
+  const str = String(text);
+
+  // CJK scripts: Japanese Hiragana, Katakana, and Kanji / Han
+  const hasCjk = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]/.test(str);
+  // Korean Hangul
+  const hasHangul = /[\uac00-\ud7af]/.test(str);
+  // Devanagari (Hindi)
+  const hasDevanagari = /[\u0900-\u097f]/.test(str);
+  // Tamil
+  const hasTamil = /[\u0b80-\u0bff]/.test(str);
+  // Kannada
+  const hasKannada = /[\u0c80-\u0cff]/.test(str);
+
+  if (base === 'en') {
+    if (hasCjk || hasHangul || hasDevanagari || hasTamil || hasKannada) {
+      return true;
+    }
+  } else if (base === 'ja') {
+    if (!hasCjk && /^[a-zA-Z0-9\s.,!?'"()\-:;]+$/.test(str.trim())) {
+      return true;
+    }
+  } else if (base === 'ko') {
+    if (!hasHangul && /^[a-zA-Z0-9\s.,!?'"()\-:;]+$/.test(str.trim())) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** tts: { lang, gender, hints[], pitch, rate, localOnly, personaId? }
  * Returns a Promise that resolves when the voice line finishes speaking, errors, or times out.
  */
-export async function speak(text, tts = {}, volume = 0.8) {
+export async function speak(text, tts = {}, volume = 0.8, debugInfo = {}) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   const textStr = String(text || '').slice(0, 160).trim();
   if (!textStr) return;
@@ -849,6 +886,13 @@ export async function speak(text, tts = {}, volume = 0.8) {
 
   const wantLang = tts.lang || 'en-GB';
   const wantBase = wantLang.toLowerCase().replace(/_/g, '-').split('-')[0];
+
+  // SCRIPT LOCK:
+  // Persona language must match the text script. English personas must never speak Japanese characters.
+  if (isScriptMismatch(wantBase, textStr)) {
+    console.debug(`[LeetCode Effects] Script mismatch for persona language '${wantLang}' (persona: ${tts.personaId || 'unknown'}). Speech silenced.`);
+    return;
+  }
 
   const voices = await loadVoices();
   const voice = pickVoice(voices, tts);
@@ -868,8 +912,11 @@ export async function speak(text, tts = {}, volume = 0.8) {
   }
 
   console.debug('[LeetCode Effects] Spoken line:', {
-    personaId: tts.personaId || null,
-    text: textStr,
+    path: debugInfo.path || 'real submission',
+    side: debugInfo.side || (debugInfo.category?.startsWith('accepted') ? 'accepted' : 'rejected'),
+    personaId: tts.personaId || debugInfo.personaId || null,
+    category: debugInfo.category || null,
+    lineId: debugInfo.lineId || null,
     utteranceLang: voice.lang,
     matchedVoiceName: voice.name,
     matchedVoiceLang: voice.lang,
@@ -954,7 +1001,7 @@ export async function preloadClip(src) {
  * pick: result of pickVoiceLine(). Recorded clip if `src` exists, otherwise text-to-speech.
  * Returns a Promise that resolves when the voice finishes speaking or playback completes.
  */
-export async function playVoiceLine(pick, settings = {}) {
+export async function playVoiceLine(pick, settings = {}, context = {}) {
   if (!pick || settings.muted) return;
   if (typeof speechSynthesis !== 'undefined') {
     try { speechSynthesis.cancel(); } catch { /* ignore */ }
@@ -962,7 +1009,7 @@ export async function playVoiceLine(pick, settings = {}) {
   startAmbienceDucking(10);
   try {
     const vol = clamp((settings.volume ?? 0.8) * (settings.voiceVolume ?? 1), 0, 1);
-    const { persona, line } = pick;
+    const { persona, line, category, key } = pick;
 
     // Apply per-persona TTS tuning if configured
     const personaTune = settings.personaTuning?.[persona?.id] || {};
@@ -976,12 +1023,24 @@ export async function playVoiceLine(pick, settings = {}) {
       localOnly: settings.voiceLocalOnly,
     };
 
+    const debugInfo = {
+      path: context.path || 'real submission',
+      side: context.side || (category?.startsWith('accepted') ? 'accepted' : 'rejected'),
+      personaId: persona?.id,
+      category,
+      lineId: line?.id || key || null,
+    };
+
     // If line has a recorded clip src, attempt to play it; if it fails or errors, fall back to speak(line.text)
     if (line?.src) {
       try {
         const cached = clipCache.get(line.src);
         const url = cached ? cached.src : await resolveAssetUrl(line.src);
         if (url) {
+          console.debug('[LeetCode Effects] Spoken line (audio clip):', {
+            ...debugInfo,
+            src: line.src,
+          });
           return await new Promise((resolve) => {
             let settled = false;
             let durTimer = null;
@@ -1004,7 +1063,7 @@ export async function playVoiceLine(pick, settings = {}) {
             a.addEventListener('error', () => {
               finish();
               if (line.text) {
-                speak(line.text, ttsSettings, vol);
+                speak(line.text, ttsSettings, vol, debugInfo);
               }
             }, { once: true });
 
@@ -1017,7 +1076,7 @@ export async function playVoiceLine(pick, settings = {}) {
             a.play().catch(() => {
               finish();
               if (line.text) {
-                speak(line.text, ttsSettings, vol);
+                speak(line.text, ttsSettings, vol, debugInfo);
               }
             });
           });
@@ -1029,7 +1088,7 @@ export async function playVoiceLine(pick, settings = {}) {
 
     // Fallback or default: Text-to-Speech
     if (line?.text) {
-      return await speak(line.text, ttsSettings, vol);
+      return await speak(line.text, ttsSettings, vol, debugInfo);
     }
   } finally {
     endAmbienceDucking();

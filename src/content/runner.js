@@ -45,6 +45,7 @@ export async function playVerdictEffects({
   effects = [],
   lastVoiceKey = null,
   player = play,
+  path = 'real submission',
 }) {
   const isWin = side === 'accepted';
   const resolvedVerdict = verdict || (isWin ? 'accepted' : 'wrong_answer');
@@ -74,7 +75,7 @@ export async function playVerdictEffects({
       side,
       view: resolvedView,
       effects,
-      overrides: settings.voiceOverrides,
+      overrides: selection.validOverrides || settings.voiceOverrides,
       lastKey: lastVoiceKey,
     });
 
@@ -84,7 +85,7 @@ export async function playVerdictEffects({
       voicePromise = new Promise((resolve) => {
         setTimeout(async () => {
           try {
-            await playVoiceLine(pick, settings);
+            await playVoiceLine(pick, settings, { path, side });
           } finally {
             resolve();
           }
@@ -102,5 +103,5 @@ export async function playVerdictEffects({
     });
   }
 
-  return { lastVoiceKey: newVoiceKey, selection, theme: activeTheme, view: resolvedView };
+  return { lastVoiceKey: newVoiceKey, selection, theme: activeTheme, view: resolvedView, voicePromise };
 }

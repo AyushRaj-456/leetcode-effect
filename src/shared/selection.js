@@ -81,11 +81,40 @@ export function getActiveSelection(settings = {}, themes = [], personas = []) {
     if (defaultPersona) activeVoices = [defaultPersona];
   }
 
+  const activeIds = new Set(activeVoices.map((p) => p.id));
+  const rawWinOverride = settings.voiceOverrides?.accepted;
+  const rawLossOverride = settings.voiceOverrides?.rejected;
+
+  // An override that points to a missing, removed, or unselected voice must be ignored and treated as unset
+  const winOverride = (rawWinOverride && activeIds.has(rawWinOverride) && activeVoices.find((p) => p.id === rawWinOverride)) || null;
+  const lossOverride = (rawLossOverride && activeIds.has(rawLossOverride) && activeVoices.find((p) => p.id === rawLossOverride)) || null;
+
+  const validOverrides = {};
+  if (winOverride) validOverrides.accepted = winOverride.id;
+  if (lossOverride) validOverrides.rejected = lossOverride.id;
+  if (settings.voiceOverrides && typeof settings.voiceOverrides === 'object') {
+    for (const [k, v] of Object.entries(settings.voiceOverrides)) {
+      if (k !== 'accepted' && k !== 'rejected' && v && activeIds.has(v)) {
+        validOverrides[k] = v;
+      }
+    }
+  }
+
   let voiceDisplay;
   if (!settings.voiceEnabled) {
     voiceDisplay = 'Off';
   } else if (activeVoices.length === 0) {
     voiceDisplay = 'None';
+  } else if (winOverride && lossOverride && winOverride.id !== lossOverride.id) {
+    voiceDisplay = `${winOverride.name} (wins) and ${lossOverride.name} (losses)`;
+  } else if (winOverride && !lossOverride && activeVoices.length > 1) {
+    const fallbackLoss = activeVoices.find((p) => p.id !== winOverride.id) || activeVoices[0];
+    voiceDisplay = `${winOverride.name} (wins) and ${fallbackLoss.name} (losses)`;
+  } else if (!winOverride && lossOverride && activeVoices.length > 1) {
+    const fallbackWin = activeVoices.find((p) => p.id !== lossOverride.id) || activeVoices[0];
+    voiceDisplay = `${fallbackWin.name} (wins) and ${lossOverride.name} (losses)`;
+  } else if (winOverride && lossOverride && winOverride.id === lossOverride.id) {
+    voiceDisplay = winOverride.name;
   } else if (activeVoices.length === 1) {
     voiceDisplay = activeVoices[0].name;
   } else {
@@ -111,6 +140,9 @@ export function getActiveSelection(settings = {}, themes = [], personas = []) {
     themeDisplay,
     voices: activeVoices,
     voiceDisplay,
+    winOverride,
+    lossOverride,
+    validOverrides,
     soundChoice,
     soundDisplay,
     winSound,
