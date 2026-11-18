@@ -1,25 +1,14 @@
 import {
   getSettings,
   saveSettings,
-  getState,
-  saveState,
   onStorageChanged,
-  saveStateBackup,
-  getStateBackup,
-  clearStateBackup,
-  restoreStateBackup,
-  pullSyncState,
+  cleanupLegacyData,
 } from '../shared/storage.js';
-import { exportProgressFile, importProgressFile } from '../shared/progress-backup.js';
 import { loadAllThemes, pickTheme } from '../themes/loader.js';
 import { play } from '../content/renderer.js';
 import { playSound, playVoiceLine, matchedVoiceName, BUILTIN_SOUND_METADATA } from '../content/audio.js';
 import { loadPersonas } from '../voice/loader.js';
 import { pickVoiceLine } from '../voice/selector.js';
-import { createInitialState } from '../engine/engine.js';
-import { ACHIEVEMENTS } from '../engine/achievements.js';
-import { progressInLevel, rankForLevel } from '../engine/xp.js';
-import { DEFAULT_CONFIG } from '../engine/config.js';
 import { buildBackground, safeColor, fillTemplate, FONT_STACKS } from '../themes/style.js';
 import { resolveAssetUrl, putAsset, deleteAsset } from '../shared/assets.js';
 import { generateThemeId, cloneTheme, createBlankTheme, HistoryStack, findOrphanedAssets } from '../themes/studio.js';
@@ -45,48 +34,20 @@ import { validatePersona } from '../voice/validate.js';
 
 const $ = (id) => document.getElementById(id);
 
-const ACHIEVEMENT_DESCRIPTIONS = {
-  first_blood: 'Solve your first problem on LeetCode',
-  solved_10: 'Solve 10 unique problems',
-  solved_50: 'Solve 50 unique problems',
-  solved_100: 'Solve 100 unique problems',
-  first_hard: 'Solve your first Hard problem',
-  hards_5: 'Solve 5 Hard problems',
-  hards_10: 'Solve 10 Hard problems',
-  mediums_10: 'Solve 10 Medium problems',
-  mediums_25: 'Solve 25 Medium problems',
-  easies_25: 'Solve 25 Easy problems',
-  all_difficulties: 'Solve at least one Easy, one Medium, and one Hard problem',
-  one_shot_hard: 'Solve a Hard problem on your first attempt (Unlocks Boss Fight theme)',
-  one_shot_medium: 'Solve a Medium problem on your first attempt',
-  speed_demon: 'Achieve 99th percentile runtime or faster',
-  perfect_runtime: 'Achieve 100th percentile runtime',
-  streak_3: 'Reach a streak of 3 consecutive solves without failure',
-  combo_5: 'Reach a streak of 5 consecutive solves (Fire combo)',
-  combo_10: 'Reach a streak of 10 consecutive solves (Lightning combo)',
-  combo_20: 'Reach a streak of 20 consecutive solves (Legendary combo)',
-  comeback: 'Solve a problem after 5 failures in a row',
-  comeback_10: 'Solve a problem after 10 failures in a row',
-  night_owl: 'Solve a problem between 2:00 AM and 5:00 AM',
-  midnight_solver: 'Solve a problem between 12:00 AM and 1:00 AM',
-  early_bird: 'Solve a problem between 5:00 AM and 7:00 AM',
-  daily_challenge: 'Solve a LeetCode Daily Challenge question',
-  contest_warrior: 'Solve a problem during a LeetCode Contest',
-};
+if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
+  history.scrollRestoration = 'manual';
+}
 
 const SAMPLE = {
   problem: 'Longest Substring Without Repeating Characters',
   difficulty: 'Medium',
   verdict: 'accepted',
-  verdictLabel: 'ACCEPTED',
+  verdictLabel: 'Accepted',
   runtime: '3 ms',
   runtimePercentile: 98.7,
   memoryPercentile: 76.2,
-  streak: 3,
-  level: 4,
+  attempt: 1,
 };
-const SAMPLE_EFFECTS = [{ type: 'xp', amount: 38 }, { type: 'combo', count: 3, label: 'COMBO x3' }];
-
 let settings;
 let themes = [];
 let personas = [];
@@ -128,9 +89,9 @@ function updateStickyBar() {
 
   if (audioSummary) {
     if (settings.muted) {
-      audioSummary.textContent = 'Muted 🔇';
+      audioSummary.textContent = 'Muted';
     } else {
-      audioSummary.textContent = `Sound on (${Math.round(settings.volume * 100)}%) 🔊`;
+      audioSummary.textContent = `Sound on (${Math.round(settings.volume * 100)}%)`;
     }
   }
 }
@@ -166,20 +127,14 @@ function bindFirstRunNotice() {
 }
 
 function bindGeneral() {
-  for (const key of ['enabled', 'safeMode', 'reducedMotion', 'showBanners', 'showHud', 'hideProblemName', 'syncProgress']) {
-    $(key).checked = !!settings[key];
-    $(key).addEventListener('change', async (e) => {
-      settings = await saveSettings({ [key]: e.target.checked });
-      if (key === 'syncProgress' && e.target.checked) {
-        const merged = await pullSyncState();
-        if (merged) {
-          const s = await getState();
-          themes = await loadAllThemes(settings, s);
-          updateStickyBar();
-          renderStats();
-        }
-      }
-    });
+  for (const key of ['enabled', 'safeMode', 'reducedMotion', 'hideProblemName', 'screenShake']) {
+    const el = $(key);
+    if (el) {
+      el.checked = key === 'screenShake' ? settings.screenShake !== false : !!settings[key];
+      el.addEventListener('change', async (e) => {
+        settings = await saveSettings({ [key]: e.target.checked });
+      });
+    }
   }
   $('muted').checked = !!settings.muted;
   $('muted').addEventListener('change', async (e) => {
@@ -201,6 +156,7 @@ function bindGeneral() {
   $('themeMode').addEventListener('change', async (e) => {
     settings = await saveSettings({ themeMode: e.target.value });
     updateStickyBar();
+    updateThemesSummary();
     renderGallery();
   });
 }
@@ -219,6 +175,9 @@ function bindVoice() {
     $(key).value = settings[key];
     $(key).addEventListener('change', async (e) => {
       settings = await saveSettings({ [key]: e.target.value });
+      if (key === 'voiceMode') {
+        updateVoicesSummary();
+      }
     });
   }
   $('voiceVolume').value = settings.voiceVolume;
@@ -252,50 +211,25 @@ function bindVoice() {
 
     let side = 'accepted';
     let view = { difficulty: 'Medium', attempt: 2, verdict: 'accepted' };
-    let effects = [{ type: 'xp', amount: 30 }];
+    let effects = [];
 
     switch (scenario) {
       case 'accepted':
         side = 'accepted';
         view = { difficulty: 'Medium', attempt: 2, verdict: 'accepted' };
-        effects = [{ type: 'xp', amount: 30 }];
+        effects = [];
         break;
       case 'first_try':
         side = 'accepted';
         view = { difficulty: 'Easy', attempt: 1, verdict: 'accepted' };
-        effects = [{ type: 'xp', amount: 16 }];
+        effects = [];
         break;
       case 'hard':
         side = 'accepted';
         view = { difficulty: 'Hard', attempt: 2, verdict: 'accepted' };
-        effects = [{ type: 'xp', amount: 90 }];
+        effects = [];
         break;
-      case 'combo_5':
-        side = 'accepted';
-        view = { difficulty: 'Medium', attempt: 2, verdict: 'accepted' };
-        effects = [{ type: 'xp', amount: 30 }, { type: 'combo', count: 5 }];
-        break;
-      case 'combo_10':
-        side = 'accepted';
-        view = { difficulty: 'Medium', attempt: 2, verdict: 'accepted' };
-        effects = [{ type: 'xp', amount: 30 }, { type: 'combo', count: 10 }];
-        break;
-      case 'combo_20':
-        side = 'accepted';
-        view = { difficulty: 'Medium', attempt: 2, verdict: 'accepted' };
-        effects = [{ type: 'xp', amount: 30 }, { type: 'combo', count: 20 }];
-        break;
-      case 'level_up':
-        side = 'accepted';
-        view = { difficulty: 'Medium', attempt: 2, verdict: 'accepted' };
-        effects = [{ type: 'xp', amount: 30 }, { type: 'level_up', toLevel: 5 }];
-        break;
-      case 'rank_up':
-        side = 'accepted';
-        view = { difficulty: 'Medium', attempt: 2, verdict: 'accepted' };
-        effects = [{ type: 'xp', amount: 30 }, { type: 'rank_up', toRank: 'Code Samurai' }];
-        break;
-      case 'wrong_answer':
+            case 'wrong_answer':
       case 'time_limit':
       case 'memory_limit':
       case 'runtime_error':
@@ -314,7 +248,7 @@ function bindVoice() {
     const pick = pickVoiceLine({
       personas,
       selectedIds,
-      mode: 'fixed',
+      mode: settings.voiceMode,
       side,
       view,
       effects,
@@ -345,9 +279,9 @@ function bindVoice() {
 }
 
 const PREVIEWS = {
-  win: { side: 'accepted', view: { difficulty: 'Medium', attempt: 2 }, effects: [{ type: 'xp', amount: 30 }] },
-  first: { side: 'accepted', view: { difficulty: 'Easy', attempt: 1 }, effects: [{ type: 'xp', amount: 16 }] },
-  combo: { side: 'accepted', view: { difficulty: 'Hard', attempt: 2 }, effects: [{ type: 'xp', amount: 90 }, { type: 'combo', count: 5 }] },
+  win: { side: 'accepted', view: { difficulty: 'Medium', attempt: 2 }, effects: [] },
+  first: { side: 'accepted', view: { difficulty: 'Easy', attempt: 1 }, effects: [] },
+  hard: { side: 'accepted', view: { difficulty: 'Hard', attempt: 2 }, effects: [] },
   loss: { side: 'rejected', view: { verdict: 'wrong_answer' }, effects: [] },
 };
 
@@ -357,47 +291,315 @@ function previewVoice(persona, kind) {
   playVoiceLine(pick, settings);
 }
 
-async function renderVoices() {
-  const g = $('voiceGallery');
-  if (!g) return;
+let hasRenderedThemes = false;
+let hasRenderedVoices = false;
+let hasRenderedSounds = false;
+let themesDisclosure = null;
+let voicesDisclosure = null;
+let soundsDisclosure = null;
 
-  // Populate Per-Verdict Overrides & Category Tester selectors
+function ensureThemesRendered() {
+  if (hasRenderedThemes) return;
+  hasRenderedThemes = true;
+  renderTagFilters();
+  renderGallery();
+}
+
+function ensureVoicesRendered() {
+  if (hasRenderedVoices) return;
+  hasRenderedVoices = true;
+  renderVoiceTagFilters();
+  renderVoices();
+}
+
+function ensureSoundsRendered() {
+  if (hasRenderedSounds) return;
+  hasRenderedSounds = true;
+  renderSounds();
+}
+
+function updateThemesSummary() {
+  const el = $('themesSummary');
+  if (!el) return;
+  const count = themes.length;
+  if (settings.themeMode === 'random') {
+    el.textContent = `${count} themes · Random mode`;
+  } else {
+    const winTheme = themes.find((t) => t.id === settings.acceptedThemeId)?.name || 'Anime Studio';
+    const lossTheme = themes.find((t) => t.id === settings.rejectedThemeId)?.name || 'Anime Studio';
+    el.textContent = `${count} themes · Wins: ${winTheme} · Losses: ${lossTheme}`;
+  }
+}
+
+function updateVoicesSummary() {
+  const el = $('voicesSummary');
+  if (!el) return;
+  const count = personas.length;
+  const selCount = (settings.voiceIds || []).length;
+  const modeLabel = settings.voiceMode === 'fixed' ? 'Fixed pick' : 'Random pick';
+  el.textContent = `${count} voices · ${selCount} selected · ${modeLabel}`;
+
+  const badgeCountEl = $('featuredVoicesCountText');
+  if (badgeCountEl) {
+    const featCount = personas.filter((p) => p.featured).length;
+    badgeCountEl.textContent = `${featCount} new`;
+  }
+}
+
+function updateSoundsSummary() {
+  const el = $('soundsSummary');
+  if (!el) return;
+  const count = BUILTIN_SOUND_METADATA.length;
+  const categories = new Set(BUILTIN_SOUND_METADATA.map((s) => s.category));
+  el.textContent = `${count} sounds · ${categories.size} categories`;
+}
+
+function createDisclosure({
+  buttonId,
+  contentId,
+  onFirstOpen,
+  updateSummary,
+  expandedLabel = 'Hide',
+  collapsedLabel = 'Show',
+}) {
+  const btn = $(buttonId);
+  const content = $(contentId);
+  let isOpen = false;
+  let hasOpenedOnce = false;
+
+  if (!btn || !content) return null;
+
+  // Closed by default on every page load
+  content.hidden = true;
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-controls', contentId);
+
+  const updateButtonText = () => {
+    const labelSpan = btn.querySelector('.disclosure-label');
+    const chevronSpan = btn.querySelector('.disclosure-chevron');
+    if (labelSpan) {
+      labelSpan.textContent = isOpen ? expandedLabel : collapsedLabel;
+    }
+    if (chevronSpan) {
+      chevronSpan.textContent = isOpen ? '▾' : '▸';
+    }
+  };
+
+  updateButtonText();
+
+  const setExpanded = (expand) => {
+    isOpen = Boolean(expand);
+    btn.setAttribute('aria-expanded', String(isOpen));
+    updateButtonText();
+
+    if (isOpen) {
+      if (!hasOpenedOnce) {
+        hasOpenedOnce = true;
+        if (typeof onFirstOpen === 'function') {
+          onFirstOpen();
+        }
+      }
+      content.hidden = false;
+    } else {
+      content.hidden = true;
+    }
+
+    if (typeof updateSummary === 'function') {
+      updateSummary();
+    }
+  };
+
+  const toggle = () => {
+    setExpanded(!isOpen);
+  };
+
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    toggle();
+  });
+
+  btn.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      toggle();
+    }
+  });
+
+  return {
+    isOpen: () => isOpen,
+    setExpanded,
+    toggle,
+    hasOpenedOnce: () => hasOpenedOnce,
+    updateSummary: () => {
+      if (typeof updateSummary === 'function') updateSummary();
+    },
+  };
+}
+
+function initDisclosures() {
+  themesDisclosure = createDisclosure({
+    buttonId: 'btnToggleThemes',
+    contentId: 'themesGalleryContent',
+    onFirstOpen: () => {
+      ensureThemesRendered();
+    },
+    updateSummary: updateThemesSummary,
+  });
+
+  voicesDisclosure = createDisclosure({
+    buttonId: 'btnToggleVoices',
+    contentId: 'voicesGalleryContent',
+    onFirstOpen: () => {
+      ensureVoicesRendered();
+    },
+    updateSummary: updateVoicesSummary,
+  });
+
+  soundsDisclosure = createDisclosure({
+    buttonId: 'btnToggleSounds',
+    contentId: 'soundsGalleryContent',
+    onFirstOpen: () => {
+      ensureSoundsRendered();
+    },
+    updateSummary: updateSoundsSummary,
+  });
+
+  const featBadge = $('btnFeaturedVoicesBadge');
+  if (featBadge) {
+    featBadge.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (voicesDisclosure) {
+        voicesDisclosure.setExpanded(true);
+      }
+      ensureVoicesRendered();
+      activeVoiceTag = 'featured';
+      renderVoiceTagFilters();
+      renderVoices();
+      const target = $('voiceGallery');
+      const prefersReduced = settings?.reducedMotion || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      target?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
+    });
+  }
+}
+
+let activeVoiceTag = 'all';
+let voiceSearchQuery = '';
+
+function renderVoiceTagFilters() {
+  const container = $('voiceTags');
+  if (!container) return;
+  container.replaceChildren();
+
+  const filterTags = [
+    'all',
+    'featured',
+    'female',
+    'male',
+    'british',
+    'english',
+    'japanese',
+    'korean',
+    'warm',
+    'confident',
+  ];
+
+  for (const tag of filterTags) {
+    const count = tag === 'all'
+      ? personas.length
+      : personas.filter((p) => {
+        if (tag === 'featured') return Boolean(p.featured);
+        const hasTag = Array.isArray(p.tags) && p.tags.map((t) => t.toLowerCase()).includes(tag);
+        const hasStyle = (p.style || '').toLowerCase() === tag;
+        return hasTag || hasStyle;
+      }).length;
+
+    if (count === 0 && tag !== 'all') continue;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tag-chip' + (activeVoiceTag === tag ? ' active' : '');
+    const label = tag.charAt(0).toUpperCase() + tag.slice(1);
+    btn.textContent = `${label} (${count})`;
+    btn.setAttribute('aria-pressed', String(activeVoiceTag === tag));
+
+    btn.addEventListener('click', () => {
+      activeVoiceTag = tag;
+      renderVoiceTagFilters();
+      renderVoices();
+    });
+    container.appendChild(btn);
+  }
+}
+
+function bindVoiceSearch() {
+  const searchInput = $('voiceSearch');
+  const clearBtn = $('clearVoiceSearch');
+  if (!searchInput) return;
+
+  searchInput.addEventListener('input', (e) => {
+    voiceSearchQuery = e.target.value.toLowerCase().trim();
+    if (clearBtn) {
+      if (voiceSearchQuery) clearBtn.classList.add('visible');
+      else clearBtn.classList.remove('visible');
+    }
+    renderVoices();
+  });
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      voiceSearchQuery = '';
+      clearBtn.classList.remove('visible');
+      renderVoices();
+      searchInput.focus();
+    });
+  }
+}
+
+function populateVoiceSelectorDropdowns() {
   const selAcc = $('voiceOverrideAccepted');
   const selRej = $('voiceOverrideRejected');
   const selTestPersona = $('testerPersona');
+  if (!selAcc || !selRej) return;
 
-  if (selAcc && selRej) {
-    const curAcc = settings.voiceOverrides?.accepted || '';
-    const curRej = settings.voiceOverrides?.rejected || '';
+  const sortedPersonas = [...personas].sort((a, b) => {
+    const aFeat = Boolean(a.featured);
+    const bFeat = Boolean(b.featured);
+    if (aFeat && !bFeat) return -1;
+    if (!aFeat && bFeat) return 1;
+    return 0;
+  });
 
-    selAcc.replaceChildren();
-    selRej.replaceChildren();
+  const curAcc = settings.voiceOverrides?.accepted || '';
+  const curRej = settings.voiceOverrides?.rejected || '';
 
-    const optDefAcc = document.createElement('option');
-    optDefAcc.value = '';
-    optDefAcc.textContent = 'Default (From selected voice pool)';
-    selAcc.appendChild(optDefAcc);
+  selAcc.replaceChildren();
+  selRej.replaceChildren();
 
-    const optDefRej = document.createElement('option');
-    optDefRej.value = '';
-    optDefRej.textContent = 'Default (From selected voice pool)';
-    selRej.appendChild(optDefRej);
+  const optDefAcc = document.createElement('option');
+  optDefAcc.value = '';
+  optDefAcc.textContent = 'Default (From selected voice pool)';
+  selAcc.appendChild(optDefAcc);
 
-    for (const p of personas) {
-      const oA = document.createElement('option');
-      oA.value = p.id;
-      oA.textContent = `${p.name} (${p.gender}, ${p.language})`;
-      selAcc.appendChild(oA);
+  const optDefRej = document.createElement('option');
+  optDefRej.value = '';
+  optDefRej.textContent = 'Default (From selected voice pool)';
+  selRej.appendChild(optDefRej);
 
-      const oR = document.createElement('option');
-      oR.value = p.id;
-      oR.textContent = `${p.name} (${p.gender}, ${p.language})`;
-      selRej.appendChild(oR);
-    }
+  for (const p of sortedPersonas) {
+    const oA = document.createElement('option');
+    oA.value = p.id;
+    oA.textContent = `${p.name} (${p.gender}, ${p.language})`;
+    selAcc.appendChild(oA);
 
-    selAcc.value = curAcc;
-    selRej.value = curRej;
+    const oR = document.createElement('option');
+    oR.value = p.id;
+    oR.textContent = `${p.name} (${p.gender}, ${p.language})`;
+    selRej.appendChild(oR);
   }
+
+  selAcc.value = curAcc;
+  selRej.value = curRej;
 
   if (selTestPersona) {
     const cur = selTestPersona.value || '__active__';
@@ -406,7 +608,7 @@ async function renderVoices() {
     optAct.value = '__active__';
     optAct.textContent = 'Active Selection (Current settings pool)';
     selTestPersona.appendChild(optAct);
-    for (const p of personas) {
+    for (const p of sortedPersonas) {
       const opt = document.createElement('option');
       opt.value = p.id;
       opt.textContent = `${p.name} (${p.gender}, ${p.language})`;
@@ -414,11 +616,59 @@ async function renderVoices() {
     }
     selTestPersona.value = cur;
   }
+}
+
+async function renderVoices() {
+  populateVoiceSelectorDropdowns();
+  if (!hasRenderedVoices) return;
+  const g = $('voiceGallery');
+  if (!g) return;
+
+  let list = [...personas];
+
+  if (voiceSearchQuery) {
+    list = list.filter((p) => {
+      const q = voiceSearchQuery;
+      const nameMatch = (p.name || '').toLowerCase().includes(q);
+      const descMatch = (p.description || '').toLowerCase().includes(q);
+      const styleMatch = (p.style || '').toLowerCase().includes(q);
+      const langMatch = (p.language || '').toLowerCase().includes(q);
+      const tagMatch = Array.isArray(p.tags) && p.tags.some((t) => t.toLowerCase().includes(q));
+      return nameMatch || descMatch || styleMatch || langMatch || tagMatch;
+    });
+  }
+
+  if (activeVoiceTag && activeVoiceTag !== 'all') {
+    list = list.filter((p) => {
+      if (activeVoiceTag === 'featured') return Boolean(p.featured);
+      const hasTag = Array.isArray(p.tags) && p.tags.map((t) => t.toLowerCase()).includes(activeVoiceTag);
+      const hasStyle = (p.style || '').toLowerCase() === activeVoiceTag;
+      return hasTag || hasStyle;
+    });
+  }
+
+  // Stable sort: featured personas first
+  list.sort((a, b) => {
+    const aFeat = Boolean(a.featured);
+    const bFeat = Boolean(b.featured);
+    if (aFeat && !bFeat) return -1;
+    if (!aFeat && bFeat) return 1;
+    return 0;
+  });
 
   g.replaceChildren();
-  for (const p of personas) {
+
+  if (list.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'No voice personas found matching your search or filter.';
+    g.appendChild(empty);
+    return;
+  }
+
+  for (const p of list) {
     const card = document.createElement('div');
-    card.className = 'card';
+    card.className = 'card' + (p.featured ? ' card-featured' : '');
     const body = document.createElement('div');
     body.className = 'card-body';
     const label = document.createElement('label');
@@ -430,10 +680,18 @@ async function renderVoices() {
       const ids = new Set(settings.voiceIds);
       cb.checked ? ids.add(p.id) : ids.delete(p.id);
       settings = await saveSettings({ voiceIds: [...ids] });
+      updateVoicesSummary();
     });
     const h = document.createElement('strong');
     h.textContent = p.name;
     label.append(cb, h);
+
+    if (p.featured) {
+      const badge = document.createElement('span');
+      badge.className = 'badge-featured';
+      badge.textContent = 'New';
+      label.appendChild(badge);
+    }
 
     const desc = document.createElement('p');
     desc.className = 'tags';
@@ -451,7 +709,7 @@ async function renderVoices() {
       if (n) {
         using.textContent = `Browser voice: ${n}`;
       } else {
-        using.textContent = '⚠️ No matching browser voice installed on this device.';
+        using.textContent = 'Note: No matching browser voice installed on this device.';
         const btnHelp = document.createElement('button');
         btnHelp.type = 'button';
         btnHelp.className = 'button small';
@@ -468,7 +726,7 @@ async function renderVoices() {
 
     const actions = document.createElement('div');
     actions.className = 'actions';
-    for (const [kind, text] of [['win', 'Win'], ['first', 'First try'], ['combo', 'Combo'], ['loss', 'Loss']]) {
+    for (const [kind, text] of [['win', 'Win'], ['first', 'First try'], ['hard', 'Hard'], ['loss', 'Loss']]) {
       const b = document.createElement('button');
       b.textContent = text;
       b.addEventListener('click', () => previewVoice(p, kind));
@@ -489,18 +747,56 @@ async function renderVoices() {
       actions.appendChild(btnEdit);
     }
 
-    // Per-Persona TTS Tuning
-    const tuningBox = document.createElement('div');
-    tuningBox.className = 'persona-tuning-box';
-
+    // Per-Persona TTS Tuning Drawer (Change 4)
     const tuning = settings.personaTuning?.[p.id] || {};
     const curPitch = tuning.pitch !== undefined ? tuning.pitch : (p.tts?.pitch ?? 1.0);
     const curRate = tuning.rate !== undefined ? tuning.rate : (p.tts?.rate ?? 1.0);
+    const defPitch = p.tts?.pitch ?? 1.0;
+    const defRate = p.tts?.rate ?? 1.0;
+    const isCustomized = (tuning.pitch !== undefined && Math.abs(tuning.pitch - defPitch) > 0.001) ||
+                         (tuning.rate !== undefined && Math.abs(tuning.rate - defRate) > 0.001);
+
+    const drawerId = `tuning-${p.id}`;
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'btn-toggle-tuning';
+    toggleBtn.setAttribute('aria-expanded', 'false');
+    toggleBtn.setAttribute('aria-controls', drawerId);
+
+    const renderToggleBtn = (customized) => {
+      toggleBtn.innerHTML = `
+        <span class="tuning-toggle-label">
+          <svg class="tuning-chevron" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <span>Voice tuning</span>
+        </span>
+        ${customized ? '<span class="badge-customized">Customized</span>' : ''}
+      `;
+    };
+    renderToggleBtn(isCustomized);
+
+    const tuningDrawer = document.createElement('div');
+    tuningDrawer.className = 'persona-tuning-drawer';
+    tuningDrawer.id = drawerId;
+    tuningDrawer.hidden = true;
+
+    toggleBtn.addEventListener('click', () => {
+      const isExpanded = toggleBtn.getAttribute('aria-expanded') === 'true';
+      const nextExpanded = !isExpanded;
+      toggleBtn.setAttribute('aria-expanded', String(nextExpanded));
+      tuningDrawer.hidden = !nextExpanded;
+      const chevron = toggleBtn.querySelector('.tuning-chevron');
+      if (chevron) {
+        chevron.style.transform = nextExpanded ? 'rotate(90deg)' : 'none';
+      }
+    });
+
+    const tuningBox = document.createElement('div');
+    tuningBox.className = 'persona-tuning-box';
 
     tuningBox.innerHTML = `
       <div class="persona-tuning-title">
         <span>TTS Voice Tuning</span>
-        <button type="button" class="button small btn-reset-tuning">↺ Reset Defaults</button>
+        <button type="button" class="button small btn-reset-tuning">Reset Defaults</button>
       </div>
       <div class="persona-tuning-grid">
         <label class="row stack">Pitch: <strong class="val-pitch">${Number(curPitch).toFixed(2)}</strong>
@@ -510,7 +806,7 @@ async function renderVoices() {
           <input type="range" class="slider-rate" min="0.5" max="2.0" step="0.05" value="${curRate}">
         </label>
       </div>
-      <span class="pitch-warning">⚠️ Note: Some browser voices (e.g. certain Android/Google voices) ignore pitch modulation.</span>
+      <span class="pitch-warning">Note: Some browser voices (e.g. certain Android/Google voices) ignore pitch modulation.</span>
     `;
 
     const sliderPitch = tuningBox.querySelector('.slider-pitch');
@@ -529,6 +825,10 @@ async function renderVoices() {
         [p.id]: { pitch: pitchVal, rate: rateVal },
       };
       settings = await saveSettings({ personaTuning: newTuning });
+      const changed = Math.abs(pitchVal - defPitch) > 0.001 || Math.abs(rateVal - defRate) > 0.001;
+      renderToggleBtn(changed);
+      const chevron = toggleBtn.querySelector('.tuning-chevron');
+      if (chevron) chevron.style.transform = tuningDrawer.hidden ? 'none' : 'rotate(90deg)';
     };
 
     sliderPitch.addEventListener('input', updateTuning);
@@ -538,15 +838,17 @@ async function renderVoices() {
       const newTuning = { ...(settings.personaTuning || {}) };
       delete newTuning[p.id];
       settings = await saveSettings({ personaTuning: newTuning });
-      const defPitch = p.tts?.pitch ?? 1.0;
-      const defRate = p.tts?.rate ?? 1.0;
       sliderPitch.value = defPitch;
       sliderRate.value = defRate;
       valPitch.textContent = Number(defPitch).toFixed(2);
       valRate.textContent = Number(defRate).toFixed(2);
+      renderToggleBtn(false);
+      const chevron = toggleBtn.querySelector('.tuning-chevron');
+      if (chevron) chevron.style.transform = tuningDrawer.hidden ? 'none' : 'rotate(90deg)';
     });
 
-    body.append(label, desc, tags, using, helpActionWrap, actions, tuningBox);
+    tuningDrawer.appendChild(tuningBox);
+    body.append(label, desc, tags, using, helpActionWrap, actions, toggleBtn, tuningDrawer);
     card.appendChild(body);
     g.appendChild(card);
   }
@@ -689,12 +991,12 @@ function buildRandomCard() {
 
   const main = document.createElement('div');
   main.className = 'mini-main';
-  main.textContent = '🎲 SURPRISE ME';
+  main.textContent = 'SURPRISE ME';
   main.style.textShadow = '2px 2px 0 #000';
 
   const sub = document.createElement('div');
   sub.className = 'mini-sub';
-  sub.textContent = 'RANDOM UNLOCKED THEME';
+  sub.textContent = 'RANDOM THEME';
 
   textWrap.append(main, sub);
   band.appendChild(textWrap);
@@ -705,11 +1007,11 @@ function buildRandomCard() {
   body.className = 'card-body';
 
   const h = document.createElement('h3');
-  h.textContent = '🎲 Random Mode';
+  h.textContent = 'Random Mode';
 
   const desc = document.createElement('p');
   desc.className = 'desc';
-  desc.textContent = 'Surprise me! Chooses a different unlocked theme at random for every submission result.';
+  desc.textContent = 'Surprise me! Chooses a different theme at random for every submission result.';
 
   const tags = document.createElement('p');
   tags.className = 'tags';
@@ -727,6 +1029,7 @@ function buildRandomCard() {
     settings = await saveSettings({ themeMode: nextMode });
     $('themeMode').value = nextMode;
     updateStickyBar();
+    updateThemesSummary();
     renderGallery();
   });
   actions.appendChild(btn);
@@ -806,6 +1109,7 @@ function bindSearch() {
 }
 
 function renderGallery() {
+  if (!hasRenderedThemes) return;
   const g = $('gallery');
   if (!g) return;
   g.replaceChildren();
@@ -839,14 +1143,14 @@ function renderGallery() {
   for (const t of list) {
     const card = document.createElement('div');
     const isWin = settings.acceptedThemeId === t.id && settings.themeMode === 'fixed';
-    card.className = (t.locked ? 'card locked' : 'card') + (isWin ? ' active-win' : '');
+    card.className = 'card' + (isWin ? ' active-win' : '');
 
     const mini = buildMiniaturePreview(t, 'accepted');
 
     const body = document.createElement('div');
     body.className = 'card-body';
     const h = document.createElement('h3');
-    h.textContent = t.locked ? `🔒 ${t.name}` : t.name;
+    h.textContent = t.name;
 
     const desc = document.createElement('p');
     desc.className = 'desc';
@@ -874,22 +1178,23 @@ function renderGallery() {
     btn('Preview win', () => preview(t, 'accepted'));
     btn('Preview loss', () => preview(t, 'rejected'));
 
-    const lockTip = t.locked ? `Locked! Unlock via achievement '${t.unlock}'` : '';
     btn('Use for wins', async () => {
       settings = await saveSettings({ acceptedThemeId: t.id, themeMode: 'fixed' });
       $('themeMode').value = 'fixed';
       updateStickyBar();
+      updateThemesSummary();
       renderGallery();
       renderVerdictOverrides();
-    }, isWin, t.locked, lockTip);
+    }, isWin);
 
     btn('Use for losses', async () => {
       settings = await saveSettings({ rejectedThemeId: t.id, themeMode: 'fixed' });
       $('themeMode').value = 'fixed';
       updateStickyBar();
+      updateThemesSummary();
       renderGallery();
       renderVerdictOverrides();
-    }, settings.rejectedThemeId === t.id && settings.themeMode === 'fixed', t.locked, lockTip);
+    }, settings.rejectedThemeId === t.id && settings.themeMode === 'fixed');
 
     // Edit button for custom themes
     if (settings.customThemes?.some((ct) => ct.id === t.id)) {
@@ -900,14 +1205,7 @@ function renderGallery() {
       });
     }
 
-    if (t.locked) {
-      const lockNotice = document.createElement('p');
-      lockNotice.className = 'lock-notice';
-      lockNotice.textContent = `🔒 Unlock: ${t.unlock}`;
-      body.append(h, desc, tags, lockNotice, actions);
-    } else {
-      body.append(h, desc, tags, actions);
-    }
+    body.append(h, desc, tags, actions);
 
     card.append(mini, body);
     g.appendChild(card);
@@ -917,7 +1215,7 @@ function renderGallery() {
 function preview(theme, side) {
   const view = side === 'accepted' ? SAMPLE : { ...SAMPLE, verdict: 'wrong_answer', verdictLabel: 'WRONG ANSWER', runtimePercentile: null };
   playSound(theme[side].sound, settings);
-  play(side, theme[side], view, { settings, effects: side === 'accepted' ? SAMPLE_EFFECTS : [] });
+  play(side, theme[side], view, { settings, effects: [] });
 }
 
 // Per-verdict theme and sound mapping (Task 3)
@@ -934,7 +1232,7 @@ function renderVerdictOverrides() {
   if (!container) return;
   container.replaceChildren();
 
-  const unlockedThemes = themes.filter((t) => !t.locked);
+  const availableThemes = themes;
   const defaultRejectedTheme = themes.find((t) => t.id === settings.rejectedThemeId) || themes[0];
 
   for (const v of VERDICTS_TO_OVERRIDE) {
@@ -961,7 +1259,7 @@ function renderVerdictOverrides() {
     optDefTheme.textContent = `Default (${defaultRejectedTheme.name})`;
     themeSel.appendChild(optDefTheme);
 
-    for (const t of unlockedThemes) {
+    for (const t of availableThemes) {
       const opt = document.createElement('option');
       opt.value = t.id;
       opt.textContent = t.name;
@@ -1044,8 +1342,6 @@ function bindSimulator() {
   btn.addEventListener('click', async () => {
     const difficulty = $('testDifficulty').value;
     const verdict = $('testVerdict').value;
-    const streak = Math.max(0, parseInt($('testStreak').value, 10) || 0);
-    const withBanners = $('testBanners').checked;
 
     const side = verdict === 'accepted' ? 'accepted' : 'rejected';
     const theme = pickTheme(themes, settings, side, verdict);
@@ -1058,47 +1354,6 @@ function bindSimulator() {
 
     playSound(soundToPlay, settings);
 
-    const effects = [];
-    if (withBanners) {
-      if (side === 'accepted') {
-        const xpAmount = difficulty === 'Easy' ? 16 : difficulty === 'Medium' ? 32 : 65;
-        effects.push({ type: 'xp', amount: xpAmount });
-        if (streak >= 20) {
-          effects.push({ type: 'combo', count: streak, tier: 'legendary', label: `LEGENDARY x${streak}` });
-        } else if (streak >= 10) {
-          effects.push({ type: 'combo', count: streak, tier: 'lightning', label: `GODLIKE x${streak}` });
-        } else if (streak >= 5) {
-          effects.push({ type: 'combo', count: streak, tier: 'fire', label: `UNSTOPPABLE x${streak}` });
-        } else if (streak >= 2) {
-          effects.push({ type: 'combo', count: streak, tier: 'subtle', label: `COMBO x${streak}` });
-        }
-
-        const milestone = $('testMilestone')?.value || 'none';
-        if (milestone === 'rank_up_chunin') {
-          effects.push({ type: 'levelUp', level: 5, rank: 'Chunin' });
-          effects.push({ type: 'rankUp', rank: 'Chunin' });
-        } else if (milestone === 'rank_up_jonin') {
-          effects.push({ type: 'levelUp', level: 10, rank: 'Jonin' });
-          effects.push({ type: 'rankUp', rank: 'Jonin' });
-        } else if (milestone === 'rank_up_hokage') {
-          effects.push({ type: 'levelUp', level: 30, rank: 'Hokage' });
-          effects.push({ type: 'rankUp', rank: 'Hokage' });
-        } else if (milestone === 'level_up') {
-          effects.push({ type: 'levelUp', level: 10, rank: 'Jonin' });
-        } else if (milestone === 'achievement') {
-          effects.push({ type: 'achievement', name: 'BOSS SLAYER', xp: 100 });
-        } else if (difficulty === 'Hard') {
-          effects.push({ type: 'achievement', name: 'BOSS SLAYER', xp: 100 });
-        }
-      } else {
-        if (streak > 0) {
-          effects.push({ type: 'streakBroken', previous: streak });
-        } else {
-          effects.push({ type: 'mercy', line: 'Never give up' });
-        }
-      }
-    }
-
     const view = {
       problem: 'Longest Substring Without Repeating Characters',
       difficulty,
@@ -1107,11 +1362,10 @@ function bindSimulator() {
       runtime: '3 ms',
       runtimePercentile: verdict === 'accepted' ? (difficulty === 'Hard' ? 99.8 : 96.5) : null,
       memoryPercentile: verdict === 'accepted' ? 82.4 : null,
-      streak: verdict === 'accepted' ? streak : 0,
-      level: 5,
       attempt: 1,
     };
 
+    let voicePromise = null;
     if (settings.voiceEnabled && settings.voiceLayering !== 'sfx-only') {
       const pick = pickVoiceLine({
         personas,
@@ -1119,14 +1373,24 @@ function bindSimulator() {
         mode: settings.voiceMode,
         side,
         view,
-        effects,
+        effects: [],
+        overrides: settings.voiceOverrides,
       });
       if (pick) {
-        setTimeout(() => playVoiceLine(pick, settings), settings.voiceLayering === 'both' ? 350 : 0);
+        const delay = settings.voiceLayering === 'both' ? 350 : 0;
+        voicePromise = new Promise((resolve) => {
+          setTimeout(async () => {
+            try {
+              await playVoiceLine(pick, settings);
+            } finally {
+              resolve();
+            }
+          }, delay);
+        });
       }
     }
 
-    await play(side, theme[side], view, { settings, effects });
+    await play(side, theme[side], view, { settings, effects: [], holdUntil: voicePromise });
   });
 }
 
@@ -1487,7 +1751,7 @@ function updateStudioVoiceUI() {
   $('voiceRateDisplay').textContent = Number(rate).toFixed(2);
 
   matchedVoiceName({ lang: ttsLang, gender: studioVoiceDraft.gender, localOnly: settings.voiceLocalOnly }).then((vName) => {
-    $('voiceSampleStatus').textContent = vName ? `Matched: ${vName}` : '⚠️ No local voice found for this language';
+    $('voiceSampleStatus').textContent = vName ? `Matched: ${vName}` : 'Note: No local voice found for this language';
   });
 
   renderVoiceCategories();
@@ -1578,7 +1842,7 @@ function renderVoiceCategories() {
         const btnPlay = document.createElement('button');
         btnPlay.type = 'button';
         btnPlay.className = 'button small';
-        btnPlay.textContent = '▶ Play';
+        btnPlay.textContent = 'Play';
         btnPlay.addEventListener('click', async () => {
           if (line.src) {
             const url = await resolveAssetUrl(line.src);
@@ -1606,7 +1870,7 @@ function renderVoiceCategories() {
         if (line.src) {
           const badgeAudio = document.createElement('span');
           badgeAudio.className = 'line-audio-badge';
-          badgeAudio.textContent = '🎵 Clip';
+          badgeAudio.textContent = 'Clip';
 
           const btnRemoveAudio = document.createElement('button');
           btnRemoveAudio.type = 'button';
@@ -1626,7 +1890,7 @@ function renderVoiceCategories() {
           const btnUpload = document.createElement('button');
           btnUpload.type = 'button';
           btnUpload.className = 'button small';
-          btnUpload.textContent = '📁 Clip';
+          btnUpload.textContent = 'Upload Clip';
           btnUpload.title = 'Upload audio file (max 3 MB, auto-trimmed to 6s)';
           btnUpload.addEventListener('click', () => {
             activeLineTarget = { category: cat.id, index: idx };
@@ -1637,7 +1901,7 @@ function renderVoiceCategories() {
           const btnMic = document.createElement('button');
           btnMic.type = 'button';
           btnMic.className = 'button small';
-          btnMic.textContent = '🎙️ Mic';
+          btnMic.textContent = 'Record Mic';
           btnMic.title = 'Record audio clip using microphone (up to 6s)';
           btnMic.addEventListener('click', () => {
             recordLineMic(cat.id, idx, btnMic);
@@ -1650,7 +1914,7 @@ function renderVoiceCategories() {
         const btnDelete = document.createElement('button');
         btnDelete.type = 'button';
         btnDelete.className = 'button small danger';
-        btnDelete.textContent = '🗑️';
+        btnDelete.textContent = 'Delete';
         btnDelete.title = 'Delete line';
         btnDelete.addEventListener('click', async () => {
           if (line.src?.startsWith('idb:')) {
@@ -1680,7 +1944,7 @@ async function recordLineMic(catId, lineIdx, btnEl) {
     const chunks = [];
     const origText = btnEl.textContent;
 
-    btnEl.textContent = '⏹️ Stop';
+    btnEl.textContent = 'Stop';
     btnEl.classList.add('danger');
 
     mediaRecorder.ondataavailable = (e) => {
@@ -1955,7 +2219,7 @@ function renderStudioSoundPool() {
     const handle = document.createElement('span');
     handle.className = 'drag-handle';
     handle.title = 'Drag to reorder';
-    handle.textContent = '☰';
+    handle.textContent = '::';
 
     const badge = document.createElement('span');
     badge.className = `sound-type-badge badge-${type}`;
@@ -1980,7 +2244,7 @@ function renderStudioSoundPool() {
     const btnPlay = document.createElement('button');
     btnPlay.type = 'button';
     btnPlay.className = 'button small';
-    btnPlay.textContent = '▶';
+    btnPlay.textContent = 'Play';
     btnPlay.title = 'Preview this sound';
     btnPlay.addEventListener('click', () => {
       playSound({ sources: [item], volume: 1 }, settings);
@@ -2028,7 +2292,7 @@ function renderStudioSoundPool() {
         btnTrim = document.createElement('button');
         btnTrim.type = 'button';
         btnTrim.className = 'button small';
-        btnTrim.textContent = '✂️';
+        btnTrim.textContent = 'Trim';
         btnTrim.title = 'Trim / Tune this sound';
         btnTrim.addEventListener('click', () => {
           openTrimModal(cs, idx);
@@ -2139,7 +2403,7 @@ function renderCustomAudioList() {
     btnRename.className = 'button small';
     btnRename.style.padding = '1px 5px';
     btnRename.style.fontSize = '11px';
-    btnRename.textContent = '✏️ Rename';
+    btnRename.textContent = 'Rename';
     btnRename.title = 'Rename this sound';
     btnRename.addEventListener('click', async () => {
       const newName = prompt('Enter new sound name:', snd.name);
@@ -2156,14 +2420,14 @@ function renderCustomAudioList() {
     metaEl.className = 'custom-sound-meta';
 
     const dur = document.createElement('span');
-    dur.textContent = `⏱ ${(snd.duration || 0).toFixed(1)}s`;
+    dur.textContent = `${(snd.duration || 0).toFixed(1)}s`;
     metaEl.appendChild(dur);
 
     const isLoud = isLoudAudio(snd.peak);
     const badge = document.createElement('span');
     badge.className = `loudness-badge ${isLoud ? 'loud' : 'safe'}`;
     const peakPct = Math.round((snd.peak || 0) * 100);
-    badge.textContent = isLoud ? `⚠️ Peak ${peakPct}% (Loud)` : `Peak ${peakPct}%`;
+    badge.textContent = isLoud ? `Peak ${peakPct}% (Loud)` : `Peak ${peakPct}%`;
     metaEl.appendChild(badge);
 
     info.append(nameEl, metaEl);
@@ -2175,7 +2439,7 @@ function renderCustomAudioList() {
     const btnPlay = document.createElement('button');
     btnPlay.type = 'button';
     btnPlay.className = 'button small';
-    btnPlay.textContent = '▶';
+    btnPlay.textContent = 'Play';
     btnPlay.title = 'Play full audio';
     btnPlay.addEventListener('click', () => {
       playSound({ sources: [snd.ref], volume: 1 }, settings);
@@ -2185,7 +2449,7 @@ function renderCustomAudioList() {
     const btnTrim = document.createElement('button');
     btnTrim.type = 'button';
     btnTrim.className = 'button small';
-    btnTrim.textContent = '✂️ Trim & Tune';
+    btnTrim.textContent = 'Trim & Tune';
     btnTrim.title = 'Trim start/end, adjust volume, or auto-normalize';
     btnTrim.addEventListener('click', () => {
       openTrimModal(snd, null);
@@ -2211,7 +2475,7 @@ function renderCustomAudioList() {
     const btnDel = document.createElement('button');
     btnDel.type = 'button';
     btnDel.className = 'button danger small';
-    btnDel.textContent = '🗑️';
+    btnDel.textContent = 'Delete';
     btnDel.title = 'Delete sound permanently';
     btnDel.addEventListener('click', async () => {
       if (!confirm(`Delete custom sound "${snd.name}"? This removes it and cleans up theme references.`)) return;
@@ -2293,7 +2557,7 @@ async function handleAudioUploadFile(file) {
     if (statusEl) statusEl.textContent = `Custom sound "${newSound.name}" added to library!`;
   } catch (err) {
     if (alertEl) {
-      alertEl.textContent = `⚠️ ${err.message}`;
+      alertEl.textContent = `Note: ${err.message}`;
       alertEl.style.display = 'block';
     }
   }
@@ -2433,7 +2697,7 @@ function openTrimModal(sound, poolIndex = null) {
     const statusEl = $('trimLoudnessStatus');
     if (statusEl) {
       statusEl.className = `loudness-badge ${isLoud ? 'loud' : 'safe'}`;
-      statusEl.textContent = isLoud ? `⚠️ Peak ${Math.round((sound.peak || 0) * 100)}% (Loud)` : `Peak ${Math.round((sound.peak || 0) * 100)}%`;
+      statusEl.textContent = isLoud ? `Peak ${Math.round((sound.peak || 0) * 100)}% (Loud)` : `Peak ${Math.round((sound.peak || 0) * 100)}%`;
     }
 
     const canvas = $('waveformCanvas');
@@ -2935,7 +3199,7 @@ function bindStudio() {
       verdict: studioSide === 'accepted' ? 'accepted' : 'wrong_answer',
       verdictLabel: studioSide === 'accepted' ? 'ACCEPTED' : 'WRONG ANSWER',
     };
-    await play(studioSide, cfg, view, { settings, effects: studioSide === 'accepted' ? SAMPLE_EFFECTS : [] });
+    await play(studioSide, cfg, view, { settings, effects: [] });
   });
 
   // Save Theme (Task 5)
@@ -2976,8 +3240,9 @@ function bindStudio() {
 
     settings = await saveSettings({ customThemes: customList });
     studioThemeId = id;
-    themes = await loadAllThemes(settings, await getState());
+    themes = await loadAllThemes(settings);
     updateStudioThemeSelect();
+    updateThemesSummary();
     renderGallery();
     renderVerdictOverrides();
     updateStickyBar();
@@ -3002,9 +3267,10 @@ function bindStudio() {
     studioDraft = cloneTheme(dup);
     studioHistory.reset(studioDraft);
 
-    themes = await loadAllThemes(settings, await getState());
+    themes = await loadAllThemes(settings);
     updateStudioThemeSelect();
     updateStudioUI();
+    updateThemesSummary();
     renderGallery();
     renderVerdictOverrides();
     updateStickyBar();
@@ -3043,9 +3309,10 @@ function bindStudio() {
     studioDraft = createBlankTheme();
     studioHistory.reset(studioDraft);
 
-    themes = await loadAllThemes(settings, await getState());
+    themes = await loadAllThemes(settings);
     updateStudioThemeSelect();
     updateStudioUI();
+    updateThemesSummary();
     renderGallery();
     renderVerdictOverrides();
     updateStickyBar();
@@ -3206,6 +3473,8 @@ function bindStudio() {
     studioVoiceId = studioVoiceDraft.id;
     settings = await saveSettings({ customPersonas: custom });
     personas = await loadPersonas(settings);
+    updateVoicesSummary();
+    renderVoiceTagFilters();
     await renderVoices();
     updateStudioVoiceSelect();
     updateStudioVoiceUI();
@@ -3226,6 +3495,8 @@ function bindStudio() {
 
     settings = await saveSettings({ customPersonas: custom });
     personas = await loadPersonas(settings);
+    updateVoicesSummary();
+    renderVoiceTagFilters();
     await renderVoices();
     updateStudioVoiceSelect();
     updateStudioVoiceUI();
@@ -3256,6 +3527,8 @@ function bindStudio() {
 
     settings = await saveSettings(patch);
     personas = await loadPersonas(settings);
+    updateVoicesSummary();
+    renderVoiceTagFilters();
     await renderVoices();
     loadVoiceIntoStudio('new');
 
@@ -3297,9 +3570,10 @@ function bindStudio() {
 
       settings = await installImportedPersona(settings, imported, collisionOption);
       personas = await loadPersonas(settings);
+      renderVoiceTagFilters();
       await renderVoices();
       loadVoiceIntoStudio(imported.id);
-      alert(`🎉 Persona "${imported.name}" imported successfully!`);
+      alert(`Persona "${imported.name}" imported successfully!`);
     } catch (err) {
       alert(`Import failed: ${err.message}`);
     }
@@ -3350,14 +3624,14 @@ function bindStudio() {
     $('voiceCustomLangWrap').style.display = e.target.value === 'custom' ? 'block' : 'none';
     const ttsLang = e.target.value === 'custom' ? ($('voiceCustomLang').value || 'en-US') : e.target.value;
     matchedVoiceName({ lang: ttsLang, gender: $('voiceGender').value, localOnly: settings.voiceLocalOnly }).then((vName) => {
-      $('voiceSampleStatus').textContent = vName ? `Matched: ${vName}` : '⚠️ No local voice found for this language';
+      $('voiceSampleStatus').textContent = vName ? `Matched: ${vName}` : 'Note: No local voice found for this language';
     });
   });
   $('voiceGender')?.addEventListener('change', (e) => {
     let ttsLang = $('voiceLanguage').value;
     if (ttsLang === 'custom') ttsLang = $('voiceCustomLang').value || 'en-US';
     matchedVoiceName({ lang: ttsLang, gender: e.target.value, localOnly: settings.voiceLocalOnly }).then((vName) => {
-      $('voiceSampleStatus').textContent = vName ? `Matched: ${vName}` : '⚠️ No local voice found for this language';
+      $('voiceSampleStatus').textContent = vName ? `Matched: ${vName}` : 'Note: No local voice found for this language';
     });
   });
 
@@ -3475,7 +3749,7 @@ async function handleThemeImport(jsonString) {
     if (colBox) {
       colBox.style.display = hasCollision ? 'block' : 'none';
       const msg = $('importCollisionMsg');
-      if (msg) msg.textContent = `⚠️ ID Collision: Theme ID '${t.id}' already exists in your library.`;
+      if (msg) msg.textContent = `Note: ID Collision: Theme ID '${t.id}' already exists in your library.`;
     }
   } else if (parsed.type === 'pack') {
     $('importModalTitle').textContent = `Import Theme Pack: ${parsed.name}`;
@@ -3526,16 +3800,16 @@ $('btnConfirmImport')?.addEventListener('click', async () => {
     const colOption = document.querySelector('input[name="collisionOption"]:checked')?.value || 'replace';
     if (pendingImportData.type === 'single') {
       await installImportedTheme(pendingImportData.theme, { collisionStrategy: colOption });
-      alert(`🎉 Theme "${pendingImportData.theme.name}" imported successfully!`);
+      alert(`Theme "${pendingImportData.theme.name}" imported successfully!`);
     } else if (pendingImportData.type === 'pack') {
       for (const t of pendingImportData.themes) {
         await installImportedTheme(t, { collisionStrategy: 'keep-both' });
       }
-      alert(`🎉 Successfully installed ${pendingImportData.themes.length} themes from "${pendingImportData.name}"!`);
+      alert(`Successfully installed ${pendingImportData.themes.length} themes from "${pendingImportData.name}"!`);
     }
 
     settings = await getSettings();
-    themes = await loadAllThemes(settings, await getState());
+    themes = await loadAllThemes(settings);
     updateStudioThemeSelect();
     updateStickyBar();
     renderTagFilters();
@@ -3552,276 +3826,6 @@ $('btnConfirmImport')?.addEventListener('click', async () => {
     btn.disabled = false;
   }
 });
-
-async function renderStats() {
-  const s = await getState();
-  const p = progressInLevel(s.xp);
-  const rank = rankForLevel(s.level, DEFAULT_CONFIG.ranks).name;
-
-  // Overview metric cards
-  const totalSolved = s.counters?.totalSolved || 0;
-  const totalFailures = s.counters?.totalFailures || 0;
-  const totalAttempts = totalSolved + totalFailures;
-  const acceptRatio = totalAttempts > 0 ? Math.round((totalSolved / totalAttempts) * 100) : 0;
-
-  if ($('statTotalSolved')) $('statTotalSolved').textContent = totalSolved.toLocaleString();
-  if ($('statAcceptRatio')) $('statAcceptRatio').textContent = `${acceptRatio}%`;
-  if ($('statStreak')) $('statStreak').textContent = String(s.streak || 0);
-  if ($('statBestStreak')) $('statBestStreak').textContent = String(s.bestStreak || 0);
-  if ($('statTotalFailures')) $('statTotalFailures').textContent = totalFailures.toLocaleString();
-  if ($('statAchievementsCount')) $('statAchievementsCount').textContent = `${s.achievements.length} / ${ACHIEVEMENTS.length}`;
-
-  // Empty state banner
-  const emptyStateEl = $('statsEmptyState');
-  if (emptyStateEl) {
-    emptyStateEl.style.display = totalSolved === 0 ? 'block' : 'none';
-  }
-
-  // Solved by difficulty breakdown
-  const diffBarsEl = $('difficultyBars');
-  if (diffBarsEl) {
-    diffBarsEl.replaceChildren();
-    const diffs = [
-      { key: 'Easy', label: 'Easy', cls: 'easy' },
-      { key: 'Medium', label: 'Medium', cls: 'medium' },
-      { key: 'Hard', label: 'Hard', cls: 'hard' },
-    ];
-    for (const d of diffs) {
-      const count = s.counters?.byDifficulty?.[d.key] || 0;
-      const pct = totalSolved > 0 ? Math.round((count / totalSolved) * 100) : 0;
-
-      const row = document.createElement('div');
-      row.className = 'diff-row';
-
-      const label = document.createElement('span');
-      label.className = `diff-label ${d.cls}`;
-      label.textContent = d.label;
-
-      const track = document.createElement('div');
-      track.className = 'diff-track';
-      track.setAttribute('role', 'progressbar');
-      track.setAttribute('aria-label', `${d.label} problems solved`);
-      track.setAttribute('aria-valuenow', String(count));
-      track.setAttribute('aria-valuemin', '0');
-      track.setAttribute('aria-valuemax', String(totalSolved || 1));
-
-      const fill = document.createElement('div');
-      fill.className = `diff-fill ${d.cls}`;
-      fill.style.width = `${pct}%`;
-      track.appendChild(fill);
-
-      const countEl = document.createElement('span');
-      countEl.className = 'diff-count';
-      countEl.textContent = `${count} (${pct}%)`;
-
-      row.append(label, track, countEl);
-      diffBarsEl.appendChild(row);
-    }
-  }
-
-  // Achievements library grid
-  const gridEl = $('achievementsGrid');
-  if (gridEl) {
-    gridEl.replaceChildren();
-    for (const ach of ACHIEVEMENTS) {
-      const isUnlocked = s.achievements.includes(ach.id);
-      const desc = ACHIEVEMENT_DESCRIPTIONS[ach.id] || 'Complete challenges on LeetCode to earn this achievement.';
-
-      const card = document.createElement('div');
-      card.className = `achievement-card ${isUnlocked ? 'unlocked' : 'locked'}`;
-      card.tabIndex = 0;
-      card.setAttribute('role', 'listitem');
-      card.setAttribute('aria-label', `${ach.name}: ${desc}. Status: ${isUnlocked ? 'Unlocked' : 'Locked'}`);
-      card.title = `${ach.name}: ${desc}`;
-
-      const top = document.createElement('div');
-      top.className = 'achievement-top';
-      const icon = document.createElement('span');
-      icon.className = 'achievement-icon';
-      icon.textContent = isUnlocked ? '🏆' : '🔒';
-      const badge = document.createElement('span');
-      badge.className = 'achievement-badge';
-      badge.textContent = isUnlocked ? 'Unlocked' : 'Locked';
-      top.append(icon, badge);
-
-      const title = document.createElement('h4');
-      title.className = 'achievement-title';
-      title.textContent = ach.name;
-
-      const req = document.createElement('p');
-      req.className = 'achievement-req';
-      req.textContent = desc;
-
-      const reward = document.createElement('div');
-      reward.className = 'achievement-reward';
-      const xpSpan = document.createElement('span');
-      xpSpan.textContent = `+${ach.reward.xp} XP`;
-      reward.appendChild(xpSpan);
-
-      if (ach.reward.unlock?.themes?.length) {
-        const unlockSpan = document.createElement('span');
-        unlockSpan.textContent = `🎁 ${ach.reward.unlock.themes.join(', ')}`;
-        reward.appendChild(unlockSpan);
-      }
-
-      const tooltip = document.createElement('div');
-      tooltip.className = 'achievement-tooltip';
-      tooltip.textContent = `${ach.name}: ${desc}`;
-
-      card.append(top, title, req, reward, tooltip);
-      gridEl.appendChild(card);
-    }
-  }
-
-  if ($('stats')) {
-    $('stats').textContent = `Level ${s.level} ${rank} · ${p.current}/${p.needed} XP · streak ${s.streak} (best ${s.bestStreak}) · ${totalSolved} solved · ${s.achievements.length} achievements`;
-  }
-}
-
-async function refreshProgressSafetyUi() {
-  const banner = $('undoBackupBanner');
-  if (!banner) return;
-  const backup = await getStateBackup();
-  if (backup) {
-    banner.style.display = 'flex';
-    const reasonEl = $('undoBackupReason');
-    if (reasonEl) reasonEl.textContent = backup.reason || 'action';
-  } else {
-    banner.style.display = 'none';
-  }
-}
-
-function bindProgress() {
-  refreshProgressSafetyUi();
-
-  const undoBtn = $('btnUndoBackup');
-  if (undoBtn) {
-    undoBtn.addEventListener('click', async () => {
-      const restored = await restoreStateBackup();
-      if (restored) {
-        $('status').textContent = 'Previous progress restored from backup.';
-        const s = await getState();
-        themes = await loadAllThemes(settings, s);
-        updateStickyBar();
-        renderTagFilters();
-        renderGallery();
-        renderVerdictOverrides();
-        updateStudioThemeSelect();
-        renderStats();
-        await refreshProgressSafetyUi();
-      } else {
-        $('status').textContent = 'Undo unavailable or expired (exceeded 10-minute window).';
-        await refreshProgressSafetyUi();
-      }
-    });
-  }
-
-  const dismissBtn = $('btnDismissUndo');
-  if (dismissBtn) {
-    dismissBtn.addEventListener('click', async () => {
-      await clearStateBackup();
-      await refreshProgressSafetyUi();
-    });
-  }
-
-  $('export').addEventListener('click', async () => {
-    try {
-      const currentState = await getState();
-      const jsonText = await exportProgressFile(currentState);
-      const blob = new Blob([jsonText], { type: 'application/json' });
-      downloadBlob(blob, `leetcode-effects-progress-${new Date().toISOString().slice(0, 10)}.json`);
-      $('status').textContent = 'Progress exported with checksum.';
-    } catch (err) {
-      $('status').textContent = `Export failed: ${err.message}`;
-    }
-  });
-
-  $('import').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const migrated = await importProgressFile(text);
-      // Valid! Keep one local backup of current state before overwriting
-      const current = await getState();
-      await saveStateBackup(current, 'import');
-      await saveState(migrated);
-      $('status').textContent = 'Progress imported successfully.';
-      const s = await getState();
-      themes = await loadAllThemes(settings, s);
-      updateStickyBar();
-      renderTagFilters();
-      renderGallery();
-      renderVerdictOverrides();
-      updateStudioThemeSelect();
-      renderStats();
-      await refreshProgressSafetyUi();
-    } catch (err) {
-      $('status').textContent = `Import rejected: ${err.message}`;
-    } finally {
-      e.target.value = '';
-    }
-  });
-
-  const resetModal = $('resetProgressModal');
-  const inputResetWord = $('inputResetWord');
-  const resetAlert = $('resetModalAlert');
-  const btnCloseResetModal = $('btnCloseResetModal');
-  const btnCancelReset = $('btnCancelReset');
-  const btnConfirmReset = $('btnConfirmReset');
-
-  const closeResetDialog = () => {
-    if (resetModal?.open) resetModal.close();
-    if (inputResetWord) inputResetWord.value = '';
-    if (resetAlert) {
-      resetAlert.style.display = 'none';
-      resetAlert.textContent = '';
-    }
-  };
-
-  $('reset').addEventListener('click', () => {
-    if (!resetModal) return;
-    if (inputResetWord) inputResetWord.value = '';
-    if (resetAlert) {
-      resetAlert.style.display = 'none';
-      resetAlert.textContent = '';
-    }
-    resetModal.showModal();
-    if (inputResetWord) inputResetWord.focus();
-  });
-
-  if (btnCloseResetModal) btnCloseResetModal.addEventListener('click', closeResetDialog);
-  if (btnCancelReset) btnCancelReset.addEventListener('click', closeResetDialog);
-
-  if (btnConfirmReset) {
-    btnConfirmReset.addEventListener('click', async () => {
-      const typed = inputResetWord?.value.trim() || '';
-      if (typed !== 'RESET') {
-        if (resetAlert) {
-          resetAlert.textContent = 'Please type "RESET" in all caps to confirm.';
-          resetAlert.style.display = 'block';
-        }
-        return;
-      }
-
-      // Valid confirmation! Backup current state before reset
-      const current = await getState();
-      await saveStateBackup(current, 'reset');
-      await saveState(createInitialState());
-      closeResetDialog();
-      $('status').textContent = 'Progress reset. Automatic backup created (valid for 10 minutes).';
-      const s = await getState();
-      themes = await loadAllThemes(settings, s);
-      updateStickyBar();
-      renderTagFilters();
-      renderGallery();
-      renderVerdictOverrides();
-      updateStudioThemeSelect();
-      renderStats();
-      await refreshProgressSafetyUi();
-    });
-  }
-}
 
 function renderSounds() {
   const g = $('soundGallery');
@@ -3851,35 +3855,241 @@ function renderSounds() {
   }
 }
 
-(async function init() {
-  settings = await getSettings();
-  if (settings.syncProgress) {
-    await pullSyncState();
+function bindNav() {
+  if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
   }
-  const state = await getState();
-  themes = await loadAllThemes(settings, state);
+
+  const navLinks = Array.from(document.querySelectorAll('.settings-nav a[href^="#"]'));
+  const sections = Array.from(document.querySelectorAll('main > section[id]'));
+  if (!navLinks.length) return;
+
+  function updateActiveNavLink(activeId) {
+    for (const link of navLinks) {
+      const isMatch = link.getAttribute('href') === `#${activeId}`;
+      if (isMatch) {
+        link.classList.add('active');
+        link.setAttribute('aria-current', 'true');
+        const navInner = link.closest('.settings-nav-inner');
+        if (navInner) {
+          const linkLeft = link.offsetLeft;
+          const linkRight = linkLeft + link.offsetWidth;
+          const scrollLeft = navInner.scrollLeft;
+          const visibleWidth = navInner.clientWidth;
+          if (linkLeft < scrollLeft) {
+            navInner.scrollLeft = linkLeft - 8;
+          } else if (linkRight > scrollLeft + visibleWidth) {
+            navInner.scrollLeft = linkRight - visibleWidth + 8;
+          }
+        }
+      } else {
+        link.classList.remove('active');
+        link.removeAttribute('aria-current');
+      }
+    }
+  }
+
+  navLinks.forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const targetId = link.getAttribute('href').slice(1);
+      const targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        e.preventDefault();
+        openAccordionForHash(targetId);
+        const prefersReduced = settings?.reducedMotion || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        targetEl.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
+        history.pushState(null, '', `#${targetId}`);
+        updateActiveNavLink(targetId);
+      }
+    });
+  });
+
+  document.querySelectorAll('.back-to-top-link').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const prefersReduced = settings?.reducedMotion || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+      history.pushState(null, '', ' ');
+      updateActiveNavLink('general');
+    });
+  });
+
+  const getStickyOffset = () => {
+    const nav = document.querySelector('.settings-nav');
+    const stickyBar = $('stickyBar');
+    let offset = 0;
+    if (nav) offset += nav.offsetHeight;
+    if (stickyBar) offset += stickyBar.offsetHeight;
+    return (offset || 100) + 16;
+  };
+
+  const calculateActiveSection = () => {
+    // If at or near the top, General is always active
+    if (typeof window === 'undefined' || window.scrollY <= 15) {
+      return 'general';
+    }
+
+    // If scrolled to bottom, active is the last section
+    const isAtBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 15;
+    if (isAtBottom && sections.length) {
+      return sections[sections.length - 1].id;
+    }
+
+    const stickyOffset = getStickyOffset();
+    let currentId = 'general';
+
+    for (const section of sections) {
+      const rect = section.getBoundingClientRect();
+      if (rect.top <= stickyOffset) {
+        currentId = section.id;
+      } else {
+        break;
+      }
+    }
+
+    return currentId;
+  };
+
+  let scrollTicking = false;
+  const onScroll = () => {
+    if (!scrollTicking) {
+      window.requestAnimationFrame(() => {
+        const activeSection = calculateActiveSection();
+        updateActiveNavLink(activeSection);
+        scrollTicking = false;
+      });
+      scrollTicking = true;
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+
+    if (!window.location.hash || window.location.hash === '#' || window.location.hash === '#general') {
+      window.scrollTo(0, 0);
+      updateActiveNavLink('general');
+    } else {
+      const hashId = window.location.hash.slice(1);
+      const targetEl = document.getElementById(hashId);
+      if (targetEl) {
+        setTimeout(() => {
+          openAccordionForHash(hashId);
+          updateActiveNavLink(hashId);
+          const prefersReduced = settings?.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          targetEl.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
+        }, 120);
+      }
+    }
+  }
+}
+
+function initAccordions() {
+  const accordions = document.querySelectorAll('.settings-accordion, .studio-accordion');
+  accordions.forEach((acc) => {
+    acc.open = false; // Every dropdown starts strictly closed on every page load
+  });
+
+  // Expand all / Collapse all buttons
+  $('btnStudioExpandAll')?.addEventListener('click', () => {
+    document.querySelectorAll('.studio-accordion').forEach((acc) => {
+      acc.open = true;
+    });
+  });
+
+  $('btnStudioCollapseAll')?.addEventListener('click', () => {
+    document.querySelectorAll('.studio-accordion').forEach((acc) => {
+      acc.open = false;
+    });
+  });
+}
+
+function openAccordionForHash(hash) {
+  if (!hash) return;
+  const targetId = hash.replace(/^#/, '');
+  const targetEl = document.getElementById(targetId);
+  if (!targetEl) return;
+
+  // Auto-expand themes if hash points to #themes or an element inside it
+  if (targetId === 'themes' || targetEl.closest?.('#themes')) {
+    themesDisclosure?.setExpanded(true);
+  }
+
+  // Auto-expand voices if hash points to #voices or an element inside it
+  if (targetId === 'voices' || targetEl.closest?.('#voices')) {
+    voicesDisclosure?.setExpanded(true);
+  }
+
+  // Auto-expand sounds if hash points to #sounds or an element inside it
+  if (targetId === 'sounds' || targetEl.closest?.('#sounds')) {
+    soundsDisclosure?.setExpanded(true);
+  }
+
+  // Open any ancestor <details>
+  let el = targetEl;
+  while (el && el !== document.body) {
+    if (el.tagName === 'DETAILS' && !el.open) {
+      el.open = true;
+    }
+    el = el.parentElement;
+  }
+
+  // Also expand any child accordion inside the target element (e.g. #verdictOverrides section)
+  const childAcc = targetEl.querySelector?.('.settings-accordion, .studio-accordion');
+  if (childAcc && !childAcc.open) {
+    childAcc.open = true;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('hashchange', () => {
+    openAccordionForHash(window.location.hash);
+  });
+}
+
+(async function init() {
+  await cleanupLegacyData();
+  settings = await getSettings();
+  themes = await loadAllThemes(settings);
   personas = await loadPersonas();
   bindFirstRunNotice();
+  bindNav();
   bindGeneral();
   bindSimulator();
   bindSearch();
   bindVoice();
-  renderVoices();
+  bindVoiceSearch();
+  populateVoiceSelectorDropdowns();
+  initDisclosures();
+  updateThemesSummary();
+  updateVoicesSummary();
+  updateSoundsSummary();
   updateStickyBar();
-  renderTagFilters();
-  renderGallery();
   renderVerdictOverrides();
   bindStudio();
-  renderSounds();
-  bindProgress();
-  renderStats();
+  initAccordions();
+  openAccordionForHash(window.location.hash);
 
   onStorageChanged(async () => {
     settings = await getSettings();
-    const st = await getState();
-    themes = await loadAllThemes(settings, st);
+    themes = await loadAllThemes(settings);
+    personas = await loadPersonas();
+    populateVoiceSelectorDropdowns();
     updateStickyBar();
-    renderStats();
-    await refreshProgressSafetyUi();
+    updateThemesSummary();
+    updateVoicesSummary();
+    updateSoundsSummary();
+    if (hasRenderedThemes) {
+      renderTagFilters();
+      renderGallery();
+    }
+    if (hasRenderedVoices) {
+      renderVoiceTagFilters();
+      renderVoices();
+    }
+    if (hasRenderedSounds) {
+      renderSounds();
+    }
   });
 })();
+

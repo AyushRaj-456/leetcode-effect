@@ -115,7 +115,7 @@ In the **Custom Strip Studio** section:
   - Click **Redo** (`↷ Redo`): confirm changes re-apply.
   - Click **Reset to Preset**: verify current side resets to the preset template.
 - [ ] **Play Live Preview**:
-  - Click **▶ Play Full Animation**: verify full-screen animation plays with the active draft configuration.
+  - Click **Play Full Animation**: verify full-screen animation plays with the active draft configuration.
 - [ ] **Save, Persistence & Gallery Integration**:
   - Click **Save Theme**: confirm message `Theme "Neon Dragon" saved successfully!`.
   - Scroll up to the **Theme Library** gallery:
@@ -133,23 +133,23 @@ In the **Custom Strip Studio** section:
 In the **Custom Strip Studio** -> **Sound Effects & Pool** section:
 - [ ] **Custom Audio Upload & Format/Size Validation**:
   - Drag and drop an audio file (MP3, WAV, OGG, or M4A <= 5 MB) into the audio dropzone (or click to browse).
-  - Verify sound appears in the **Custom Audio Library** list with name, duration (e.g. `⏱ 2.4s`), and peak loudness badge.
+  - Verify sound appears in the **Custom Audio Library** list with name, duration (e.g. `2.4s`), and peak loudness badge.
   - Try uploading a file > 5 MB: verify clear error message `File "<name>" exceeds the 5 MB limit. Maximum allowed size is 5 MB.`
   - Try uploading a non-audio file (e.g. `.txt`): verify error `Unsupported audio format for "<name>". Please upload an MP3, WAV, OGG, or M4A file.`
 - [ ] **Voice Recording ("Record your own")**:
-  - Click **🎙️ Record Sound (Max 6s)**: verify browser requests microphone permission only on click.
+  - Click **Record Sound (Max 6s)**: verify browser requests microphone permission only on click.
   - While recording, observe the live pulsating red indicator and timer (`Recording: X.Xs / 6.0s`).
   - Click **Stop Recording** (or wait until 6.0s limit): verify recording stops immediately, microphone stream tracks release, and recording is decoded and added to the library.
 - [ ] **Custom Audio Library Management: Rename & Delete**:
-  - Click **✏️ Rename** on a custom sound: rename to `Custom Victory Fanfare`, verify update in library and theme pool items.
-  - Click **🗑️ Delete**: confirm deletion warning, verify sound asset is deleted from IndexedDB and all references in `customThemes` and active draft are cleaned up.
+  - Click **Rename** on a custom sound: rename to `Custom Victory Fanfare`, verify update in library and theme pool items.
+  - Click **Delete**: confirm deletion warning, verify sound asset is deleted from IndexedDB and all references in `customThemes` and active draft are cleaned up.
 - [ ] **Trim & Tune Tool (Waveform Preview, Sliders, Auto-Normalize)**:
-  - Click **✂️ Trim & Tune** on any custom sound:
+  - Click **Trim & Tune** on any custom sound:
     - Verify modal dialog opens with waveform visualization rendered on `<canvas>`.
     - Adjust **Start Position** slider (e.g. `0.20s`) and **End Position** slider (e.g. `2.00s`): observe start marker (green) and end marker (red) update on canvas.
-    - If sound has high peak amplitude (>= 92%), verify `⚠️ Peak XX% (Loud)` warning badge.
-    - Click **⚡ Auto-Normalize**: verify volume slider automatically adjusts to normalized gain (e.g. `85%`) to prevent ear distortion.
-    - Click **▶ Preview Trimmed**: verify playback starts at the trimmed start point and cuts off cleanly at the end point.
+    - If sound has high peak amplitude (>= 92%), verify `Note: Peak XX% (Loud)` warning badge.
+    - Click **Auto-Normalize**: verify volume slider automatically adjusts to normalized gain (e.g. `85%`) to prevent ear distortion.
+    - Click **Preview Trimmed**: verify playback starts at the trimmed start point and cuts off cleanly at the end point.
     - Click **Apply to Theme Pool**: verify trimmed object `{ src, start, end, volume }` is applied to the active side's sound pool.
 - [ ] **Multi-Sound Pool Management & Random Selection**:
   - In **Active Sound Pool**, add a mix of sounds:
@@ -158,7 +158,7 @@ In the **Custom Strip Studio** -> **Sound Effects & Pool** section:
     - 1 Custom Upload (with trim)
   - Verify each item shows its type badge (`BUILTIN`, `TTS`, `CUSTOM`), name, and playback preview button.
   - Reorder sounds using `▲` / `▼` buttons or drag-and-drop: verify list reorders and history updates.
-  - Click **▶ Test Random Pick**: verify audio plays randomly from pool without playing the same sound twice in a row.
+  - Click **Test Random Pick**: verify audio plays randomly from pool without playing the same sound twice in a row.
 
 ---
 
@@ -202,7 +202,7 @@ In the **Custom Strip Studio** -> **Sound Effects & Pool** section:
   - Progress bar shows current XP progress towards the next level with smooth width.
   - XP text displays formatted XP counts: `X / Y XP to Level Z`.
 - [ ] **Empty State Handling**:
-  - If 0 problems solved: welcome notice appears ("🥋 Welcome! Solve your first problem to start your streak and unlock ranks.").
+  - If 0 problems solved: welcome notice appears ("Welcome! Solve your first problem to start your streak and unlock ranks.").
   - If 1+ problems solved: welcome notice is hidden.
 - [ ] **Stats Metric Cards**:
   - Displays **Streak** (current win streak).
@@ -214,8 +214,8 @@ In the **Custom Strip Studio** -> **Sound Effects & Pool** section:
   - **Losses Theme Selector**: Select an unlocked theme from dropdown; verify active rejected theme updates.
   - Note: Locked themes with prerequisite achievements do NOT appear in the dropdowns.
 - [ ] **Actions**:
-  - Click **▶ Preview Animation**: runs a live test animation of the selected accepted theme with sound right inside the popup.
-  - Click **⚙️ Open Settings**: opens the full options page in a browser tab.
+  - Click **Preview Animation**: runs a live test animation of the selected accepted theme with sound right inside the popup.
+  - Click **Open Settings**: opens the full options page in a browser tab.
 - [ ] **Live Storage Sync**:
   - Keep popup open while changing settings in the options page or submitting on LeetCode:
   - Verify popup values (streak, level, XP, mute, themes) refresh immediately without reopening.
@@ -225,7 +225,7 @@ In the **Custom Strip Studio** -> **Sound Effects & Pool** section:
 ## 13. Stats & Progression Section on Options Page
 In the **Stats & Progression** section (`#progress`):
 - [ ] **Empty State**:
-  - On a fresh install or reset state (0 solved): banner displays `"🥋 No solves yet! Complete your first problem on LeetCode..."`.
+  - On a fresh install or reset state (0 solved): banner displays `"No solves yet! Complete your first problem on LeetCode..."`.
   - On a populated state: empty state banner is hidden.
 - [ ] **Overview Metric Cards**:
   - **Total Solved**: Displays count of unique solved problems.
@@ -239,8 +239,8 @@ In the **Stats & Progression** section (`#progress`):
   - Each row shows label, progress track with colored fill proportional to percentage of total solved, and text count `count (pct%)`.
 - [ ] **Achievements Library (26 Achievements)**:
   - Displays a responsive card grid for all 26 achievements.
-  - **Unlocked Cards**: Solid ink border, gold badge (`UNLOCKED`), 🏆 icon, reward XP (`+50 XP`), and unlocked theme indicators (`🎁 Boss Fight`).
-  - **Locked Cards**: Muted opacity, locked badge (`LOCKED`), 🔒 icon, requirement description.
+  - **Unlocked Cards**: Solid ink border, gold badge (`UNLOCKED`), icon, reward XP (`+50 XP`), and unlocked theme indicators (`Boss Fight`).
+  - **Locked Cards**: Muted opacity, locked badge (`LOCKED`), icon, requirement description.
   - **Tooltips & Keyboard Accessibility**:
     - Hover over or focus any achievement card with `Tab`: a popup tooltip appears above the card explaining the exact requirement to earn it.
     - Card has visible focus outline when focused.
@@ -253,7 +253,7 @@ In the **Stats & Progression** section (`#progress`):
 - [ ] Navigate to any LeetCode problem page (e.g. `https://leetcode.com/problems/two-sum/`):
   - Verify a small draggable HUD pill appears at the bottom-right corner.
   - HUD is contained in a closed Shadow DOM (`#leetcode-effects-hud-host`): LeetCode styles do not alter it, and extension styles do not leak to the host page.
-  - Displays current streak (`🔥 3`) and level badge with rank (`[Lv 4] Chunin`).
+  - Displays current streak (`3`) and level badge with rank (`[Lv 4] Chunin`).
 - [ ] **Draggability**:
   - Click and drag the HUD pill across the screen:
     - Cursor changes to `grabbing`.
@@ -274,29 +274,29 @@ In the **Stats & Progression** section (`#progress`):
 ## 15. Victory Share Card (1200x630 PNG, Clipboard, Privacy Mode)
 - [ ] **Post-Accepted Toast on LeetCode**:
   - Solve any problem on LeetCode with an Accepted verdict.
-  - Verify that shortly after the victory strip animation, a floating toast appears at the bottom-left (`🎉 Solved! [📸 Share Win] [✕]`).
+  - Verify that shortly after the victory strip animation, a floating toast appears at the bottom-left (`Solved! [Share Win] [✕]`).
   - Toast is isolated inside closed Shadow DOM and does not block interaction with LeetCode.
   - If untouched for 8 seconds, toast automatically dismisses.
   - Click **✕**: toast dismisses immediately.
 - [ ] **Opening Share Modal**:
-  - Click **📸 Share Win** on the toast (or **📸 Share Last Win** in the toolbar popup):
+  - Click **Share Win** on the toast (or **Share Last Win** in the toolbar popup):
   - A modal dialog opens displaying a live scaled preview of the 1200x630 share card.
 - [ ] **Card Visual Composition**:
-  - **Header**: Shows `⚡ LEETCODE EFFECTS · VICTORY CARD`, Problem Title in bold clean typography, and Difficulty pill (green Easy, amber Medium, or red Hard).
+  - **Header**: Shows `LEETCODE EFFECTS · VICTORY CARD`, Problem Title in bold clean typography, and Difficulty pill (green Easy, amber Medium, or red Hard).
   - **Theme Strip**: Features the active theme's diagonal strip look (gradient or solid background, accent stripes, speed lines, halftone dots, and main victory shout e.g. `完了!` or `ACCEPTED`).
-  - **Stats Row**: 4 sleek boxes tracking Runtime (`2 ms`), Memory (`Beats 84.1%`), Streak (`🔥 5`), and Level/Rank (`Lv 4 Chunin`).
+  - **Stats Row**: 4 sleek boxes tracking Runtime (`2 ms`), Memory (`Beats 84.1%`), Streak (`5`), and Level/Rank (`Lv 4 Chunin`).
   - **Privacy Guarantee**: Verified that no user IDs, code, or personal data appear on the card.
 - [ ] **Privacy Mode Toggle**:
-  - Check **🔒 Hide problem name (Privacy Mode)** inside the share modal or in Settings:
+  - Check **Hide problem name (Privacy Mode)** inside the share modal or in Settings:
   - Verify card preview immediately updates: problem title replaces with `"LeetCode Problem"`.
   - Uncheck: problem title reappears.
 - [ ] **Clipboard Copy & Graceful Fallback**:
-  - Click **📋 Copy Image**:
-  - If clipboard API is permitted in the browser: status banner displays `✅ Copied image to clipboard!`.
+  - Click **Copy Image**:
+  - If clipboard API is permitted in the browser: status banner displays `Copied image to clipboard!`.
   - Open an image editor (or paste into Slack, Discord, Twitter/X, or GitHub): confirm the full 1200x630 PNG pastes cleanly.
-  - If clipboard write fails: graceful fallback downloads the PNG automatically and shows `⬇️ Saved PNG to downloads (clipboard unavailable)`.
+  - If clipboard write fails: graceful fallback downloads the PNG automatically and shows `Saved PNG to downloads (clipboard unavailable)`.
 - [ ] **Direct Download**:
-  - Click **⬇️ Download PNG**:
+  - Click **Download PNG**:
   - File `leetcode-<slug>-win.png` downloads to the user's Downloads folder.
   - Verify downloaded image is exactly 1200x630 pixels.
 - [ ] **Keyboard & Dismiss**:
@@ -321,15 +321,15 @@ In the **Stats & Progression** section (`#progress`):
     - Inspect JSON: contains `type: "theme-pack"` with list of all custom themes.
 - [ ] **Import Single Theme (File Picker & Drag-and-Drop)**:
   - Drag and drop a `.lcfx.json` file onto the options page:
-    - Full-screen blue dashed dropzone overlay appears (`📥 Drop Theme File to Import`).
+    - Full-screen blue dashed dropzone overlay appears (`Drop Theme File to Import`).
     - Release file: Import Preview Dialog opens.
   - Test via button: Click **Import**, select file from disk:
     - Import Preview Dialog displays theme name, ID, author, tags, and media counts.
     - Displays live miniature strip previews for both **Wins** and **Losses**.
-    - Click **▶ Play Win** and **▶ Play Loss**: plays sound and animation preview.
+    - Click **Play Win** and **Play Loss**: plays sound and animation preview.
 - [ ] **Collision Handling**:
   - Import a theme with an ID that already exists in your library:
-    - Warning banner appears: `⚠️ ID Collision: Theme ID '...' already exists in your library.`
+    - Warning banner appears: `Note: ID Collision: Theme ID '...' already exists in your library.`
     - Select **Replace existing theme** and click **Install Theme**: replaces existing theme.
     - Re-import the same file and select **Keep both (save as copy)**: creates `<id>-copy` with `(Imported)` name suffix.
 - [ ] **Import Theme Pack**:
@@ -363,7 +363,7 @@ In the **Stats & Progression** section (`#progress`):
   - Type `reset` (lowercase): still rejected.
   - Type `RESET` and click confirm:
     - Dialog closes, progress resets to Level 1.
-    - Undo banner appears: `🕒 Previous progress backup available (reset). Valid for 10 minutes.`
+    - Undo banner appears: `Previous progress backup available (reset). Valid for 10 minutes.`
 - [ ] **10-Minute Undo**:
   - Click **↶ Undo Last Action** on the banner:
   - Previous progress is completely restored!
@@ -378,8 +378,8 @@ In the **Stats & Progression** section (`#progress`):
 ## 18. Accessibility and Photosensitivity
 - [ ] **First-Run Notice**:
   - Open Options page for the first time (or with fresh settings):
-  - An amber alert banner displays at the top: `⚠️ Visual Effects & Photosensitivity Notice`.
-  - Click **🛡️ Enable Safe Mode**: Safe mode checkbox is automatically checked and saved, and banner dismisses.
+  - An amber alert banner displays at the top: `Note: Visual Effects & Photosensitivity Notice`.
+  - Click **Enable Safe Mode**: Safe mode checkbox is automatically checked and saved, and banner dismisses.
   - Re-open options: notice does not reappear.
 - [ ] **Safe Mode Verification**:
   - In **Test it** panel: select Hard difficulty and click **Play Submission Animation**.

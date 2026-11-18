@@ -87,12 +87,12 @@ export function showShareToast(theme, view, settings) {
 
   const label = document.createElement('span');
   label.className = 'pill-label';
-  label.textContent = '🎉 Solved!';
+  label.textContent = 'Solved!';
 
   const btnShare = document.createElement('button');
   btnShare.type = 'button';
   btnShare.className = 'share-btn';
-  btnShare.textContent = '📸 Share Win';
+  btnShare.textContent = 'Share Win';
 
   const btnDismiss = document.createElement('button');
   btnDismiss.type = 'button';
@@ -115,14 +115,13 @@ export function showShareToast(theme, view, settings) {
   btnDismiss.addEventListener('click', dismiss);
 
   btnShare.addEventListener('click', () => {
-    clearTimeout(toastTimeout);
-    pill.style.display = 'none';
+    dismiss();
     openShareModal({
       theme,
       view,
       settings,
-      container: shadow,
-      onClose: dismiss,
+      container: document.body || document.documentElement,
+      onClose: () => {},
     });
   });
 

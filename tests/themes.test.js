@@ -35,28 +35,25 @@ test('huge theme library contains at least 30 themes across varied tags', () => 
   }
 });
 
-test('locked themes are correctly identified and respected by pickTheme', () => {
-  const unlockedTheme = { id: 'unlocked-1', name: 'Open', locked: false, accepted: { strip: { text: { main: 'Y' } } } };
-  const lockedTheme = { id: 'boss-fight', name: 'Boss', unlock: 'one_shot_hard', locked: true, accepted: { strip: { text: { main: 'B' } } } };
-  const pool = [lockedTheme, unlockedTheme];
+test('all themes are selectable and respected by pickTheme from the start without locking', () => {
+  const themeA = { id: 'theme-a', name: 'Theme A', accepted: { strip: { text: { main: 'A' } } } };
+  const themeB = { id: 'boss-fight', name: 'Boss Fight', accepted: { strip: { text: { main: 'B' } } } };
+  const pool = [themeA, themeB];
 
-  // In random mode, locked themes must never be picked if unlocked ones exist
-  const randomSettings = { themeMode: 'random' };
-  for (let i = 0; i < 20; i++) {
-    const picked = pickTheme(pool, randomSettings, 'accepted');
-    assert.equal(picked.id, 'unlocked-1');
-  }
-
-  // In fixed mode, requesting a locked theme falls back to an unlocked theme
-  const fixedLocked = { themeMode: 'fixed', acceptedThemeId: 'boss-fight' };
-  const fallback = pickTheme(pool, fixedLocked, 'accepted');
-  assert.equal(fallback.id, 'unlocked-1');
-
-  // Once unlocked, it can be chosen
-  const unlockedBoss = { ...lockedTheme, locked: false };
-  const unlockedPool = [unlockedBoss, unlockedTheme];
-  const chosen = pickTheme(unlockedPool, fixedLocked, 'accepted');
+  // In fixed mode, selecting any theme works directly
+  const fixedChoice = { themeMode: 'fixed', acceptedThemeId: 'boss-fight' };
+  const chosen = pickTheme(pool, fixedChoice, 'accepted');
   assert.equal(chosen.id, 'boss-fight');
+
+  // In random mode, all themes in the pool are selectable
+  const randomSettings = { themeMode: 'random' };
+  const pickedIds = new Set();
+  for (let i = 0; i < 50; i++) {
+    const picked = pickTheme(pool, randomSettings, 'accepted');
+    pickedIds.add(picked.id);
+  }
+  assert.ok(pickedIds.has('boss-fight'));
+  assert.ok(pickedIds.has('theme-a'));
 });
 
 test('buildBackground formats gradients and solid colors', () => {

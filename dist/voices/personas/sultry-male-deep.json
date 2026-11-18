@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "id": "sultry-male-deep",
+  "name": "Resonant Velvet Male",
+  "description": "A very deep, slow, smooth adult male voice with intimate, effortless confidence.",
+  "author": "LeetCode Effects",
+  "gender": "male",
+  "language": "en",
+  "style": "velvet",
+  "featured": true,
+  "direction": "Deep, resonant, low-register chest voice. Speak slowly with warm, relaxed confidence and a knowing smile. Never rushed or loud.",
+  "tags": [
+    "male",
+    "deep",
+    "smooth",
+    "mature",
+    "velvet",
+    "english",
+    "charming"
+  ],
+  "tts": {
+    "lang": "en-US",
+    "gender": "male",
+    "pitch": 0.92,
+    "rate": 0.92,
+    "hints": [
+      "Microsoft Ryan Online (Natural)",
+      "Guy",
+      "David",
+      "George",
+      "Google US English",
+      "Mark"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "text": "Accepted. You make brilliance look effortless."
+      },
+      {
+        "text": "Perfection. I knew you had that touch."
+      },
+      {
+        "text": "Smooth, elegant, and completely correct. Beautifully done."
+      },
+      {
+        "text": "Every test case passed. Outstanding work."
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "text": "First try. Flawless on the very first touch... stunning."
+      },
+      {
+        "text": "One single attempt. Never wasting a movement."
+      }
+    ],
+    "accepted_hard": [
+      {
+        "text": "A hard problem conquered. Power and patience look good on you."
+      },
+      {
+        "text": "You tamed that beast with absolute poise. Masterful."
+      }
+    ],
+    "rejected": [
+      {
+        "text": "Not quite yet. Take your time... we are in no rush."
+      },
+      {
+        "text": "A minor slip. Breathe, adjust, and run it again."
+      },
+      {
+        "text": "Close, but not quite. The anticipation makes it sweeter."
+      }
+    ],
+    "rejected_wrong_answer": [
+      {
+        "text": "Just a number out of place. Show them how it is done."
+      },
+      {
+        "text": "A little mismatch. Tease out the flaw and retry."
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "text": "Time ran out. Make the algorithm lean and fast."
+      },
+      {
+        "text": "A bit too slow. Optimize that inner loop."
+      }
+    ],
+    "rejected_memory_limit": [
+      {
+        "text": "Too much memory. Travel light, it suits you better."
+      },
+      {
+        "text": "Heavy allocations. Keep things tight and compact."
+      }
+    ],
+    "rejected_runtime_error": [
+      {
+        "text": "Something broke at runtime. Smooth it out and retry."
+      },
+      {
+        "text": "Index error. Guard those bounds with care."
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "text": "A slip of the syntax. Give the compiler what it wants."
+      },
+      {
+        "text": "The compiler resisted. Fix that token and try again."
+      }
+    ],
+    "mercy": [
+      {
+        "text": "Tough streak. Lean back, relax your shoulders, and conquer this next."
+      },
+      {
+        "text": "Rest your mind for just a second. Your skill hasn't dimmed at all."
+      }
+    ]
+  }
+}

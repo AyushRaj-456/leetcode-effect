@@ -51,6 +51,8 @@ export function safeSanitizePersona(raw) {
     gender: String(raw.gender || 'neutral').slice(0, 20),
     language: String(raw.language || 'en').slice(0, 10),
     style: String(raw.style || 'default').slice(0, 40),
+    featured: Boolean(raw.featured),
+    direction: typeof raw.direction === 'string' ? String(raw.direction).slice(0, 300) : undefined,
     tags: Array.isArray(raw.tags)
       ? raw.tags.map((t) => String(t || '').trim().slice(0, 30)).filter(Boolean).slice(0, 10)
       : [],
@@ -111,6 +113,14 @@ export function validatePersona(p) {
 
   if (p.description && hasMarkup(p.description)) {
     errors.push('description cannot contain HTML markup');
+  }
+
+  if (p.direction && hasMarkup(p.direction)) {
+    errors.push('direction cannot contain HTML markup');
+  }
+
+  if (typeof p.featured !== 'undefined' && typeof p.featured !== 'boolean') {
+    errors.push('featured must be a boolean');
   }
 
   if (!p.tts || typeof p.tts.lang !== 'string' || !p.tts.lang.trim()) {

@@ -12,11 +12,9 @@ Run these **in order**. Each one is also a standalone file in `prompts/`. Paste 
 | 06 | options-gallery | Searchable gallery, test panel |
 | 07 | studio-strip-editor | Custom strip designer + image upload |
 | 08 | custom-sounds | Upload, trim, record sounds |
-| 09 | game-engine-extensions | Rank-ups, unlocks, achievements (one streak) |
-| 10 | popup-stats | Popup, stats, optional HUD |
+| 10 | popup | Toolbar popup, quick theme & voice controls |
 | 11 | share-card | Shareable win image |
 | 12 | theme-import-export | Safe community theme sharing |
-| 13 | progress-backup | Backup, migration, race safety |
 | 14 | accessibility-and-safety | Flashing safety, screen readers |
 | 15 | testing-and-qa | Unit, e2e, CI |
 | 16 | release-chrome-web-store | Store-ready release |
@@ -233,43 +231,21 @@ Upload a sound, trim it, attach it to the accepted side of a custom theme, and h
 
 ---
 
-# 09 Game layer: rank-ups, unlocks, polish
+# 10 Toolbar popup and quick controls
 
-Read `CLAUDE.md` (especially the ONE STREAK rule), `docs/GAME_RULES.md`, then `src/engine/`.
-
-## Goal
-Make the game layer feel rewarding. Keep the engine pure and fully tested. **Do not add a daily streak or streak freeze.**
-
-## Tasks
-1. Rank-up and level-up get a full special strip (not just a banner): a gold variant of the active theme, with the rank name. Triggered by `levelUp` and `rankUp` effects with a priority order: rankUp > achievement > levelUp > combo.
-2. Combo escalation visuals: tiers change the strip accent and speed-line intensity (x2 subtle, 5 fire, 10 lightning, 20 legendary). Document them.
-3. Unlock gating: themes with `"unlock": "<achievement id>"` show locked until the engine's `state.unlocked.themes` contains them. Implement a helper `isThemeUnlocked(theme, state)` with tests.
-4. Add 15 more achievements (declarative only): e.g. solve 5 Hards, solve 3 in a row without a failure, accepted at runtime percentile 100, comeback after 10 failures, solved all difficulty tiers, midnight solver, first solve in each of 5 topics (only if topic is available without extra permissions; otherwise skip), solve 25 Mediums, etc. Add matching condition keys with tests.
-5. Add `schemaVersion` migration: `migrateState(oldState)` with tests, so future changes never wipe progress.
-6. Re-check XP balance with a simulation script `scripts/simulate.mjs` that prints XP and level after N solves for typical players. Adjust `config.js` if the curve feels off. Report the table.
-7. Mercy lines: expand to 20 encouraging lines, picked without repeating the last one.
-
-## Acceptance
-All new logic is covered by tests, `npm test` passes, and existing saved state migrates without loss.
-
----
-
-# 10 Popup and stats view
-
-Read `CLAUDE.md`, `docs/SPEC.md`, `docs/GAME_RULES.md`. Look at `src/popup/`.
+Read `CLAUDE.md`, `docs/SPEC.md`, `docs/ARCHITECTURE.md`. Look at `src/popup/`.
 
 ## Goal
-A fast, good-looking toolbar popup and a richer stats section.
+A fast, good-looking toolbar popup for quick access to audio and theme controls.
 
 ## Tasks
-1. Popup: rank name, level, XP bar, streak and best streak, solved count, quick mute toggle, quick theme switch (accepted and rejected dropdowns), "Preview" button, link to settings.
-2. Stats section on the options page: solved by difficulty (simple bar chart in SVG or CSS), total failures, accept ratio, achievements grid with locked and unlocked states and tooltips for how to earn each.
+1. Popup: quick mute toggle, voice toggle, quick theme switch (accepted and rejected dropdowns), "Preview" button, "Share last win" button, link to settings.
+2. Clean typography using system font stack, high contrast WCAG AA, dark and light mode support.
 3. Subscribe to `chrome.storage.onChanged` so open popup and options stay in sync.
-4. On the LeetCode page, add an optional tiny HUD (setting, off by default) that shows streak and level in a corner inside the Shadow DOM, non-intrusive and draggable.
-5. Empty states with clear next steps (e.g. "Solve your first problem to start your streak").
+4. Pure effects: no gamification or progress tracking (no XP, level, streak, rank, or mini HUD).
 
 ## Acceptance
-Popup opens instantly, matches the manga identity, works in dark mode, and updates live after a submission.
+Popup opens instantly, works smoothly in dark and light mode, and updates settings in real time.
 
 ---
 
@@ -282,7 +258,7 @@ After an Accepted result, let the user generate a shareable image of their win.
 
 ## Tasks
 1. Add a small "Share" button that appears for a few seconds after an accepted animation (inside the Shadow DOM), and also a "Last win" share button in the popup.
-2. Render a 1200x630 PNG with `<canvas>`: the active theme's strip look, problem title, difficulty, runtime and memory percentile, streak, level and rank. No usernames or code, nothing else from the page.
+2. Render a 1200x630 PNG with `<canvas>`: the active theme's strip look, problem title, difficulty, runtime and memory percentile. No usernames, code, or personal data.
 3. Actions: Download PNG, Copy image to clipboard (`navigator.clipboard.write`), with graceful fallback to download if clipboard is unavailable.
 4. Respect fonts: only the allowed font stacks. Handle Japanese text.
 5. Make the card layout a pure function of data so it can be unit tested for text fitting.
@@ -313,26 +289,6 @@ Exported themes re-import identically, malicious files are rejected with a frien
 
 ---
 
-# 13 Progress backup and safety
-
-Read `CLAUDE.md`, `docs/GAME_RULES.md`. Look at `src/shared/storage.js`, `src/options/options.js`.
-
-## Goal
-Players never lose progress.
-
-## Tasks
-1. Strengthen export/import: include `schemaVersion`, a checksum, and run `migrateState`. Reject corrupted files with a clear message and never overwrite valid state on failure.
-2. Before any import or reset, automatically keep one local "previous state" backup and offer "Undo last import/reset" for 10 minutes.
-3. Optional `chrome.storage.sync` mirror of a compact state (XP, level, streak, solved slugs only, respecting the 100 KB limit and per-item limits) behind a setting, off by default, with conflict resolution "keep higher XP".
-4. Prevent cross-tab write races: serialize state writes using a simple versioned compare-and-set in `saveState`, with retry.
-5. Reset progress needs a typed confirmation word.
-6. Tests for migration, checksum, merge logic and race handling.
-
-## Acceptance
-Import a deliberately corrupted file and see nothing lost. Two tabs submitting at once never lose an XP update (describe how you tested it).
-
----
-
 # 14 Accessibility and photosensitivity
 
 Read `CLAUDE.md`, `docs/SPEC.md`. Look at `src/content/renderer.js`, `src/options/`.
@@ -343,7 +299,7 @@ Everyone can enjoy it safely.
 ## Tasks
 1. Audit the renderer for flashes: nothing may flash more than 3 times per second or cover a large area at high contrast. Make the Hard flash a soft pulse. Document the analysis in `docs/ACCESSIBILITY.md`.
 2. Honor `prefers-reduced-motion` automatically and add a "Safe mode" setting: no shake, no flash, no speed-line rotation, shorter duration.
-3. Screen reader support: while the animation plays, announce the verdict through a visually hidden `aria-live="polite"` region (e.g. "Accepted. Beats 98.7 percent. Combo times three.").
+3. Screen reader support: while the animation plays, announce the verdict through a visually hidden `aria-live="polite"` region (e.g. "Accepted. Runtime 45 milliseconds, beats 98.7 percent.").
 4. Keyboard: Esc skips, and make sure focus is never trapped or stolen from the LeetCode editor. The overlay must not intercept typing.
 5. Color contrast: check every preset's text vs strip background at AA for large text. Add `npm run themes:contrast` and fix failing presets.
 6. Options page: full keyboard and screen-reader pass, labels, headings, focus order, high contrast mode.

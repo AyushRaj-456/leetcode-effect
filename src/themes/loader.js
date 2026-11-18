@@ -12,30 +12,16 @@ export async function loadPresets() {
   return presetCache;
 }
 
-export function isThemeUnlocked(theme, state) {
-  if (!theme || !theme.unlock) return true;
-  if (!state) return false;
-  const unlockedThemes = state.unlocked?.themes || [];
-  if (unlockedThemes.includes(theme.id)) return true;
-  const achievements = state.achievements || [];
-  if (achievements.includes(theme.unlock)) return true;
-  return false;
-}
-
-export async function loadAllThemes(settings = {}, state = null) {
+export async function loadAllThemes(settings = {}) {
   const presets = await loadPresets();
   const custom = (settings.customThemes || []).filter((t) => validateTheme(t).ok);
-  const all = [...presets, ...custom];
-
-  return all.map((t) => ({ ...t, locked: !isThemeUnlocked(t, state) }));
+  return [...presets, ...custom];
 }
 
 export function pickTheme(themes, settings = {}, side = 'accepted', verdict = null) {
   if (!themes.length) return null;
   if (settings.themeMode === 'random') {
-    const unlocked = themes.filter((t) => !t.locked);
-    const pool = unlocked.length ? unlocked : themes;
-    return pool[Math.floor(Math.random() * pool.length)];
+    return themes[Math.floor(Math.random() * themes.length)];
   }
   let id;
   if (side === 'accepted') {
@@ -44,10 +30,10 @@ export function pickTheme(themes, settings = {}, side = 'accepted', verdict = nu
     id = (verdict && settings.verdictThemes?.[verdict]) || settings.rejectedThemeId;
   }
   const found = themes.find((t) => t.id === id);
-  if (found && !found.locked) return found;
+  if (found) return found;
   if (side !== 'accepted' && id !== settings.rejectedThemeId) {
     const fallback = themes.find((t) => t.id === settings.rejectedThemeId);
-    if (fallback && !fallback.locked) return fallback;
+    if (fallback) return fallback;
   }
-  return themes.find((t) => !t.locked) || themes[0];
+  return themes[0];
 }

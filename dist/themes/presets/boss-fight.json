@@ -5,7 +5,6 @@
   "description": "Intense crimson boss fight finish with heavy impact and sword crest.",
   "author": "LeetCode Effects",
   "version": "1.0.0",
-  "unlock": "one_shot_hard",
   "tags": ["rpg", "boss", "hard-mode"],
   "accepted": {
     "strip": {

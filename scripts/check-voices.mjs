@@ -19,7 +19,7 @@ let errorsCount = 0;
 let warningsCount = 0;
 
 if (!fs.existsSync(indexPath)) {
-  console.error('❌ voices/index.json does not exist.');
+  console.error('FAIL: voices/index.json does not exist.');
   process.exit(1);
 }
 
@@ -31,13 +31,13 @@ const dirIds = dirFiles.map((f) => f.replace(/\.json$/, ''));
 // 1. Check index sync
 for (const id of indexPersonas) {
   if (!dirIds.includes(id)) {
-    console.error(`❌ voices/index.json lists '${id}', but voices/personas/${id}.json is missing.`);
+    console.error(`FAIL: voices/index.json lists '${id}', but voices/personas/${id}.json is missing.`);
     errorsCount++;
   }
 }
 for (const id of dirIds) {
   if (!indexPersonas.includes(id)) {
-    console.error(`❌ voices/personas/${id}.json exists, but is not listed in voices/index.json.`);
+    console.error(`FAIL: voices/personas/${id}.json exists, but is not listed in voices/index.json.`);
     errorsCount++;
   }
 }
@@ -52,14 +52,14 @@ for (const file of dirFiles) {
   try {
     persona = JSON.parse(fs.readFileSync(filePath, 'utf8'));
   } catch (err) {
-    console.error(`❌ ${file}: Invalid JSON syntax - ${err.message}`);
+    console.error(`FAIL: ${file}: Invalid JSON syntax - ${err.message}`);
     errorsCount++;
     continue;
   }
 
   const res = validatePersona(persona);
   if (!res.ok) {
-    console.error(`❌ ${persona.id || file}: Validation failed:`);
+    console.error(`FAIL: ${persona.id || file}: Validation failed:`);
     for (const e of res.errors) console.error(`    - ${e}`);
     errorsCount++;
   }
@@ -73,16 +73,16 @@ for (const file of dirFiles) {
         if (src.startsWith('assets/')) {
           const clipOnDisk = path.join(root, src);
           if (!fs.existsSync(clipOnDisk)) {
-            console.error(`❌ ${persona.id} (${cat}): Referenced clip missing on disk: ${src}`);
+            console.error(`FAIL: ${persona.id} (${cat}): Referenced clip missing on disk: ${src}`);
             errorsCount++;
           } else {
             const stat = fs.statSync(clipOnDisk);
             if (stat.size > 80 * 1024) {
-              console.warn(`⚠️  ${persona.id} (${cat}): Clip ${src} is ${(stat.size / 1024).toFixed(1)} KB (target under 80 KB).`);
+              console.warn(`WARN:  ${persona.id} (${cat}): Clip ${src} is ${(stat.size / 1024).toFixed(1)} KB (target under 80 KB).`);
               warningsCount++;
             }
             if (!licensingText.includes(src)) {
-              console.warn(`⚠️  ${persona.id} (${cat}): Clip ${src} not mentioned in assets/LICENSING.md.`);
+              console.warn(`WARN:  ${persona.id} (${cat}): Clip ${src} not mentioned in assets/LICENSING.md.`);
               warningsCount++;
             }
           }
@@ -94,13 +94,13 @@ for (const file of dirFiles) {
 
 console.log(`\nVerified ${dirFiles.length} voice personas.`);
 if (warningsCount > 0) {
-  console.log(`⚠️  ${warningsCount} warnings found.`);
+  console.log(`WARN:  ${warningsCount} warnings found.`);
 }
 
 if (errorsCount > 0) {
-  console.error(`\n❌ Failed with ${errorsCount} errors.\n`);
+  console.error(`\nFAIL: Failed with ${errorsCount} errors.\n`);
   process.exit(1);
 } else {
-  console.log('✅ All voice personas and clips valid!\n');
+  console.log('PASS: All voice personas and clips valid!\n');
   process.exit(0);
 }

@@ -1,13 +1,13 @@
-import { getSettings, saveSettings, getState, onStorageChanged, getLastWin } from '../shared/storage.js';
-import { progressInLevel, rankForLevel } from '../engine/xp.js';
+import { getSettings, saveSettings, onStorageChanged, getLastWin } from '../shared/storage.js';
 import { loadAllThemes } from '../themes/loader.js';
 import { play } from '../content/renderer.js';
-import { playSound } from '../content/audio.js';
+import { playSound, playVoiceLine } from '../content/audio.js';
+import { loadPersonas } from '../voice/loader.js';
+import { pickVoiceLine } from '../voice/selector.js';
 import { openShareModal } from '../share/modal.js';
 
 const $ = (id) => document.getElementById(id);
 
-let state = null;
 let settings = null;
 let themes = [];
 
@@ -15,46 +15,24 @@ const SAMPLE_VIEW = {
   problem: 'Two Sum',
   difficulty: 'Easy',
   verdict: 'accepted',
-  verdictLabel: 'ACCEPTED',
+  verdictLabel: 'Accepted',
   runtime: '2 ms',
   runtimePercentile: 98.4,
   memoryPercentile: 84.1,
-  streak: 3,
-  level: 1,
   attempt: 1,
 };
-const SAMPLE_EFFECTS = [{ type: 'xp', amount: 16 }, { type: 'combo', count: 3, label: 'COMBO x3' }];
 
 async function refreshUI() {
-  [state, settings] = await Promise.all([getState(), getSettings()]);
-  themes = await loadAllThemes(settings, state);
+  settings = await getSettings();
+  themes = await loadAllThemes(settings);
 
-  // Header & XP
-  const p = progressInLevel(state.xp);
-  const rank = rankForLevel(state.level);
-  $('rank').textContent = rank.name;
-  $('level').textContent = `Lv ${state.level}`;
-  $('fill').style.width = `${Math.min(100, Math.max(0, Math.round(p.ratio * 100)))}%`;
-  $('xp').textContent = `${p.current.toLocaleString()} / ${p.needed.toLocaleString()} XP to Level ${state.level + 1}`;
-
-  // Empty state check
-  const emptyStateEl = $('emptyState');
-  if (emptyStateEl) {
-    emptyStateEl.style.display = state.counters.totalSolved === 0 ? 'block' : 'none';
-  }
-
-  // Stats
-  $('streak').textContent = state.streak;
-  $('best').textContent = state.bestStreak;
-  $('solved').textContent = state.counters.totalSolved;
-
-  // Mute
-  $('muted').checked = !!settings.muted;
+  // Mute & Voice
+  if ($('muted')) $('muted').checked = !!settings.muted;
+  if ($('voiceEnabled')) $('voiceEnabled').checked = !!settings.voiceEnabled;
 
   // Themes dropdowns
-  const unlockedThemes = themes.filter((t) => !t.locked);
-  populateSelect($('popupAcceptedTheme'), unlockedThemes, settings.acceptedThemeId);
-  populateSelect($('popupRejectedTheme'), unlockedThemes, settings.rejectedThemeId);
+  populateSelect($('popupAcceptedTheme'), themes, settings.acceptedThemeId);
+  populateSelect($('popupRejectedTheme'), themes, settings.rejectedThemeId);
 }
 
 function populateSelect(selectEl, themeList, currentId) {
@@ -76,6 +54,10 @@ function populateSelect(selectEl, themeList, currentId) {
     settings = await saveSettings({ muted: e.target.checked });
   });
 
+  $('voiceEnabled')?.addEventListener('change', async (e) => {
+    settings = await saveSettings({ voiceEnabled: e.target.checked });
+  });
+
   $('popupAcceptedTheme')?.addEventListener('change', async (e) => {
     settings = await saveSettings({ acceptedThemeId: e.target.value });
   });
@@ -89,7 +71,7 @@ function populateSelect(selectEl, themeList, currentId) {
     if (!lastWin) {
       const notice = $('popupNotice');
       if (notice) {
-        notice.textContent = '🥋 No wins recorded yet! Solve a problem on LeetCode first.';
+        notice.textContent = 'No wins recorded yet! Solve a problem on LeetCode first.';
         notice.style.display = 'block';
         setTimeout(() => {
           notice.style.display = 'none';
@@ -112,17 +94,76 @@ function populateSelect(selectEl, themeList, currentId) {
   $('btnPreview')?.addEventListener('click', async () => {
     const activeTheme = themes.find((t) => t.id === settings.acceptedThemeId) || themes[0];
     if (activeTheme?.accepted) {
-      playSound(activeTheme.accepted.sound, settings);
-      await play('accepted', activeTheme.accepted, { ...SAMPLE_VIEW, streak: state.streak, level: state.level }, {
+      const voiceOn = settings.voiceEnabled && settings.voiceLayering !== 'sfx-only';
+      if (settings.voiceLayering !== 'voice-only' || !settings.voiceEnabled) {
+        playSound(activeTheme.accepted.sound, settings);
+      }
+
+      let voicePromise = null;
+      if (voiceOn) {
+        const personas = await loadPersonas(settings);
+        const pick = pickVoiceLine({
+          personas,
+          selectedIds: settings.voiceIds,
+          mode: settings.voiceMode,
+          side: 'accepted',
+          view: SAMPLE_VIEW,
+          effects: [],
+          overrides: settings.voiceOverrides,
+        });
+        if (pick) {
+          const delay = settings.voiceLayering === 'both' ? 350 : 0;
+          voicePromise = new Promise((resolve) => {
+            setTimeout(async () => {
+              try {
+                await playVoiceLine(pick, settings);
+              } finally {
+                resolve();
+              }
+            }, delay);
+          });
+        }
+      }
+
+      await play('accepted', activeTheme.accepted, SAMPLE_VIEW, {
         settings,
-        effects: SAMPLE_EFFECTS,
+        effects: [],
+        holdUntil: voicePromise,
       });
     }
   });
 
-  $('settings')?.addEventListener('click', () => {
-    chrome.runtime.openOptionsPage();
+  // Theme collapse / expand toggle
+  const btnToggleThemes = $('btnToggleThemes');
+  const themeSelectGroup = $('themeSelectGroup');
+  const themeToggleState = $('themeToggleState');
+
+  btnToggleThemes?.addEventListener('click', () => {
+    const isExpanded = btnToggleThemes.getAttribute('aria-expanded') === 'true';
+    const nextState = !isExpanded;
+    btnToggleThemes.setAttribute('aria-expanded', String(nextState));
+    if (themeSelectGroup) {
+      themeSelectGroup.hidden = !nextState;
+    }
+    if (themeToggleState) {
+      themeToggleState.textContent = nextState ? 'Hide ▲' : 'Show ▼';
+    }
   });
+
+  const openOptionsPage = (hash = '') => {
+    const page = hash ? `options.html#${hash}` : 'options.html';
+    const targetUrl = chrome.runtime?.getURL ? chrome.runtime.getURL(page) : page;
+    if (chrome.tabs && chrome.tabs.create) {
+      chrome.tabs.create({ url: targetUrl });
+    } else if (chrome.runtime?.openOptionsPage) {
+      chrome.runtime.openOptionsPage();
+    } else {
+      window.open(targetUrl);
+    }
+  };
+
+  $('btnCustomize')?.addEventListener('click', () => openOptionsPage('studio'));
+  $('settings')?.addEventListener('click', () => openOptionsPage());
 
   onStorageChanged(() => {
     refreshUI();

@@ -4,7 +4,8 @@ const FEMALE_NAMES = [
   'ayumi', 'haruka', 'sayaka', 'amelie', 'anna', 'milena', 'lekha', 'ava',
   'allison', 'serena', 'susan', 'veena', 'heera', 'kalpana', 'yuna', 'sun-hi',
   'zira', 'hazel', 'eva', 'katja', 'hortense', 'julie', 'hedda', 'elsa',
-  'helena', 'cosimo', 'chitra',
+  'helena', 'cosimo', 'chitra', 'libby', 'sonia', 'maisie', 'kate', 'stephanie',
+  'mia', 'alice',
   'google uk english female', 'google us english', 'google 日本語', 'google français',
   'google español', 'google deutsch', 'google हिन्दी', 'google 한국의',
   '#female',
@@ -80,6 +81,16 @@ export function scoreVoice(voice, want = {}) {
     else if (isFem) score -= 6;
   }
 
+  // Quality preference for natural, neural, or British voices
+  if (name.includes('natural') || name.includes('online (natural)')) {
+    score += 4;
+  }
+  if (wantLang === 'en-gb' && want.gender === 'female') {
+    if (name.includes('uk') || name.includes('united kingdom') || name.includes('great britain') || name.includes('british')) {
+      score += 3;
+    }
+  }
+
   // On-device locality bonus
   if (voice.localService) {
     score += 2;
@@ -117,18 +128,19 @@ export function pickVoice(voices, want = {}) {
  */
 export function getVoiceInstallHelp(lang = 'en', platform = '') {
   const p = platform.toLowerCase() || (typeof navigator !== 'undefined' ? (navigator.userAgent || '').toLowerCase() : '');
+  const langLabel = lang ? ` for ${lang}` : '';
 
   if (p.includes('win')) {
-    return 'Windows: Open Settings > Time & Language > Speech > "Add voices" to install additional language packs.';
+    return `Windows: Open Settings > Time & Language > Speech > "Add voices" to install additional language packs${langLabel}.`;
   }
   if (p.includes('mac') || p.includes('iphone') || p.includes('ipad')) {
-    return 'macOS: Open System Settings > Accessibility > Spoken Content > System Voice > "Manage Voices" to download high-quality voices.';
+    return `macOS: Open System Settings > Accessibility > Spoken Content > System Voice > "Manage Voices" to download high-quality voices${langLabel}.`;
   }
   if (p.includes('cros') || p.includes('chromebook')) {
-    return 'ChromeOS: Open Settings > Accessibility > Text-to-Speech > Speech engines to install TTS voice data.';
+    return `ChromeOS: Open Settings > Accessibility > Text-to-Speech > Speech engines to install TTS voice data${langLabel}.`;
   }
   if (p.includes('android')) {
-    return 'Android: Open Settings > System > Languages & input > Text-to-speech output > Google TTS settings > "Install voice data".';
+    return `Android: Open Settings > System > Languages & input > Text-to-speech output > Google TTS settings > "Install voice data"${langLabel}.`;
   }
-  return 'To hear this persona, install a Text-to-Speech voice pack for this language in your operating system speech settings.';
+  return `To hear this persona${langLabel}, install a Text-to-Speech voice pack for this language in your operating system speech settings.`;
 }

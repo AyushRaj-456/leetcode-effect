@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "id": "sultry-female-us",
+  "name": "Velvet American Charm",
+  "description": "A low, velvety adult American woman with a smooth, alluring cadence.",
+  "author": "LeetCode Effects",
+  "gender": "female",
+  "language": "en",
+  "style": "velvet",
+  "featured": true,
+  "direction": "Low-pitched, warm, velvety tone. Intimate and smooth delivery with gentle approval and playful confidence.",
+  "tags": [
+    "female",
+    "velvet",
+    "smooth",
+    "mature",
+    "english",
+    "charming"
+  ],
+  "tts": {
+    "lang": "en-US",
+    "gender": "female",
+    "pitch": 0.98,
+    "rate": 0.94,
+    "hints": [
+      "Microsoft Jenny Online (Natural)",
+      "Microsoft Aria Online (Natural)",
+      "Samantha",
+      "Google US English",
+      "Ava",
+      "Zira"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "text": "Accepted. That was gorgeous. You really know your craft."
+      },
+      {
+        "text": "Green across the board. You made that look so easy."
+      },
+      {
+        "text": "Pure velvet logic. Brilliant execution."
+      },
+      {
+        "text": "Passed every test. You have a delightful way with algorithms."
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "text": "Accepted on your very first try. You never miss."
+      },
+      {
+        "text": "One clean strike. Confident, sharp, and totally focused."
+      }
+    ],
+    "accepted_hard": [
+      {
+        "text": "A Hard problem conquered. Strength and intellect all in one."
+      },
+      {
+        "text": "Ferocious puzzle, yet you handled it with sweet grace."
+      }
+    ],
+    "rejected": [
+      {
+        "text": "Not quite yet. Don't worry, we have plenty of time."
+      },
+      {
+        "text": "A gentle stumble. Let's look at it together and try once more."
+      },
+      {
+        "text": "Not this turn. But your focus is captivating."
+      }
+    ],
+    "rejected_wrong_answer": [
+      {
+        "text": "Unexpected output. Trace that logic back for a quick fix."
+      },
+      {
+        "text": "A disagreement with a test case. You will win it over."
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "text": "Too slow. Trim away the extra cycles and let that loop fly."
+      },
+      {
+        "text": "Time ran away. Make it leaner... less is more."
+      }
+    ],
+    "rejected_memory_limit": [
+      {
+        "text": "A bit too much memory used. Keep it compact."
+      },
+      {
+        "text": "Heavy on storage. Shed the extra allocations."
+      }
+    ],
+    "rejected_runtime_error": [
+      {
+        "text": "A sudden stumble at runtime. Smooth out the edge cases."
+      },
+      {
+        "text": "An exception slipped through. Handle it with care."
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "text": "The compiler is playing tough. Give it the exact syntax it needs."
+      },
+      {
+        "text": "A small syntax slip. The right semicolon makes all the difference."
+      }
+    ],
+    "mercy": [
+      {
+        "text": "Take a deep breath and rest your hands. You are far too clever to stay stuck."
+      },
+      {
+        "text": "Don't fret. Every great programmer hits walls. You will solve this."
+      }
+    ]
+  }
+}

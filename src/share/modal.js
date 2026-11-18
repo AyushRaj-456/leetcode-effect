@@ -44,17 +44,20 @@ export async function openShareModal(options = {}) {
     background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px);
     display: flex; align-items: center; justify-content: center;
     padding: 16px; box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif;
+    pointer-events: auto !important;
   `;
 
   // Modal Dialog
   const dialog = document.createElement('div');
   dialog.className = 'share-modal-dialog';
+  dialog.setAttribute('tabindex', '-1');
   dialog.style.cssText = `
     background: #15161c; color: #f1efe8;
     border: 3px solid #f1efe8; box-shadow: 8px 8px 0 #000;
     width: 100%; max-width: 680px; max-height: 90vh;
     display: flex; flex-direction: column; overflow: hidden;
     border-radius: 4px; box-sizing: border-box;
+    pointer-events: auto !important; outline: none;
   `;
 
   // Header
@@ -96,7 +99,7 @@ export async function openShareModal(options = {}) {
   chkHide.type = 'checkbox';
   chkHide.checked = !!currentSettings.hideProblemName;
   const chkLabel = document.createElement('span');
-  chkLabel.textContent = '🔒 Hide problem name (Privacy Mode)';
+  chkLabel.textContent = 'Hide problem name (Privacy Mode)';
   toggleRow.append(chkHide, chkLabel);
 
   // Card Preview image container
@@ -129,7 +132,7 @@ export async function openShareModal(options = {}) {
 
   const btnCopy = document.createElement('button');
   btnCopy.type = 'button';
-  btnCopy.textContent = '📋 Copy Image';
+  btnCopy.textContent = 'Copy Image';
   btnCopy.style.cssText = `
     background: #1f4bff; color: #fff; border: 2px solid #f1efe8;
     padding: 8px 16px; font-size: 13px; font-weight: 800; cursor: pointer;
@@ -138,7 +141,7 @@ export async function openShareModal(options = {}) {
 
   const btnDownload = document.createElement('button');
   btnDownload.type = 'button';
-  btnDownload.textContent = '⬇️ Download PNG';
+  btnDownload.textContent = 'Download PNG';
   btnDownload.style.cssText = `
     background: #2a2d3d; color: #f1efe8; border: 2px solid #f1efe8;
     padding: 8px 16px; font-size: 13px; font-weight: 800; cursor: pointer;
@@ -150,7 +153,15 @@ export async function openShareModal(options = {}) {
   overlay.appendChild(dialog);
   container.appendChild(overlay);
 
+  // Set focus to the modal dialog for accessibility and keyboard handling
+  try {
+    dialog.focus();
+  } catch {
+    // ignore
+  }
+
   let currentBlob = null;
+  let currentObjectUrl = null;
   const slug = view.slug || 'problem';
   const filename = `leetcode-${slug}-win.png`;
 
@@ -164,7 +175,11 @@ export async function openShareModal(options = {}) {
     renderCardToCanvas(layout, canvas, loadedImage);
     currentBlob = await canvasToBlob(canvas);
     if (currentBlob) {
-      previewImg.src = URL.createObjectURL(currentBlob);
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+      }
+      currentObjectUrl = URL.createObjectURL(currentBlob);
+      previewImg.src = currentObjectUrl;
     }
   }
 
@@ -196,36 +211,49 @@ export async function openShareModal(options = {}) {
     const res = await copyCardToClipboard(currentBlob, filename);
     btnCopy.disabled = false;
     if (res.method === 'clipboard') {
-      showStatus('✅ Copied image to clipboard!');
+      showStatus('Copied image to clipboard!');
     } else {
-      showStatus('⬇️ Saved PNG to downloads (clipboard unavailable)');
+      showStatus('Saved PNG to downloads (clipboard unavailable)');
     }
   });
 
   btnDownload.addEventListener('click', () => {
     if (!currentBlob) return;
     downloadBlob(currentBlob, filename);
-    showStatus('⬇️ Downloaded PNG!');
+    showStatus('Downloaded PNG!');
   });
 
   function close() {
-    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keydown', onKeyDown, true);
+    if (currentObjectUrl) {
+      URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl = null;
+    }
     overlay.remove();
     onClose();
   }
 
   function onKeyDown(e) {
     if (e.key === 'Escape') {
+      e.preventDefault();
       e.stopPropagation();
       close();
     }
   }
 
-  btnClose.addEventListener('click', close);
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) close();
+  btnClose.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    close();
   });
-  window.addEventListener('keydown', onKeyDown);
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    }
+  });
+  window.addEventListener('keydown', onKeyDown, true);
 
   return { close };
 }

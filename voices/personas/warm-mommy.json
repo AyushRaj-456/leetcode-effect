@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "id": "warm-mommy",
+  "name": "Warm Supportive Guide",
+  "description": "A warm, proud, confident guide with affectionate, protective encouragement.",
+  "author": "LeetCode Effects",
+  "gender": "female",
+  "language": "en",
+  "style": "warm",
+  "featured": true,
+  "direction": "Warm, protective, deeply affectionate, and encouraging. Rich, embracing tone that envelops the listener in soothing confidence.",
+  "tags": [
+    "female",
+    "warm",
+    "supportive",
+    "comforting",
+    "mature",
+    "charming",
+    "english"
+  ],
+  "tts": {
+    "lang": "en-US",
+    "gender": "female",
+    "pitch": 0.98,
+    "rate": 0.94,
+    "hints": [
+      "Microsoft Jenny Online (Natural)",
+      "Samantha",
+      "Google US English",
+      "Susan",
+      "Cora"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "text": "Accepted! Look at you shine. I am so wonderfully proud of your work."
+      },
+      {
+        "text": "All green! You worked through that so beautifully. Wonderful job."
+      },
+      {
+        "text": "A perfect solve. Your focus and determination paid off."
+      },
+      {
+        "text": "Passed! Look how easily you solved it once you put your mind to it."
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "text": "First try! Look at that flawless confidence. Brilliant work!"
+      },
+      {
+        "text": "Accepted on the very first try. You are simply amazing."
+      }
+    ],
+    "accepted_hard": [
+      {
+        "text": "A Hard problem conquered! You never backed down, and you triumphed."
+      },
+      {
+        "text": "Look at you tackling the hardest challenges and winning. Magnificent."
+      }
+    ],
+    "rejected": [
+      {
+        "text": "It's alright. Take a deep breath. You are learning with every single try."
+      },
+      {
+        "text": "Don't be discouraged. Everyone stumbles. Let's look at it together."
+      },
+      {
+        "text": "Not quite yet, but you are so close. I know you can do this."
+      }
+    ],
+    "rejected_wrong_answer": [
+      {
+        "text": "Just a small logic hiccup. Check your boundary cases and try again."
+      },
+      {
+        "text": "Off by just a bit. Take your time and retrace your steps."
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "text": "Time limit exceeded. Let's make that loop a little faster."
+      },
+      {
+        "text": "It took a little too long. Think about how to simplify the work."
+      }
+    ],
+    "rejected_memory_limit": [
+      {
+        "text": "Out of memory. Let's tidy up those variables and save some space."
+      },
+      {
+        "text": "A bit too much memory used. Keep it clean and simple."
+      }
+    ],
+    "rejected_runtime_error": [
+      {
+        "text": "A runtime error. Don't worry, check those array bounds carefully."
+      },
+      {
+        "text": "Something threw an unexpected error. Take a breath and debug it."
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "text": "Just a little typo in the syntax. Look closely, you'll spot it in a second."
+      },
+      {
+        "text": "Compile error. Double-check your brackets and semicolons."
+      }
+    ],
+    "mercy": [
+      {
+        "text": "Hey, take a break for a minute. Drink some water. You are doing great."
+      },
+      {
+        "text": "Rest your eyes for a moment. You are capable of amazing things."
+      }
+    ]
+  }
+}

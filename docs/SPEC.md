@@ -15,30 +15,27 @@ A LeetCode extension that reacts to submission results. It does not retheme the 
 - Choose a sound, or "random" for a different one each time. Volume, mute, preview.
 
 ## 2b. Voice personas
-- A spoken line on every result, from **personas**: deep male, calm female, cute Japanese girl, stoic Japanese male, calm Japanese female, sports commentator, robot, villain, narrator, grandma, Hindi hype, smooth operator, and more.
-- Users tick the voices they like; the extension picks one at random (or always the first), then a line matching the moment: first try, Hard problem, combo 5/10/20, level up, rank up, a specific failure, or a mercy line after 5 failures. Never the same line twice in a row.
+- A spoken line on every result, from **personas**: deep male, calm female, cute Japanese girl, stoic Japanese male, calm Japanese female, sports commentator, robot, villain, narrator, grandma, Hindi hype, smooth operator, and more (25 total).
+- Users tick the voices they like; the extension picks one at random (or always the first), then a line matching the moment: first try, Hard problem, a specific failure, or a mercy line after 5 failures. Never the same line twice in a row.
 - Layering choice: voice + sound effect, voice only, or sound effect only.
 - Recorded clips when available, browser text-to-speech otherwise. Full detail in `VOICE_PACKS.md`.
 - Bundled voices stay general-audience: no sexual or explicit content.
 
 ## 3. Theme library
-Many ready-made themes (strip look + accepted/rejected sounds), grouped by tag: Anime, Vintage, Cyberpunk, Minimal, Retro, Boss Fight, and more. One click to apply.
+Many ready-made themes (strip look + accepted/rejected sounds), grouped by tag: Anime, Vintage, Cyberpunk, Minimal, Retro, Boss Fight, and more. One click to apply. Every theme is free and unlocked from the start.
 
 ## 4. Custom studio
 - **Sounds:** upload audio for accepted and rejected.
-- **Voices:** build your own persona with your own recorded lines per category (see prompt 18).
+- **Voices:** build your own persona with your own recorded lines per category.
 - **Strip:** fixed size. Solid color or gradient, custom text, custom uploaded image displayed on the strip in a stylish way.
 
-## 5. Game layer (one streak)
-- Streak = consecutive accepted new solves; failure resets it. Escalating banners: COMBO x2, UNSTOPPABLE at 5, GODLIKE at 10, LEGENDARY at 20.
-- XP and levels (see `GAME_RULES.md`). Ranks: Genin, Chunin, Jonin, ANBU, Hokage, with a rank-up moment.
-- Achievements that can unlock themes and sounds.
-- Mercy line after 5 failures in a row.
-- Progress export and import.
+## 5. Pure effects (no gamification)
+- Pure submission effects extension: no XP, levels, ranks, achievements, streaks, or stored game progress. LeetCode already tracks user progress.
+- Lightweight in-memory session counters track per-problem attempts (for first-try lines) and consecutive failures (for mercy lines) strictly during the active page session; they are never saved to storage and never shown in the UI.
 
 ## 6. Sharing
-- Export and import a theme as one file.
-- Optional share card image (problem, runtime, streak).
+- Export and import a theme as one `.lcfx.json` file, or multiple themes as `.lcfx-pack.json`.
+- Share card image (problem, difficulty, runtime, memory percentile).
 
 ## Out of scope (do not build)
-Daily streak, streak freeze, XP loss, public leaderboards (needs a backend), changing LeetCode's theme.
+Gamification, progress tracking, XP, levels, ranks, achievements, streaks, daily streak, streak freeze, public leaderboards, changing LeetCode's theme.

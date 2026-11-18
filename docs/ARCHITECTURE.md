@@ -4,7 +4,7 @@
 LeetCode page (MAIN world)          Extension content script (isolated world)
 ┌────────────────────────┐          ┌─────────────────────────────────────────────┐
 │ page-hook.js           │ message  │ detector.js  -> event                       │
-│ patches fetch/XHR,     ├─────────►│ engine.js    -> (state', effects)           │
+│ patches fetch/XHR,     ├─────────►│ session.js   -> (in-memory attempt & mercy) │
 │ forwards /check/ JSON  │          │ loader.js    -> pick theme                  │
 └────────────────────────┘          │ renderer.js + audio.js -> play              │
                                     └─────────────────────────────────────────────┘
@@ -28,25 +28,27 @@ Status codes: 10 Accepted, 11 Wrong Answer, 12 Memory Limit, 13 Output Limit, 14
 }
 ```
 
-## Engine
-`applyEvent(state, event, config) -> { state, effects, duplicate }`, pure and tested. Effects: `xp`, `combo`, `achievement`, `levelUp`, `rankUp`, `streakBroken`, `mercy`, `resolve`.
+## Session tracking (in-memory)
+`src/content/session.js` maintains ephemeral in-memory counters for the active page:
+- `attemptsPerProblem`: Map of slug -> attempt count (determines `accepted_first_try` on attempt 1).
+- `failuresInARow`: count of consecutive rejections (triggers `mercy` effect when count >= 5).
+These are kept strictly in JavaScript memory during the tab session. They are never saved to storage and never displayed in the UI.
 
 ## Voice selection
-`src/voice/selector.js` (pure, tested) chooses persona + line from `(selectedIds, mode, side, view, effects, lastKey)`. `src/voice/tts-match.js` scores browser voices by language, gender hints and locality. `src/content/audio.js` plays a clip (`src`) or speaks the text. Personas live in `voices/personas/*.json` (listed in `voices/index.json`). See `VOICE_PACKS.md`.
+`src/voice/selector.js` (pure, tested) chooses persona + line from `(selectedIds, mode, side, view, effects, overrides, lastKey)`. `src/voice/tts-match.js` scores browser voices by language, gender hints and locality. `src/content/audio.js` plays a clip (`src`) or speaks the text. Personas live in `voices/personas/*.json` (listed in `voices/index.json`). See `VOICE_PACKS.md`.
 
 ## Rendering
 Closed Shadow DOM host on `document.documentElement`. Animation is CSS keyframes only. Theme strings go in with `textContent`; colors pass through `safeColor`.
 
 ## View data available to theme text templates
-`{problem} {difficulty} {verdict} {verdictLabel} {runtime} {runtimePercentile} {memoryPercentile} {streak} {level}`. Missing values render as an em dash. If `sub` uses `{runtimePercentile}` and it is null, `subFallback` is used.
+`{problem} {difficulty} {verdict} {verdictLabel} {runtime} {runtimePercentile} {memoryPercentile}`. Missing values render as an em dash. If `sub` uses `{runtimePercentile}` and it is null, `subFallback` is used.
 
 ## Storage
 | Data | Where |
 |---|---|
-| settings, state, custom theme JSON | `chrome.storage.local` |
+| settings, lastWin, custom theme & persona JSON | `chrome.storage.local` |
 | uploaded images and audio | IndexedDB `leetcode-effects/assets`, referenced as `idb:<uuid>` |
 | presets and bundled assets | extension files, referenced as `assets/...` |
 
 ## Known limits
-- Two tabs submitting at the same moment can race on state writes. Acceptable for now.
 - Audio may be blocked if the browser sees no recent user gesture. Submitting counts as one in practice.

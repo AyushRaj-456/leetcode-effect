@@ -95,7 +95,7 @@ for (const file of files) {
   const theme = JSON.parse(readFileSync(join(PRESETS_DIR, file), 'utf8'));
   const issues = checkThemeContrast(theme);
   if (issues.length > 0) {
-    console.log(`❌ ${file} (${theme.name}):`);
+    console.log(`FAIL: ${file} (${theme.name}):`);
     for (const issue of issues) {
       console.log(`   - [${issue.side}] text ${issue.textColor} on bg ${issue.bgColor} has contrast ${issue.ratio}:1 (min 3.0:1)`);
     }
@@ -107,6 +107,6 @@ if (totalIssues > 0) {
   console.log(`\nFound ${totalIssues} contrast issue(s).`);
   process.exit(1);
 } else {
-  console.log(`\n✅ All ${files.length} presets pass WCAG AA contrast for large text!`);
+  console.log(`\nPASS: All ${files.length} presets pass WCAG AA contrast for large text!`);
   process.exit(0);
 }

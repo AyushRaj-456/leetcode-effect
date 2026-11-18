@@ -281,11 +281,24 @@ export const BUILTIN_SOUND_METADATA = [
   { id: 'buzzer-deny', label: 'Access Denied Buzzer', category: 'Defeat' },
 ];
 
+let speechKeepAliveInterval = null;
+let activeUtterance = null;
+
+function clearSpeechKeepAlive() {
+  if (speechKeepAliveInterval) {
+    clearInterval(speechKeepAliveInterval);
+    speechKeepAliveInterval = null;
+  }
+}
+
 /**
  * Stops all currently playing audio with a short, smooth fade-out (60ms).
- * Cancels any active SpeechSynthesis utterance.
+ * Cancels any active SpeechSynthesis utterance and resets timers.
  */
 export function stopAudio() {
+  clearSpeechKeepAlive();
+  activeUtterance = null;
+
   if (ctx && ctx.state !== 'closed') {
     const now = ctx.currentTime;
     for (const gain of activeGainNodes) {
@@ -311,8 +324,10 @@ export function stopAudio() {
   }
   activeAudioElements.clear();
 
-  if (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking) {
-    try { speechSynthesis.cancel(); } catch { /* ignore */ }
+  if (typeof speechSynthesis !== 'undefined') {
+    try {
+      speechSynthesis.cancel();
+    } catch { /* ignore */ }
   }
 }
 
@@ -418,17 +433,80 @@ function loadVoices() {
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-/** tts: { lang, gender, hints[], pitch, rate, localOnly } */
+/**
+ * Calculates a generous estimated duration (ms) for spoken text based on length and speaking rate.
+ * Uses ~14 characters/sec average speech rate with safety buffer and bounds (2.5s min, 20s max).
+ */
+export function calcSpeechEstimate(text = '', rate = 1) {
+  const chars = String(text || '').trim().length;
+  const clampedRate = clamp(Number(rate) || 1, 0.5, 2);
+  const estimatedSeconds = (chars / (14 * clampedRate)) * 2 + 2.5;
+  return Math.min(20, Math.max(2.5, estimatedSeconds)) * 1000;
+}
+
+/** tts: { lang, gender, hints[], pitch, rate, localOnly }
+ * Returns a Promise that resolves when the voice line finishes speaking, errors, or times out.
+ */
 export async function speak(text, tts = {}, volume = 0.8) {
-  if (!('speechSynthesis' in window)) return;
-  const voice = pickVoice(await loadVoices(), tts);
-  const u = new SpeechSynthesisUtterance(String(text).slice(0, 120));
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  const textStr = String(text || '').slice(0, 160).trim();
+  if (!textStr) return;
+
+  const voices = await loadVoices();
+  const voice = pickVoice(voices, tts);
+  const u = new SpeechSynthesisUtterance(textStr);
   if (voice) { u.voice = voice; u.lang = voice.lang; } else if (tts.lang) u.lang = tts.lang;
   u.pitch = clamp(tts.pitch ?? 1, 0, 2);
   u.rate = clamp(tts.rate ?? 1, 0.5, 2);
   u.volume = clamp(volume, 0, 1);
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
+
+  clearSpeechKeepAlive();
+  try {
+    speechSynthesis.cancel();
+  } catch { /* ignore */ }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let estimateTimer = null;
+    let hardCapTimer = null;
+
+    const cleanup = () => {
+      if (settled) return;
+      settled = true;
+      clearSpeechKeepAlive();
+      clearTimeout(estimateTimer);
+      clearTimeout(hardCapTimer);
+      if (activeUtterance === u) {
+        activeUtterance = null;
+      }
+      resolve();
+    };
+
+    u.onend = cleanup;
+    u.onerror = cleanup;
+
+    // Safety net: estimated duration fallback
+    const estMs = calcSpeechEstimate(textStr, u.rate);
+    estimateTimer = setTimeout(cleanup, estMs);
+
+    // Hard cap 20s
+    hardCapTimer = setTimeout(cleanup, 20000);
+
+    // Chrome keep-alive workaround
+    speechKeepAliveInterval = setInterval(() => {
+      if (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking) {
+        speechSynthesis.pause();
+        speechSynthesis.resume();
+      }
+    }, 5000);
+
+    activeUtterance = u;
+    try {
+      speechSynthesis.speak(u);
+    } catch {
+      cleanup();
+    }
+  });
 }
 
 /** Name of the browser voice a persona will actually use (shown in settings). */
@@ -455,7 +533,10 @@ export async function preloadClip(src) {
   }
 }
 
-/** pick: result of pickVoiceLine(). Recorded clip if `src` exists, otherwise text-to-speech. */
+/**
+ * pick: result of pickVoiceLine(). Recorded clip if `src` exists, otherwise text-to-speech.
+ * Returns a Promise that resolves when the voice finishes speaking or playback completes.
+ */
 export async function playVoiceLine(pick, settings = {}) {
   if (!pick || settings.muted) return;
   const vol = clamp((settings.volume ?? 0.8) * (settings.voiceVolume ?? 1), 0, 1);
@@ -477,21 +558,45 @@ export async function playVoiceLine(pick, settings = {}) {
       const cached = clipCache.get(line.src);
       const url = cached ? cached.src : await resolveAssetUrl(line.src);
       if (url) {
-        const a = new Audio(url);
-        a.volume = vol;
-        activeAudioElements.add(a);
-        a.addEventListener('ended', () => activeAudioElements.delete(a), { once: true });
-        a.addEventListener('error', () => {
-          activeAudioElements.delete(a);
-          // Fallback to TTS on audio load/decode error
-          if (line.text) speak(line.text, ttsSettings, vol);
-        }, { once: true });
+        return new Promise((resolve) => {
+          let settled = false;
+          let durTimer = null;
+          const hardCap = setTimeout(() => finish(), 20000);
 
-        await a.play().catch(() => {
-          activeAudioElements.delete(a);
-          if (line.text) speak(line.text, ttsSettings, vol);
+          const a = new Audio(url);
+          a.volume = vol;
+          activeAudioElements.add(a);
+
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(durTimer);
+            clearTimeout(hardCap);
+            activeAudioElements.delete(a);
+            resolve();
+          };
+
+          a.addEventListener('ended', finish, { once: true });
+          a.addEventListener('error', () => {
+            finish();
+            if (line.text) {
+              speak(line.text, ttsSettings, vol);
+            }
+          }, { once: true });
+
+          a.addEventListener('loadedmetadata', () => {
+            if (Number.isFinite(a.duration) && a.duration > 0) {
+              durTimer = setTimeout(finish, (a.duration + 1.5) * 1000);
+            }
+          }, { once: true });
+
+          a.play().catch(() => {
+            finish();
+            if (line.text) {
+              speak(line.text, ttsSettings, vol);
+            }
+          });
         });
-        return;
       }
     } catch {
       // Fall back to TTS on exception

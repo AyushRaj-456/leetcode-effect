@@ -1,6 +1,6 @@
 # LeetCode Effects
 
-A Chrome extension (Manifest V3) that makes every LeetCode verdict feel epic. It adds a strip animation, sound effects, **voice personas** (deep male, female, cute Japanese girl, stoic Japanese hero and more), a combo streak, XP and ranks. When a submission is **Accepted**, a diagonal strip sweeps across the screen with speed lines, big text, optional artwork and a sound. Rejections get their own strip and sound. A light game layer tracks XP, one combo streak, ranks and achievements.
+A Chrome extension (Manifest V3) that makes every LeetCode verdict feel epic. It is a pure effects extension: when a submission finishes, it plays a themed strip animation, a sound effect, and a voice persona line. Users pick from dozens of built-in themes, synthesized sounds, and voice personas, or build and share their own in the Custom Studio. Every theme, sound, and voice is free and unlocked from the start. There is NO progress tracking or game layer inside the extension — LeetCode already tracks your progress.
 
 It does **not** change LeetCode's theme. Other extensions already do that.
 
@@ -9,7 +9,7 @@ It does **not** change LeetCode's theme. Other extensions already do that.
 ```bash
 npm install
 npm run build      # outputs dist/
-npm test           # game engine tests
+npm test           # unit tests
 npm run dev        # rebuild on change
 ```
 
@@ -20,40 +20,33 @@ npm run dev        # rebuild on change
 
 After every rebuild, press the reload icon on the extension card, then refresh the LeetCode tab.
 
-## What is already working
+## Features
 
-- Verdict detection by observing LeetCode's `/submissions/detail/<id>/check/` response
-- Strip animation (diagonal sweep, speed lines, shake and flash on Hard, reduced-motion mode)
-- 12 voice personas with context-aware lines (first try, Hard, combo, rank-up, mercy), picked at random from the ones you tick
-- Built-in synthesized sounds (original, copyright-free) plus support for custom audio and text-to-speech lines
-- 6 preset themes in JSON
-- Game engine: XP, one streak, levels, ranks, declarative achievements, dedupe, tested
-- Options page (theme gallery, previews, volume, progress export/import/reset) and a stats popup
-
-## What you build next (with Claude)
-
-Open `PROMPTS.md`. It lists every prompt in order. Each prompt is also a file in `prompts/`. Paste them into Claude Code (or Claude chat with the project zipped) one at a time.
+- Verdict detection by observing LeetCode's submission responses
+- Strip animation (diagonal sweep, speed lines, shake and soft pulse on Hard, reduced-motion and Safe mode)
+- 25 voice personas across multiple languages with context-aware lines (first try, Hard, mercy, failure types)
+- Built-in synthesized sound library (original, copyright-free) plus support for custom audio and text-to-speech lines
+- 39 built-in preset themes in JSON
+- Custom Studio: strip editor, custom audio recording/upload, voice studio, and theme/pack export & import
+- Options page with sticky top navigation, clean typography, live simulator, and per-verdict overrides
+- Quick popup for toggling mute, voice, active themes, and previewing effects
+- Pure effects architecture: no XP, levels, ranks, achievements, streaks, or stored stats
 
 ## Project map
 
 ```
 manifest.json         MV3 manifest
 build.mjs             esbuild bundler (src/ -> dist/)
-src/engine/           pure game logic (no browser APIs)
-src/content/          page hook, detector, renderer, audio, orchestrator
+src/content/          page hook, detector, renderer, audio, orchestrator, session tracker
 src/voice/            voice persona selection, validation, TTS voice matching
 src/themes/           theme loading, validation, safe style helpers
 src/shared/           constants, storage, asset (IndexedDB) helpers
-src/options/          settings page
-src/popup/            toolbar popup
-themes/presets/       preset theme JSON files
-voices/personas/      voice persona JSON files (12)
+src/options/          settings page (top navigation, theme gallery, studio)
+src/popup/            toolbar popup (quick controls, theme picker)
+themes/presets/       preset theme JSON files (39)
+voices/personas/      voice persona JSON files (25)
 assets/               sounds, images, fonts (see assets/LICENSING.md)
-docs/                 spec, architecture, theme format, voice packs, game rules, roadmap, privacy
-prompts/              the Claude prompts, in build order
+docs/                 spec, architecture, theme format, voice packs, roadmap, accessibility
+prompts/              reference prompts
 tests/                node:test unit tests
 ```
-
-## Honest status
-
-The engine is unit-tested. The page hook, renderer and options UI were built to spec but have **not** been run against live leetcode.com yet. Prompt 01 and 02 walk you and Claude through that first verification.

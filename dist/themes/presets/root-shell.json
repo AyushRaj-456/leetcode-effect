@@ -5,7 +5,6 @@
   "description": "Superuser elevation for sub-second 99th percentile speed demons.",
   "author": "LeetCode Effects",
   "version": "1.0.0",
-  "unlock": "speed_demon",
   "tags": [
     "hacker",
     "root",

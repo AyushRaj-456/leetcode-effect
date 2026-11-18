@@ -56,8 +56,23 @@ Only `accepted` and `rejected` are required. If a persona lacks a specific categ
 - A line may override voice settings with its own `tts` object.
 - Persona ids: 2-40 chars, `a-z 0-9 -`.
 
-## Shipped personas (25)
+## Shipped personas (35)
 
+### Featured Expressive & Velvet Personas (Highlighted with Red Accent Border & New Badge)
+| Persona | Gender | Language | Style | ID |
+|---|---|---|---|---|
+| Resonant Velvet Male | male | English (`en-US`) | velvet, deep, smooth | `sultry-male-deep` |
+| Velvet American Charm | female | English (`en-US`) | velvet, smooth, alluring | `sultry-female-us` |
+| Velvet British Elegance | female | English (`en-GB`) | velvet, refined, elegant | `sultry-female-uk` |
+| Composed Japanese Elegance | female | Japanese (`ja-JP`) | composed, breathy, alluring | `sultry-female-japan` |
+| Velvet Korean Grace | female | Korean (`ko-KR`) | warm, intimate, soothing | `sultry-female-korea` |
+| Confident Playful | female | English (`en-US`) | playful, witty, confident | `sultry-woman-30s` |
+| Classic Cinema Diva | female | English (`en-US`) | vintage, cinema, dry-humor | `sultry-elder-diva` |
+| Warm Supportive Guide | female | English (`en-US`) | warm, supportive, comforting | `warm-mommy` |
+| Warm Japanese Guide | female | Japanese (`ja-JP`) | warm, supportive, comforting | `warm-mommy-japan` |
+| Velvet British Guide | female | English (`en-GB`) | warm, velvet, British poise | `sultry-mommy-uk` |
+
+### Classic & Character Personas
 | Persona | Gender | Language | Style |
 |---|---|---|---|
 | Deep Commander | male | English (`en-US`) | deep, commanding |

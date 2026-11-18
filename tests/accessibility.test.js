@@ -43,32 +43,24 @@ test('isReducedOrSafe correctly detects settings and prefers-reduced-motion', ()
 });
 
 test('buildLiveAnnouncement builds descriptive screen reader announcements', () => {
-  // Accepted solve with percentile and combo
+  // Accepted solve with percentile
   const a1 = buildLiveAnnouncement('accepted', {
     verdictLabel: 'Accepted',
     runtimePercentile: 98.7,
-  }, [
-    { type: 'combo', label: 'COMBO x3' },
-    { type: 'levelUp', level: 10 },
-  ]);
-  assert.equal(a1, 'Accepted Beats 98.7 percent. Combo times 3. Level up to level 10.');
+  });
+  assert.equal(a1, 'Accepted Beats 98.7 percent.');
 
-  // Rank up and achievement
+  // Accepted solve with verdict only
   const a2 = buildLiveAnnouncement('accepted', {
     verdictLabel: 'Accepted',
-  }, [
-    { type: 'rankUp', rank: 'Hokage' },
-    { type: 'achievement', name: 'BOSS SLAYER' },
-  ]);
-  assert.equal(a2, 'Accepted Rank up to Hokage. Achievement unlocked: BOSS SLAYER.');
+  });
+  assert.equal(a2, 'Accepted');
 
-  // Rejected submission with broken streak
+  // Rejected submission
   const r1 = buildLiveAnnouncement('rejected', {
     verdictLabel: 'Time Limit Exceeded',
-  }, [
-    { type: 'streakBroken', previous: 5 },
-  ]);
-  assert.equal(r1, 'Time Limit Exceeded Streak of 5 broken.');
+  });
+  assert.equal(r1, 'Time Limit Exceeded');
 
   // Mercy line on failure
   const r2 = buildLiveAnnouncement('rejected', {

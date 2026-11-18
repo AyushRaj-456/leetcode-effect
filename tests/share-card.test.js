@@ -103,17 +103,12 @@ test('computeCardLayout generates complete 1200x630 card layout without DOM depe
   assert.equal(layout.strip.fontKey, 'mono');
   assert.ok(layout.strip.fontStack.includes('JetBrains Mono') || layout.strip.fontStack.includes('monospace'));
 
-  // 4 Stats boxes
-  assert.equal(layout.stats.length, 4);
+  // 2 Clean Stats boxes (RUNTIME and MEMORY)
+  assert.equal(layout.stats.length, 2);
   assert.equal(layout.stats[0].label, 'RUNTIME');
   assert.equal(layout.stats[0].value, '4 ms');
   assert.equal(layout.stats[1].label, 'MEMORY');
   assert.equal(layout.stats[1].value, 'Beats 88.5%');
-  assert.equal(layout.stats[2].label, 'STREAK');
-  assert.equal(layout.stats[2].value, '🔥 7');
-  assert.equal(layout.stats[3].label, 'RANK');
-  assert.equal(layout.stats[3].value, 'Lv 5');
-  assert.equal(layout.stats[3].sub, 'Jonin');
 
   // Privacy: confirm no code or personal user identifiers exist in layout
   const serialized = JSON.stringify(layout);

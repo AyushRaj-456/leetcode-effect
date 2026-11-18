@@ -22,18 +22,24 @@ test('personas cover male, female, japanese, cute and more', () => {
   assert.ok(personas.length >= 12);
 });
 
-test('category priority: rank up > combo tier > level up > first try > hard > accepted', () => {
-  const cats = categoriesFor('accepted', { attempt: 1, difficulty: 'Hard' },
-    [{ type: 'xp' }, { type: 'combo', count: 10 }, { type: 'levelUp' }, { type: 'rankUp' }]);
-  assert.deepEqual(cats, ['rank_up', 'combo_10', 'combo_5', 'level_up', 'accepted_first_try', 'accepted_hard', 'accepted']);
+test('accepted category priority: first try > hard > accepted', () => {
+  const cats = categoriesFor('accepted', { attempt: 1, difficulty: 'Hard' }, []);
+  assert.deepEqual(cats, ['accepted_first_try', 'accepted_hard', 'accepted']);
+
+  const secondTryHard = categoriesFor('accepted', { attempt: 2, difficulty: 'Hard' }, []);
+  assert.deepEqual(secondTryHard, ['accepted_hard', 'accepted']);
+
+  const normalWin = categoriesFor('accepted', { attempt: 3, difficulty: 'Medium' }, []);
+  assert.deepEqual(normalWin, ['accepted']);
 });
 
 test('rejected categories: mercy first, then verdict-specific, then generic', () => {
   assert.deepEqual(categoriesFor('rejected', { verdict: 'time_limit' }, [{ type: 'mercy' }]), ['mercy', 'rejected_time_limit', 'rejected']);
+  assert.deepEqual(categoriesFor('rejected', { verdict: 'wrong_answer', failuresInARow: 5 }, []), ['mercy', 'rejected_wrong_answer', 'rejected']);
 });
 
-test('re-solving (no xp effect) is not "first try"', () => {
-  assert.ok(!categoriesFor('accepted', { attempt: 1 }, [{ type: 'resolve' }]).includes('accepted_first_try'));
+test('subsequent attempts (attempt > 1) do not trigger first try', () => {
+  assert.ok(!categoriesFor('accepted', { attempt: 2 }, []).includes('accepted_first_try'));
 });
 
 test('only ticked personas can speak, and fixed mode uses the first one', () => {
@@ -54,9 +60,14 @@ test('never repeats the previous line back to back', () => {
   }
 });
 
-test('combo_5 line is used for a 5-streak', () => {
-  const r = pickVoiceLine({ personas, selectedIds: ['deep-commander'], side: 'accepted', view: { attempt: 3 }, effects: [{ type: 'xp' }, { type: 'combo', count: 5 }] });
-  assert.equal(r.category, 'combo_5');
+test('first try line is chosen when attempt is 1', () => {
+  const r = pickVoiceLine({ personas, selectedIds: ['deep-commander'], side: 'accepted', view: { attempt: 1 } });
+  assert.equal(r.category, 'accepted_first_try');
+});
+
+test('hard line is chosen when difficulty is Hard on attempt 2', () => {
+  const r = pickVoiceLine({ personas, selectedIds: ['deep-commander'], side: 'accepted', view: { attempt: 2, difficulty: 'Hard' } });
+  assert.equal(r.category, 'accepted_hard');
 });
 
 test('falls back to a generic category when the persona lacks the specific one', () => {
@@ -173,4 +184,65 @@ test('voice matching: language is mandatory, gender and hints break ties', () =>
   assert.equal(pickVoice(voices, { lang: 'hi-IN' }), null);
   assert.equal(pickVoice(voices, { lang: 'en-US', gender: 'female' }).name, 'Samantha');
   assert.equal(pickVoice([{ name: 'Remote', lang: 'ja-JP', localService: false }], { lang: 'ja-JP', localOnly: true }), null);
+});
+
+test('featured expressive personas exist, validate, and have rich lines', () => {
+  const personaIds = [
+    'sultry-male-deep',
+    'sultry-female-us',
+    'sultry-female-uk',
+    'sultry-female-japan',
+    'sultry-female-korea',
+    'sultry-woman-30s',
+    'sultry-elder-diva',
+    'warm-mommy',
+    'warm-mommy-japan',
+    'sultry-mommy-uk',
+  ];
+
+  for (const id of personaIds) {
+    const p = byId(id);
+    assert.ok(p, `Persona ${id} must exist`);
+    assert.equal(p.featured, true, `${id} must be marked as featured`);
+    assert.ok(
+      p.tags.includes('charming') || p.tags.includes('velvet') || p.tags.includes('warm'),
+      `${id} must include an expressive tag like charming, velvet, or warm`
+    );
+    assert.ok(typeof p.direction === 'string' && p.direction.length > 10, `${id} must have voice direction`);
+
+    const res = validatePersona(p);
+    assert.ok(res.ok, `${id} must pass validation: ${res.errors}`);
+
+    // Verify all active categories are present
+    const expectedCats = [
+      'accepted', 'accepted_first_try', 'accepted_hard',
+      'rejected', 'rejected_wrong_answer', 'rejected_time_limit',
+      'rejected_memory_limit', 'rejected_runtime_error', 'rejected_compile_error',
+      'mercy',
+    ];
+    for (const cat of expectedCats) {
+      assert.ok(Array.isArray(p.lines[cat]) && p.lines[cat].length > 0, `${id} must have lines for ${cat}`);
+    }
+  }
+});
+
+test('featured personas sort before all others in a stable order', () => {
+  const sorted = [...personas].sort((a, b) => {
+    const aFeat = Boolean(a.featured);
+    const bFeat = Boolean(b.featured);
+    if (aFeat && !bFeat) return -1;
+    if (!aFeat && bFeat) return 1;
+    return 0;
+  });
+
+  const featured = sorted.filter((p) => p.featured);
+  assert.equal(featured.length, 10);
+  // Verify first 10 items are all featured
+  for (let i = 0; i < 10; i++) {
+    assert.equal(sorted[i].featured, true, `Item ${i} should be featured`);
+  }
+  // Verify remaining items are unfeatured
+  for (let i = 10; i < sorted.length; i++) {
+    assert.equal(Boolean(sorted[i].featured), false, `Item ${i} should not be featured`);
+  }
 });

@@ -1,5 +1,4 @@
 import { FONT_STACKS, safeColor, fillTemplate } from '../themes/style.js';
-import { rankForLevel } from '../engine/xp.js';
 
 export function getDifficultyMeta(difficulty) {
   switch (String(difficulty || '').toLowerCase()) {
@@ -94,24 +93,15 @@ export function computeCardLayout(data = {}) {
   const runtimeVal = view.runtime || '—';
   const runtimeSub = view.runtimePercentile != null ? `Beats ${view.runtimePercentile}%` : 'Runtime';
   const memSub = view.memoryPercentile != null ? `Beats ${view.memoryPercentile}%` : 'Optimal';
-  const streakCount = view.streak != null ? Number(view.streak) : 0;
-  const streakVal = `🔥 ${streakCount}`;
-  const streakSub = streakCount >= 5 ? 'On Fire!' : 'Win Streak';
-  const rankLevel = Number(view.level) || 1;
-  const rankName = view.rank || rankForLevel(rankLevel).name;
-  const levelVal = `Lv ${rankLevel}`;
-
   const stats = [
     { label: 'RUNTIME', value: runtimeVal, sub: runtimeSub },
     { label: 'MEMORY', value: memSub, sub: 'Percentile' },
-    { label: 'STREAK', value: streakVal, sub: streakSub },
-    { label: 'RANK', value: levelVal, sub: rankName },
   ];
 
   const cardPaddingX = 60;
-  const statCardW = 245;
+  const statCardW = 515;
   const statCardH = 82;
-  const statGap = 33;
+  const statGap = 50;
   const statStartY = 495;
 
   const statBoxes = stats.map((st, i) => ({
@@ -210,7 +200,7 @@ export function renderCardToCanvas(layout, canvas, loadedImage = null) {
   ctx.fillStyle = '#6f8dff';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('⚡ LEETCODE EFFECTS · VICTORY CARD', layout.header.problem.x, 40);
+  ctx.fillText('LEETCODE EFFECTS · VICTORY CARD', layout.header.problem.x, 40);
 
   // Problem Title
   ctx.font = `900 ${layout.header.problem.fontSize}px ${FONT_STACKS.clean}`;
@@ -383,14 +373,41 @@ export function canvasToBlob(canvas) {
 
 export function downloadBlob(blob, filename = 'leetcode-effects-win.png') {
   if (typeof window === 'undefined' || !blob) return;
+  const parent = document.body || document.documentElement;
+  if (!parent) return;
+
+  function triggerDownload(href, revokeFn) {
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = filename;
+    a.style.display = 'none';
+    parent.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      a.remove();
+      if (revokeFn) revokeFn();
+    }, 1500);
+  }
+
+  if (typeof FileReader !== 'undefined') {
+    try {
+      const reader = new FileReader();
+      reader.onload = () => {
+        triggerDownload(reader.result);
+      };
+      reader.onerror = () => {
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, () => URL.revokeObjectURL(url));
+      };
+      reader.readAsDataURL(blob);
+      return;
+    } catch {
+      // fallback to object URL
+    }
+  }
+
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  triggerDownload(url, () => URL.revokeObjectURL(url));
 }
 
 export async function copyCardToClipboard(blob, filename = 'leetcode-effects-win.png') {

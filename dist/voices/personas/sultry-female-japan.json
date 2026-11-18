@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "id": "sultry-female-japan",
+  "name": "Composed Japanese Elegance",
+  "description": "A soft, low, composed adult Japanese woman speaking with captivating grace.",
+  "author": "LeetCode Effects",
+  "gender": "female",
+  "language": "ja",
+  "style": "composed",
+  "featured": true,
+  "direction": "Soft, mature, low-register Japanese (落ち着いた大人の女性). Breathy, slow composure without being overly animated.",
+  "tags": [
+    "female",
+    "japanese",
+    "composed",
+    "alluring",
+    "mature",
+    "charming"
+  ],
+  "tts": {
+    "lang": "ja-JP",
+    "gender": "female",
+    "pitch": 0.96,
+    "rate": 0.92,
+    "hints": [
+      "Microsoft Nanami Online (Natural)",
+      "Kyoko",
+      "Nanami",
+      "Ayumi",
+      "Google 日本語",
+      "Haruka"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "text": "正解よ。ふふっ、あなたのその冴えた横顔、とても素敵ね。"
+      },
+      {
+        "text": "すべて合格。見惚れてしまうほど、美しいコードだったわ。"
+      },
+      {
+        "text": "アクセプト。見事な手並みね、ため息が出ちゃう。"
+      },
+      {
+        "text": "見事ね。あなたの知的な輝き、とても魅力的よ。"
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "text": "一発クリアだなんて。躊躇のない手つき、見事だわ。"
+      },
+      {
+        "text": "最初の一手で仕留めるなんて。本当に頼もしいのね。"
+      }
+    ],
+    "accepted_hard": [
+      {
+        "text": "難問クリアね。その鋭い集中力、とても見事よ。"
+      },
+      {
+        "text": "この難問を制するなんて。あなたの力、本物ね。"
+      }
+    ],
+    "rejected": [
+      {
+        "text": "惜しかったわね。焦らなくていいの、ゆっくり行きましょう。"
+      },
+      {
+        "text": "ほんの少しの回り道よ。あなたの粘り強さ、素敵だと思うわ。"
+      },
+      {
+        "text": "大丈夫。解き明かす楽しみが、もう少し続くと思えばいいの。"
+      }
+    ],
+    "rejected_wrong_answer": [
+      {
+        "text": "答えが少しズレてしまったみたい。もう一度ロジックを確かめて。"
+      },
+      {
+        "text": "テストケースと意見が分かれちゃったわね。あなたなら正せるわ。"
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "text": "時間が足りなかったわ。無駄を削ぎ落として、軽やかにしてみて。"
+      },
+      {
+        "text": "ループが少し長引いたようね。洗練された計算量を期待しているわ。"
+      }
+    ],
+    "rejected_memory_limit": [
+      {
+        "text": "メモリを欲張りすぎちゃったわね。身軽な方があなたに似合うわ。"
+      },
+      {
+        "text": "メモリ制限よ。無駄を省いて、すっきりとさせてみて。"
+      }
+    ],
+    "rejected_runtime_error": [
+      {
+        "text": "あら、実行時エラーね。境界の処理を優しく包んであげて。"
+      },
+      {
+        "text": "不意の例外よ。どこかに小さな綻びがないか、探してみましょう。"
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "text": "文法に小さな迷いがあったみたい。コンパイラに優しく囁いて。"
+      },
+      {
+        "text": "記号がひとつ抜けているわよ。細やかな目配りをお願いね。"
+      }
+    ],
+    "mercy": [
+      {
+        "text": "深く息を吸って、肩の力を抜いて。あなたの知性は曇っていないわ。"
+      },
+      {
+        "text": "少し冷たいお水でも飲んできて。次はきっと、笑顔になれるはずよ。"
+      }
+    ]
+  }
+}

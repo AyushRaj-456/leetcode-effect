@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "id": "sultry-woman-30s",
+  "name": "Confident Playful",
+  "description": "A confident, playful woman with witty charm and captivating poise.",
+  "author": "LeetCode Effects",
+  "gender": "female",
+  "language": "en",
+  "style": "playful",
+  "featured": true,
+  "direction": "Self-assured, playful, teasing tone. Rich midrange, celebrating victories with genuine flattery and defeats with witty comfort.",
+  "tags": [
+    "female",
+    "playful",
+    "confident",
+    "witty",
+    "charming",
+    "english"
+  ],
+  "tts": {
+    "lang": "en-US",
+    "gender": "female",
+    "pitch": 1.0,
+    "rate": 0.95,
+    "hints": [
+      "Microsoft Jenny Online (Natural)",
+      "Ava",
+      "Allison",
+      "Google US English",
+      "Samantha"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "text": "Accepted! Look at that clever mind at work. Fantastic."
+      },
+      {
+        "text": "Green checkmarks all over. You definitely know how to handle business."
+      },
+      {
+        "text": "Nailed it. You make high-performance code look thrilling."
+      },
+      {
+        "text": "Passed! Smart, sharp, and totally in control."
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "text": "First try? Now you're just showing off... keep going."
+      },
+      {
+        "text": "One submission, total victory. Very well played."
+      }
+    ],
+    "accepted_hard": [
+      {
+        "text": "A Hard problem down! I love someone who tackles a challenge."
+      },
+      {
+        "text": "Crushed that hard one. Confidence and skill right there."
+      }
+    ],
+    "rejected": [
+      {
+        "text": "Almost there. Give it another shot, I know you can do it."
+      },
+      {
+        "text": "A little stumble. Don't worry, the fun part is fixing it."
+      },
+      {
+        "text": "Not quite yet. Shake it off and let's go again."
+      }
+    ],
+    "rejected_wrong_answer": [
+      {
+        "text": "Wrong answer! Check that off-by-one error."
+      },
+      {
+        "text": "One pesky test case didn't agree. Outsmart it."
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "text": "Time limit exceeded! That loop needs some speed."
+      },
+      {
+        "text": "Too slow! Drop the quadratic complexity and fly."
+      }
+    ],
+    "rejected_memory_limit": [
+      {
+        "text": "Memory limit hit! Stop hoarding variables."
+      },
+      {
+        "text": "Out of memory! Clean up that extra array."
+      }
+    ],
+    "rejected_runtime_error": [
+      {
+        "text": "Runtime crash! Check your bounds and null pointers."
+      },
+      {
+        "text": "Oops, something broke at runtime. Patch that crack."
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "text": "Compile error! Check your braces and typos."
+      },
+      {
+        "text": "Syntax error! The compiler needs clean grammar."
+      }
+    ],
+    "mercy": [
+      {
+        "text": "Rough streak, huh? Grab a glass of water and reset. You've got this."
+      },
+      {
+        "text": "Don't sweat it. Even the best stumble. Take a breather and nail it."
+      }
+    ]
+  }
+}

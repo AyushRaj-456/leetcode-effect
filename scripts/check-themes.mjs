@@ -108,7 +108,7 @@ for (const file of presetFiles) {
 }
 
 if (errors.length > 0) {
-  console.error(`\n❌ Theme check failed with ${errors.length} error(s):`);
+  console.error(`\nFAIL: Theme check failed with ${errors.length} error(s):`);
   for (const err of errors) {
     console.error(`  - ${err}`);
   }

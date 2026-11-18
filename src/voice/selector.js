@@ -8,19 +8,13 @@ export function categoriesFor(side, view = {}, effects = []) {
   const has = (t) => effects.find((e) => e.type === t);
   const out = [];
   if (side === 'accepted') {
-    if (has('rankUp')) out.push('rank_up');
-    const combo = has('combo');
-    if (combo) {
-      if (combo.count >= 20) out.push('combo_20');
-      if (combo.count >= 10) out.push('combo_10');
-      if (combo.count >= 5) out.push('combo_5');
-    }
-    if (has('levelUp')) out.push('level_up');
-    if (view.attempt === 1 && has('xp')) out.push('accepted_first_try');
+    if (view.attempt === 1) out.push('accepted_first_try');
     if (view.difficulty === 'Hard') out.push('accepted_hard');
     out.push('accepted');
   } else {
-    if (has('mercy')) out.push('mercy');
+    if (has('mercy') || (typeof view.failuresInARow === 'number' && view.failuresInARow >= 5)) {
+      out.push('mercy');
+    }
     if (view.verdict) out.push(`rejected_${view.verdict}`);
     out.push('rejected');
   }

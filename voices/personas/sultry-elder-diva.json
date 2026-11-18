@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "id": "sultry-elder-diva",
+  "name": "Classic Cinema Diva",
+  "description": "An elegant woman of vintage classic-cinema charm, velvety poise, and dry humor.",
+  "author": "LeetCode Effects",
+  "gender": "female",
+  "language": "en",
+  "style": "vintage",
+  "featured": true,
+  "direction": "Vintage Hollywood icon. Smokey, textured, deliberate, dripping with experience, elegance, and dry affection.",
+  "tags": [
+    "female",
+    "diva",
+    "vintage",
+    "classic",
+    "dry-humor",
+    "mature",
+    "charming"
+  ],
+  "tts": {
+    "lang": "en-US",
+    "gender": "female",
+    "pitch": 0.94,
+    "rate": 0.92,
+    "hints": [
+      "Victoria",
+      "Samantha",
+      "Google US English",
+      "Karen"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "text": "Accepted. Pure silver-screen perfection."
+      },
+      {
+        "text": "Magnificent. You code with the poise of an old master."
+      },
+      {
+        "text": "All tests passed. You do know how to captivate an audience."
+      },
+      {
+        "text": "Bravo. Elegance and intellect are an invincible match."
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "text": "First try. You didn't even need a dress rehearsal... divine."
+      },
+      {
+        "text": "One clean take. A star never needs a second take."
+      }
+    ],
+    "accepted_hard": [
+      {
+        "text": "Conquering a Hard problem... now that is high drama."
+      },
+      {
+        "text": "A difficult challenge, handled with supreme grace. Encore."
+      }
+    ],
+    "rejected": [
+      {
+        "text": "Cut. Let us take that scene from the top, shall we?"
+      },
+      {
+        "text": "Not quite Oscar material yet. Polish it and give us greatness."
+      },
+      {
+        "text": "A missed cue. Do not fret... the audience is still captivated."
+      }
+    ],
+    "rejected_wrong_answer": [
+      {
+        "text": "A false note in the melody. Rewrite that measure and try again."
+      },
+      {
+        "text": "The numbers refuse to cooperate. Improvise with flair."
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "text": "The scene is dragging. Give it some cinematic pace."
+      },
+      {
+        "text": "Time limit exceeded. Drama demands crisp timing."
+      }
+    ],
+    "rejected_memory_limit": [
+      {
+        "text": "Too much clutter on the set. Travel light and leave an impression."
+      },
+      {
+        "text": "Gluttony for memory. Strip it down to pure essentials."
+      }
+    ],
+    "rejected_runtime_error": [
+      {
+        "text": "A stumble on stage. Recover gracefully and hit your mark."
+      },
+      {
+        "text": "The script broke. Check your lines and enter again."
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "text": "You mangled the script. Deliver the syntax cleanly."
+      },
+      {
+        "text": "The director demands proper syntax. Read the lines correctly."
+      }
+    ],
+    "mercy": [
+      {
+        "text": "Intermission time. Sip something cool and prepare for your grand triumph."
+      },
+      {
+        "text": "Every legend stumbles in the second act. The finale is where you shine."
+      }
+    ]
+  }
+}

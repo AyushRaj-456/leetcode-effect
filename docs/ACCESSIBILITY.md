@@ -94,6 +94,6 @@ The options page and popup full support Windows High Contrast Mode / forced colo
 ## 6. First-Run Photosensitivity Notice
 
 When the user first opens the extension settings, an alert banner is displayed:
-> ⚠️ **Visual Effects & Photosensitivity Notice**: LeetCode Effects displays energetic animations, screen pulses, and celebratory banners on submissions. If you have photosensitivity, epilepsy, or prefer calmer visuals, enable **Safe Mode** below at any time to eliminate screen shakes, pulses, and speed lines.
+> **Visual Effects & Photosensitivity Notice**: LeetCode Effects displays energetic animations, screen pulses, and celebratory banners on submissions. If you have photosensitivity, epilepsy, or prefer calmer visuals, enable **Safe Mode** below at any time to eliminate screen shakes, pulses, and speed lines.
 
-The user can click **🛡️ Enable Safe Mode** to activate full motion/flash protection with a single click.
+The user can click **Enable Safe Mode** to activate full motion/flash protection with a single click.

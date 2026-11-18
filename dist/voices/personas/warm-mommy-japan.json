@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "id": "warm-mommy-japan",
+  "name": "Warm Japanese Guide",
+  "description": "A warm, deeply caring, and soothing adult Japanese guide (包容力のある温かい声).",
+  "author": "LeetCode Effects",
+  "gender": "female",
+  "language": "ja",
+  "style": "warm",
+  "featured": true,
+  "direction": "Tender, nurturing, deeply comforting Japanese tone (包容力と優しい温もり). Soft-spoken, encouraging, and reassuring.",
+  "tags": [
+    "female",
+    "warm",
+    "japanese",
+    "comforting",
+    "mature",
+    "charming"
+  ],
+  "tts": {
+    "lang": "ja-JP",
+    "gender": "female",
+    "pitch": 0.98,
+    "rate": 0.94,
+    "hints": [
+      "Microsoft Nanami Online (Natural)",
+      "Kyoko",
+      "Nanami",
+      "Google 日本語",
+      "Sayaka"
+    ]
+  },
+  "lines": {
+    "accepted": [
+      {
+        "text": "正解よ！本当によく頑張ったわね。とても誇らしいわ。"
+      },
+      {
+        "text": "全テスト合格よ！あなたの努力、素晴らしい成果を結んだわね。"
+      },
+      {
+        "text": "アクセプト！諦めずに取り組んだ甲斐があったわね。素敵よ。"
+      },
+      {
+        "text": "お見事！信じていた通りの素晴らしいコードね。"
+      }
+    ],
+    "accepted_first_try": [
+      {
+        "text": "一発正解！迷いのない鮮やかなひらめき、本当に見事よ。"
+      },
+      {
+        "text": "最初の提出で完璧に解けちゃうなんて、とても頼もしいわ！"
+      }
+    ],
+    "accepted_hard": [
+      {
+        "text": "難しい問題を解き切ったのね！あなたの粘り強さ、尊敬しちゃうわ。"
+      },
+      {
+        "text": "難問クリアおめでとう！大きな壁を乗り越えたわね。"
+      }
+    ],
+    "rejected": [
+      {
+        "text": "大丈夫、失敗なんて気にしないで。一歩ずつ進めばいいのよ。"
+      },
+      {
+        "text": "惜しかったわね。深呼吸して、もう一度落ち着いて見てみましょう。"
+      },
+      {
+        "text": "躓くのは一生懸命考えている証拠よ。私はずっと応援しているわ。"
+      }
+    ],
+    "rejected_wrong_answer": [
+      {
+        "text": "答えが少しズレちゃったみたい。境界の値を見直してみましょう。"
+      },
+      {
+        "text": "不正解でも焦らないで。どこですれ違ったか、一緒に探しましょう。"
+      }
+    ],
+    "rejected_time_limit": [
+      {
+        "text": "時間が足りなかったわね。少し工夫して計算を軽くしてみましょう。"
+      },
+      {
+        "text": "ループの回数が多すぎたみたい。シンプルにする方法を考えてみて。"
+      }
+    ],
+    "rejected_memory_limit": [
+      {
+        "text": "メモリがいっぱいになっちゃったわ。使わない配列を整理してみようね。"
+      },
+      {
+        "text": "少しメモリを使いすぎちゃったみたい。スッキリ片付けてみましょう。"
+      }
+    ],
+    "rejected_runtime_error": [
+      {
+        "text": "途中でエラーが出ちゃったわ。配列の範囲をもう一度確認してみて。"
+      },
+      {
+        "text": "慌てなくていいのよ。エラーの出た場所を優しく見直してみてね。"
+      }
+    ],
+    "rejected_compile_error": [
+      {
+        "text": "小さな入力ミスがあったみたい。記号をもう一度確認してみてね。"
+      },
+      {
+        "text": "コンパイルエラーよ。スペルやセミコロンをそっと直してみて。"
+      }
+    ],
+    "mercy": [
+      {
+        "text": "ずっと頑張っているわね。お茶でも飲んで、少し目を休めて。"
+      },
+      {
+        "text": "少し休憩しましょう。頭を休ませれば、きっとひらめくはずよ。"
+      }
+    ]
+  }
+}

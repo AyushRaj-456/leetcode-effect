@@ -105,10 +105,6 @@ export function validateTheme(t) {
     errors.push('version must be a string up to 20 characters');
   }
 
-  if (t.unlock !== undefined && (typeof t.unlock !== 'string' || !/^[a-z0-9_]{2,40}$/.test(t.unlock))) {
-    errors.push('unlock must be a valid achievement id');
-  }
-
   if (t.tags !== undefined) {
     if (!Array.isArray(t.tags) || t.tags.some((tag) => typeof tag !== 'string')) {
       errors.push('tags must be an array of strings');
@@ -388,9 +384,6 @@ export function safeSanitizeTheme(raw) {
   }
   if (raw.version !== undefined) {
     clean.version = typeof raw.version === 'string' ? raw.version.trim() : raw.version;
-  }
-  if (raw.unlock !== undefined) {
-    clean.unlock = typeof raw.unlock === 'string' ? raw.unlock.trim() : raw.unlock;
   }
   if (Array.isArray(raw.tags)) {
     clean.tags = raw.tags.map((t) => (typeof t === 'string' ? t.trim() : t));

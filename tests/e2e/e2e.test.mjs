@@ -36,12 +36,13 @@ async function runE2ETests() {
     '--disable-setuid-sandbox',
   ];
 
-  if (process.env.CI) {
-    launchArgs.push('--headless=new');
+  const isHeadless = Boolean(process.env.CI || process.env.HEADLESS);
+  if (isHeadless) {
+    launchArgs.push('--headless=new', '--disable-gpu');
   }
 
   const context = await chromium.launchPersistentContext(tmpDir, {
-    headless: false,
+    headless: false, // extensions require headless: false or --headless=new in args
     ignoreDefaultArgs: ['--disable-extensions'],
     args: launchArgs,
   });
@@ -170,24 +171,21 @@ async function runE2ETests() {
     console.log('  ✔ Mute toggle functions cleanly without errors');
 
     // -------------------------------------------------------------
-    // Test 6: State Updates
+    // Test 6: Pure Effects Storage (No gamified state, lastWin saved)
     // -------------------------------------------------------------
-    console.log('[E2E] Test 6: Testing state updates in storage...');
+    console.log('[E2E] Test 6: Testing pure effects storage...');
     const checkStatePage = await context.newPage();
     await checkStatePage.goto(`chrome-extension://${extensionId}/options.html`);
-    const state = await checkStatePage.evaluate(() => {
+    const storageData = await checkStatePage.evaluate(() => {
       return new Promise((resolve) => {
-        chrome.storage.local.get('state', (data) => resolve(data.state));
+        chrome.storage.local.get(['state', 'lastWin'], (data) => resolve(data));
       });
     });
     await checkStatePage.close();
 
-    assert.ok(state, 'State object must exist in chrome.storage.local');
-    assert.ok(state.xp > 0, `XP should be positive, got ${state.xp}`);
-    assert.ok(state.bestStreak >= 1, `Best streak should be at least 1, got ${state.bestStreak}`);
-    assert.strictEqual(state.streak, 0, 'Streak should be 0 following the failure verdict (ONE STREAK rule)');
-    assert.ok(state.solved && state.solved['two-sum'], 'Problem "two-sum" must be marked as solved in state');
-    console.log(`  ✔ State updated: XP = ${state.xp}, Best Streak = ${state.bestStreak}, Current Streak = ${state.streak}, Solved = ${Object.keys(state.solved).join(', ')}`);
+    assert.strictEqual(storageData.state, undefined, 'Gamified state object must NOT exist in chrome.storage.local');
+    assert.ok(storageData.lastWin, 'lastWin must exist in chrome.storage.local after Accepted verdict');
+    console.log(`  ✔ Pure effects confirmed: state is undefined, lastWin recorded for share card`);
 
     // -------------------------------------------------------------
     // Test 7: Options Page Live Simulator Preview
@@ -288,7 +286,7 @@ async function runE2ETests() {
     console.log('  ✔ Memory cleanup passed: 0 lingering overlays or blob URLs after 100 previews');
 
     console.log('\n===========================================');
-    console.log('🎉 ALL 9 E2E TEST SCENARIOS PASSED SUCCESSFULLY!');
+    console.log(' ALL 9 E2E TEST SCENARIOS PASSED SUCCESSFULLY!');
     console.log('===========================================\n');
   } finally {
     // Teardown
@@ -300,6 +298,6 @@ async function runE2ETests() {
 }
 
 runE2ETests().catch((err) => {
-  console.error('\n❌ E2E Test Suite Failed:\n', err);
+  console.error('\nFAIL: E2E Test Suite Failed:\n', err);
   process.exit(1);
 });
