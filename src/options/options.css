@@ -2811,6 +2811,437 @@ details[open] > .accordion-summary .accordion-chevron {
   }
 }
 
+/* --- Section Title With Link (Change 2) --- */
+.section-title-with-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.section-title-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.btn-section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 6px;
+  color: var(--accent, #ffd369);
+  text-decoration: underline;
+  text-decoration-color: var(--accent, #ffd369);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.btn-section-link:hover {
+  color: #ffffff;
+  text-decoration-color: #ffffff;
+}
+
+.btn-section-link:focus-visible {
+  outline: 2px solid var(--accent, #ffd369);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.btn-section-link .link-icon {
+  flex-shrink: 0;
+}
+
+@media (max-width: 360px) {
+  .section-title-with-link {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .btn-section-link {
+    padding-left: 0;
+  }
+}
+
+/* --- Editor Target and Calm 1.5s Highlight --- */
+.editor-target {
+  scroll-margin-top: 140px;
+}
+
+.target-highlight {
+  animation: calm-outline-fade 1.5s ease-out forwards;
+}
+
+@keyframes calm-outline-fade {
+  0% {
+    outline: 2px solid var(--accent, #ffd369);
+    outline-offset: 6px;
+  }
+  100% {
+    outline: 2px solid transparent;
+    outline-offset: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .target-highlight {
+    animation: none;
+    outline: none;
+  }
+}
+
+/* --- Guided Voice Recorder Wizard (Change 3) --- */
+.guided-wizard-container {
+  background: var(--surface, #1e1e24);
+  border: 1px solid var(--border, #2d2d38);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.wizard-stepper {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.step-pill {
+  flex: 1;
+  min-width: 80px;
+  min-height: 44px;
+  background: var(--bg-alt, #282833);
+  border: 1px solid var(--border, #3a3a4c);
+  color: var(--text-muted, #9999aa);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+
+.step-pill.active {
+  background: var(--accent, #ffd369);
+  color: #111116;
+  border-color: var(--accent, #ffd369);
+}
+
+.step-pill.completed {
+  color: var(--accent, #ffd369);
+  border-color: rgba(255, 211, 105, 0.4);
+}
+
+.wizard-step-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.wizard-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.wizard-set-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+  background: var(--bg-alt, #282833);
+  border: 2px solid var(--border, #3a3a4c);
+  border-radius: 10px;
+  padding: 16px;
+  cursor: pointer;
+  min-height: 44px;
+  color: inherit;
+  transition: all 0.15s ease;
+}
+
+.wizard-set-card:hover {
+  border-color: var(--accent, #ffd369);
+}
+
+.wizard-set-card.active {
+  border-color: var(--accent, #ffd369);
+  background: rgba(255, 211, 105, 0.08);
+}
+
+/* Prompter */
+.prompter-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.prompter-progress-badge,
+.prompter-timer-badge {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--accent, #ffd369);
+}
+
+.prompter-card {
+  background: var(--bg-card, #141419);
+  border: 1px solid var(--border, #2d2d38);
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prompter-large-text {
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #ffffff;
+}
+
+.prompter-hint-text {
+  font-size: 0.95rem;
+  font-style: italic;
+  color: var(--text-muted, #aaaab8);
+}
+
+.prompter-meter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.prompter-meter-label {
+  font-size: 0.85rem;
+  color: var(--text-muted, #9999aa);
+  white-space: nowrap;
+}
+
+.prompter-meter-track {
+  flex: 1;
+  height: 12px;
+  background: #111116;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border, #333344);
+}
+
+.prompter-meter-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #00c853, #ffd369, #ff5252);
+  transition: width 0.08s ease;
+}
+
+.prompter-countdown {
+  font-size: 3rem;
+  font-weight: 900;
+  color: var(--accent, #ffd369);
+  text-align: center;
+  padding: 8px 0;
+}
+
+.prompter-quality-box {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  border: 1px solid transparent;
+}
+
+.prompter-quality-box.good {
+  background: rgba(0, 200, 83, 0.12);
+  border-color: rgba(0, 200, 83, 0.4);
+  color: #69f0ae;
+}
+
+.prompter-quality-box.warning {
+  background: rgba(255, 160, 0, 0.12);
+  border-color: rgba(255, 160, 0, 0.4);
+  color: #ffe082;
+}
+
+.prompter-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+}
+
+.wizard-footer-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border, #2d2d38);
+  gap: 12px;
+}
+
+.wizard-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.review-line-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--bg-card, #141419);
+  border: 1px solid var(--border, #2d2d38);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.review-line-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.review-line-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.consent-checkbox-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-alt, #282833);
+  border-radius: 8px;
+  border: 1px solid var(--border, #3a3a4c);
+  cursor: pointer;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.consent-checkbox-wrap input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--accent, #ffd369);
+  cursor: pointer;
+}
+
+.wizard-save-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* --- Voice Effects UI --- */
+.effects-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.effect-preset-item {
+  display: flex;
+  align-items: stretch;
+  background: var(--bg-alt, #282833);
+  border: 1px solid var(--border, #3a3a4c);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.btn-effect-preset {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  padding: 10px 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  text-align: left;
+}
+
+.btn-effect-preset.active {
+  background: var(--accent, #ffd369);
+  color: #111116;
+}
+
+.btn-preset-preview {
+  background: rgba(255, 255, 255, 0.06);
+  border: none;
+  border-left: 1px solid var(--border, #3a3a4c);
+  color: var(--accent, #ffd369);
+  padding: 0 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.btn-preset-preview:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.effects-sliders-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.effects-action-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border, #2d2d38);
+}
+
+.effects-preview-buttons,
+.effects-apply-buttons {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Custom Voice Gallery Tags and Mine Badge */
+.mine-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  background: #3944bc;
+  color: #ffffff;
+  border-radius: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+
 
 
 

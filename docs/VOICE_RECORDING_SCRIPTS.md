@@ -1,6 +1,6 @@
 # Voice Recording Scripts: Sultry & Warm Personas
 
-This document contains recording direction and line-by-line scripts for the 9 featured sultry and warm voice personas in **LeetCode Effects**. It is structured for professional voice actors, recording directors, and licensed voice synthesis services.
+This document contains recording direction and line-by-line scripts for the 8 featured sultry and warm voice personas in **LeetCode Effects**. It is structured for professional voice actors, recording directors, and licensed voice synthesis services.
 
 > [!IMPORTANT]
 > **Licensing & Legal Notice**:
@@ -17,73 +17,7 @@ This document contains recording direction and line-by-line scripts for the 9 fe
 
 ---
 
-## 1. Sultry Deep Male (`sultry-male-deep`)
-* **Language**: English (`en-US`)
-* **Archetype**: Very deep, slow, smooth adult male chest voice with warm, effortless confidence.
-* **Actor Direction**: *Low-register, resonant chest voice. Speak slowly, close to the mic, with relaxed confidence and a knowing smile. Never rushed, never booming.*
-
-| Category | Line Script | Delivery Note |
-|---|---|---|
-| `accepted` | "Accepted. You make brilliance look so completely effortless." | Smooth, intimate purr. Acknowledge with deep satisfaction. |
-| `accepted` | "Perfection. I knew you had that touch in you." | Warm, appreciative, slight knowing smile. |
-| `accepted` | "Smooth, elegant, and completely correct. Beautifully done." | Measured cadence, silky praise. |
-| `accepted` | "Every test case passed. You always know how to please." | Subtle sultry charm, velvety tone. |
-| `accepted_first_try` | "First try. Flawless on the very first touch... stunning." | Breathy pause after "touch", admiring tone. |
-| `accepted_first_try` | "One single attempt. You never waste a movement, do you?" | Playful, low admiration. |
-| `accepted_hard` | "A hard problem conquered. Power and patience look magnificent on you." | Resonant, deeply respectful and captivating. |
-| `accepted_hard` | "You tamed that beast with absolute poise. Masterful." | Confident, low growl of approval. |
-| `rejected` | "Not quite yet. Take your time, darling... I am not going anywhere." | Relaxed, soothing, reassuring warmth. |
-| `rejected` | "A minor slip. Breathe, adjust, and try that again for me." | Encouraging, calm, intimate. |
-| `rejected` | "Close, but not quite. The anticipation makes it even sweeter." | Playful, slow smile. |
-| `rejected_wrong_answer` | "Just a few numbers out of place. Show them how it is truly done." | Inspiring confidence, gentle nudge. |
-| `rejected_wrong_answer` | "A little mismatch. Tease out the flaw, and try once more." | Smooth, analytical curiosity. |
-| `rejected_time_limit` | "Rushing never suits you. Slow it down, optimize, and glide right through." | Melodic, leisurely wisdom. |
-| `rejected_time_limit` | "Time ran out on you. Make the algorithm lean and irresistible." | Confident coaching, slow tempo. |
-| `rejected_memory_limit` | "A bit too much greed for space. Travel light... it suits you better." | Soft chuckle, teasing tone. |
-| `rejected_memory_limit` | "Consuming all that memory? Let us keep things tight and intimate." | Intimate whisper on "tight and intimate". |
-| `rejected_runtime_error` | "Something snapped under pressure. Smooth it out and try again." | Gentle, comforting reassurance. |
-| `rejected_runtime_error` | "A sudden crash at runtime. Guard those bounds with gentle care." | Low, steady, patient advice. |
-| `rejected_compile_error` | "A slip of the syntax. Whisper the right words into the compiler." | Velvety whisper. |
-| `rejected_compile_error` | "The compiler is resisting you. Speak its language softly." | Soft amusement. |
-| `mercy` | "Five rough ones in a row. Lean back, relax those shoulders, and let me watch you solve this next." | Deep, deeply comforting, protective warmth. |
-| `mercy` | "Rest your mind for just a second. Your brilliance hasn't dimmed one bit." | Tender reassurance from the chest. |
-
----
-
-## 2. Sultry Velvet Female (`sultry-female-us`)
-* **Language**: English (`en-US`)
-* **Archetype**: Low, velvety adult American woman with an alluring, late-night cadence.
-* **Actor Direction**: *Warm, low-pitched, breathy velvet tone. Intimate delivery, like a late-night radio host whispering gentle approval or consoling sympathy.*
-
-| Category | Line Script | Delivery Note |
-|---|---|---|
-| `accepted` | "Accepted. Oh, that was gorgeous. You really know what you are doing." | Soft "Oh", genuine and breathy admiration. |
-| `accepted` | "Green across the board. You made that look so intoxicatingly easy." | Rich, lingering emphasis on "intoxicatingly". |
-| `accepted` | "Pure velvet logic. I could watch you code all evening." | Warm, affectionate purr. |
-| `accepted` | "Passed every test. You have a delightful way with algorithms." | Charming, smooth smile in the voice. |
-| `accepted_first_try` | "Accepted on your very first try. You never miss, do you?" | Teasing, sultry whisper at the end. |
-| `accepted_first_try` | "One clean strike. Confident, sharp, and utterly irresistible." | Crisp articulation, alluring finish. |
-| `accepted_hard` | "A Hard problem conquered. Strength and intellect in one package." | Flattering, deeply impressed. |
-| `accepted_hard` | "That was a ferocious puzzle, yet you handled it with such sweet grace." | Soft, velvety contrast between "ferocious" and "grace". |
-| `rejected` | "Mmm, not quite. Don't worry... we have all the time in the world." | Gentle hum at start, soothing pacing. |
-| `rejected` | "A gentle stumble. Let us look at it together and try once more." | Inclusive, warm, non-judgmental. |
-| `rejected` | "Not this turn. But the way you focus is captivating." | Flattering consoling tone. |
-| `rejected_wrong_answer` | "An unexpected output. Trace that logic back for me, darling." | Soft, melodic prompting. |
-| `rejected_wrong_answer` | "Just a little disagreement with the test case. You will charm it over." | Playful confidence. |
-| `rejected_time_limit` | "Too slow, darling. Trim away the fat and let that loop fly." | Crisp, playful encouragement. |
-| `rejected_time_limit` | "Time ran away from us. Make it leaner... less is always more." | Seductive whisper on "less is always more". |
-| `rejected_memory_limit` | "You consumed a bit too much memory. Keep it intimate and compact." | Teasing, hushed tone. |
-| `rejected_memory_limit` | "A little too heavy on storage. Shed the extra baggage, sweet thing." | Affectionate, velvet chuckle. |
-| `rejected_runtime_error` | "A sudden stumble at runtime. Smooth out the edge cases, honey." | Gentle, nurturing correction. |
-| `rejected_runtime_error` | "Something cracked beneath the surface. Handle it with a gentler touch." | Breathy, careful delivery. |
-| `rejected_compile_error` | "The compiler is playing hard to get. Give it the exact syntax it craves." | Witty, playful allure. |
-| `rejected_compile_error` | "A small syntax slip. Whispering the right words makes all the difference." | Soft, knowing delivery. |
-| `mercy` | "Take a deep breath and let your hands rest. You are far too clever to stay stuck for long." | Deeply supportive, calming vocal embrace. |
-| `mercy` | "Do not frown, darling. Every great master has days like this. You have got this." | Warm, consoling tenderness. |
-
----
-
-## 3. Sultry British Elegance (`sultry-female-uk`)
+## 1. Sultry British Elegance (`sultry-female-uk`)
 * **Language**: English (`en-GB`)
 * **Archetype**: Refined, alluring British woman with sophisticated poise and charming warmth.
 * **Actor Direction**: *Refined RP British accent. Silky, poised, and subtly playful. Speaks with composed affection and effortless sophistication.*
@@ -116,7 +50,7 @@ This document contains recording direction and line-by-line scripts for the 9 fe
 
 ---
 
-## 4. Sultry Japanese Siren (`sultry-female-japan`)
+## 2. Sultry Japanese Siren (`sultry-female-japan`)
 * **Language**: Japanese (`ja-JP`)
 * **Archetype**: Soft, low, composed adult Japanese woman (落ち着いた大人の女性・艶やかな美声).
 * **Actor Direction**: *Breathy, soft, mature Japanese tone. Measured pacing, low pitch without vocal strain. Alluring composure.*
@@ -149,7 +83,7 @@ This document contains recording direction and line-by-line scripts for the 9 fe
 
 ---
 
-## 5. Sultry Korean Grace (`sultry-female-korea`)
+## 3. Sultry Korean Grace (`sultry-female-korea`)
 * **Language**: Korean (`ko-KR`)
 * **Archetype**: Soft, low, warm adult Korean woman with an intimate, soothing charm (나지막하고 매혹적인 어조).
 * **Actor Direction**: *Warm, low-register Korean speech. Slow pace, soft final consonants, intimate and reassuring charm.*
@@ -182,7 +116,7 @@ This document contains recording direction and line-by-line scripts for the 9 fe
 
 ---
 
-## 6. Confident Playful 30s (`sultry-woman-30s`)
+## 4. Confident Playful 30s (`sultry-woman-30s`)
 * **Language**: English (`en-US`)
 * **Archetype**: Confident, witty, playfully flirtatious woman in her early thirties.
 * **Actor Direction**: *Vibrant midrange, rich tone, arched-eyebrow delivery. Celebrates with genuine flattery and consoles with witty, spirited encouragement.*
@@ -215,7 +149,7 @@ This document contains recording direction and line-by-line scripts for the 9 fe
 
 ---
 
-## 7. Classic Cinema Diva (`sultry-elder-diva`)
+## 5. Classic Cinema Diva (`sultry-elder-diva`)
 * **Language**: English (`en-US`)
 * **Archetype**: Mature woman of vintage classic-cinema charm (60–80), velvety poise, and dry wit.
 * **Actor Direction**: *Think Lauren Bacall or classic Hollywood royalty. Smokey, textured, deliberate cadence. Dripping with elegance, vintage poise, and dry affection.*
@@ -248,7 +182,7 @@ This document contains recording direction and line-by-line scripts for the 9 fe
 
 ---
 
-## 8. Warm Supportive Guide (`warm-mommy`)
+## 6. Warm Supportive Guide (`warm-mommy`)
 * **Language**: English (`en-US`)
 * **Archetype**: Warm, proud, confident supportive maternal archetype in her thirties or forties.
 * **Actor Direction**: *Warm, protective, deeply affectionate, and unconditional. Rich, embracing tone that envelops the listener in soothing confidence. Never calls the listener a baby/child.*
@@ -281,7 +215,7 @@ This document contains recording direction and line-by-line scripts for the 9 fe
 
 ---
 
-## 9. Warm Japanese Motherly Guide (`warm-mommy-japan`)
+## 7. Warm Japanese Motherly Guide (`warm-mommy-japan`)
 * **Language**: Japanese (`ja-JP`)
 * **Archetype**: Warm, deeply caring, and alluring Japanese maternal archetype (包容力のある母性的な声).
 * **Actor Direction**: *Tender, nurturing, deeply comforting Japanese tone (包容力と優しい色気). Soft-spoken, affectionate, and deeply reassuring. Never uses condescending child labels.*
@@ -314,7 +248,7 @@ This document contains recording direction and line-by-line scripts for the 9 fe
 
 ---
 
-## 10. Sultry British Matron (`sultry-mommy-uk`)
+## 8. Sultry British Matron (`sultry-mommy-uk`)
 * **Language**: British English (`en-GB`)
 * **Archetype**: Mature, velvety British woman with warm, teasing maternal authority and comforting praise.
 * **Actor Direction**: *Late 30s to 40s British English (en-GB). Deep, slow, velvety, and confident. Speaks with warm, teasing maternal authority and comforting praise. Never rushed; smooth, reassuring, and affectionately playful. Suggestive and flattering without ever being explicit. Never uses condescending child labels.*

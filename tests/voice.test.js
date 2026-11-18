@@ -44,11 +44,11 @@ test('subsequent attempts (attempt > 1) do not trigger first try', () => {
 
 test('only ticked personas can speak, and fixed mode uses the first one', () => {
   for (let i = 0; i < 30; i++) {
-    const r = pickVoiceLine({ personas, selectedIds: ['villain', 'grandma'], side: 'accepted', view: {}, effects: [] });
-    assert.ok(['villain', 'grandma'].includes(r.persona.id));
+    const r = pickVoiceLine({ personas, selectedIds: ['villain', 'deep-commander'], side: 'accepted', view: {}, effects: [] });
+    assert.ok(['villain', 'deep-commander'].includes(r.persona.id));
   }
-  const fixed = pickVoiceLine({ personas, selectedIds: ['grandma', 'villain'], mode: 'fixed', side: 'accepted', view: {}, effects: [] });
-  assert.equal(fixed.persona.id, 'grandma');
+  const fixed = pickVoiceLine({ personas, selectedIds: ['deep-commander', 'villain'], mode: 'fixed', side: 'accepted', view: {}, effects: [] });
+  assert.equal(fixed.persona.id, 'deep-commander');
 });
 
 test('never repeats the previous line back to back', () => {
@@ -84,7 +84,7 @@ test('per-verdict and per-side persona overrides select specified persona', () =
   // Override for wins
   const rWin = pickVoiceLine({
     personas,
-    selectedIds: ['villain', 'grandma'],
+    selectedIds: ['villain', 'deep-commander'],
     side: 'accepted',
     overrides: { accepted: 'calm-announcer', rejected: 'villain' },
     view: { verdict: 'accepted' },
@@ -94,7 +94,7 @@ test('per-verdict and per-side persona overrides select specified persona', () =
   // Override for specific failure verdict (wrong_answer)
   const rWa = pickVoiceLine({
     personas,
-    selectedIds: ['grandma'],
+    selectedIds: ['deep-commander'],
     side: 'rejected',
     overrides: { accepted: 'calm-announcer', rejected: 'villain', wrong_answer: 'drill-sergeant' },
     view: { verdict: 'wrong_answer' },
@@ -104,12 +104,12 @@ test('per-verdict and per-side persona overrides select specified persona', () =
   // Falls back to pool when override is null or not found
   const rFallback = pickVoiceLine({
     personas,
-    selectedIds: ['grandma'],
+    selectedIds: ['deep-commander'],
     side: 'rejected',
     overrides: { accepted: 'calm-announcer', rejected: null },
     view: { verdict: 'time_limit' },
   });
-  assert.equal(rFallback.persona.id, 'grandma');
+  assert.equal(rFallback.persona.id, 'deep-commander');
 });
 
 test('platform voice matching across Windows, macOS, ChromeOS, and Android fixtures', () => {
@@ -188,8 +188,6 @@ test('voice matching: language is mandatory, gender and hints break ties', () =>
 
 test('featured expressive personas exist, validate, and have rich lines', () => {
   const personaIds = [
-    'sultry-male-deep',
-    'sultry-female-us',
     'sultry-female-uk',
     'sultry-female-japan',
     'sultry-female-korea',
@@ -236,13 +234,13 @@ test('featured personas sort before all others in a stable order', () => {
   });
 
   const featured = sorted.filter((p) => p.featured);
-  assert.equal(featured.length, 10);
-  // Verify first 10 items are all featured
-  for (let i = 0; i < 10; i++) {
+  assert.equal(featured.length, 8);
+  // Verify first 8 items are all featured
+  for (let i = 0; i < 8; i++) {
     assert.equal(sorted[i].featured, true, `Item ${i} should be featured`);
   }
   // Verify remaining items are unfeatured
-  for (let i = 10; i < sorted.length; i++) {
+  for (let i = 8; i < sorted.length; i++) {
     assert.equal(Boolean(sorted[i].featured), false, `Item ${i} should not be featured`);
   }
 });

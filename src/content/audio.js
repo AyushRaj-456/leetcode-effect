@@ -1031,7 +1031,9 @@ export async function playVoiceLine(pick, settings = {}, context = {}) {
       lineId: line?.id || key || null,
     };
 
-    // If line has a recorded clip src, attempt to play it; if it fails or errors, fall back to speak(line.text)
+    const isRecordedPersona = persona?.kind === 'recorded';
+
+    // If line has a recorded clip src, attempt to play it; if it fails or errors, fall back to speak(line.text) for non-recorded personas
     if (line?.src) {
       try {
         const cached = clipCache.get(line.src);
@@ -1062,7 +1064,7 @@ export async function playVoiceLine(pick, settings = {}, context = {}) {
             a.addEventListener('ended', finish, { once: true });
             a.addEventListener('error', () => {
               finish();
-              if (line.text) {
+              if (line.text && !isRecordedPersona) {
                 speak(line.text, ttsSettings, vol, debugInfo);
               }
             }, { once: true });
@@ -1075,19 +1077,19 @@ export async function playVoiceLine(pick, settings = {}, context = {}) {
 
             a.play().catch(() => {
               finish();
-              if (line.text) {
+              if (line.text && !isRecordedPersona) {
                 speak(line.text, ttsSettings, vol, debugInfo);
               }
             });
           });
         }
       } catch {
-        // Fall back to TTS on exception
+        // Fall back to TTS on exception for TTS personas
       }
     }
 
-    // Fallback or default: Text-to-Speech
-    if (line?.text) {
+    // Fallback or default: Text-to-Speech (never for recorded personas)
+    if (line?.text && !isRecordedPersona) {
       return await speak(line.text, ttsSettings, vol, debugInfo);
     }
   } finally {

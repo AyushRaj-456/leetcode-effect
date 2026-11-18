@@ -56,7 +56,7 @@ Only `accepted` and `rejected` are required. If a persona lacks a specific categ
 - A line may override voice settings with its own `tts` object.
 - Persona ids: 2-40 chars, `a-z 0-9 -`.
 
-## Shipped personas (28)
+## Shipped personas (25)
 
 ### Default Persona (Installed & Ticked by Default)
 | Persona | Gender | Language | Style | ID |
@@ -66,8 +66,6 @@ Only `accepted` and `rejected` are required. If a persona lacks a specific categ
 ### Featured Expressive & Velvet Personas (Highlighted with Red Accent Border & Featured Badge)
 | Persona | Gender | Language | Style | ID |
 |---|---|---|---|---|
-| Resonant Velvet Male | male | English (`en-US`) | velvet, deep, smooth | `sultry-male-deep` |
-| Velvet American Charm | female | English (`en-US`) | velvet, smooth, alluring | `sultry-female-us` |
 | Velvet British Elegance | female | English (`en-GB`) | velvet, refined, elegant | `sultry-female-uk` |
 | Composed Japanese Elegance | female | Japanese (`ja-JP`) | composed, breathy, alluring | `sultry-female-japan` |
 | Velvet Korean Grace | female | Korean (`ko-KR`) | warm, intimate, soothing | `sultry-female-korea` |
@@ -88,7 +86,6 @@ Only `accepted` and `rejected` are required. If a persona lacks a specific categ
 | Robot AI | neutral | English (`en-US`) | deadpan machine |
 | Smooth Villain | male | English (`en-GB`) | theatrical |
 | Epic Narrator | male | English (`en-GB`) | cinematic trailer |
-| Cheerful Grandma | female | English (`en-US`) | warm, proud |
 | Smooth Operator | male | English (`en-US`) | cool, confident |
 | Telenovela Narrator | male | Spanish (`es-ES`) | dramatic, passionate |
 | French Critic | male | French (`fr-FR`) | sophisticated, poetic |
@@ -98,10 +95,11 @@ Only `accepted` and `rejected` are required. If a persona lacks a specific categ
 | Game-Show Host | male | English (`en-US`) | theatrical, game show |
 | News Anchor | male | English (`en-US`) | authoritative broadcast |
 
-## Persona Builder (Voice Studio)
+## Persona Builder (Voice Studio) & Guided Voice Recorder
 
-Users can build custom personas directly inside the extension via the **Voice Studio** tab on the Options page:
-1. **Metadata**: Specify name, description, gender (`female`, `male`, `neutral`), language (BCP-47 code), style, and tags.
+Users can build custom personas directly inside the extension via the **Create your own** Studio:
+1. **Guided Voice Recorder**: A 5-step wizard to record your own voice in minutes with automatic audio cleanup (DC offset removal, silence trimming, RMS loudness normalization to -16 LUFS, click-free edge fades) and 12 real-time voice effects (Natural, Deeper, Higher, Warm, Bright, Radio, Telephone, Megaphone, Big hall, Small room, Robot, Announcer). See [CUSTOM_VOICE.md](file:///c:/Users/Ayush/Desktop/Codes/Leetcode%20Effects/leetcode-effects/leetcode-effects/docs/CUSTOM_VOICE.md) for full details.
+2. **Metadata**: Specify name, description, gender (`female`, `male`, `neutral`), language (BCP-47 code), style, and tags.
 2. **TTS Voice Tuning**: Adjust pitch (0.5 to 2.0) and speech rate (0.5 to 2.0) with an interactive "Hear Voice" audition button.
 3. **Category Lines Builder**: Configure lines across 14 categories.
    - For each line: type text for TTS synthesis, upload an audio clip (MP3, WAV, OGG, WebM; max 3 MB, auto-trimmed to 6 seconds, stored in local IndexedDB as `idb:<id>`), or record directly using the microphone (microphone permission is requested only on user click).

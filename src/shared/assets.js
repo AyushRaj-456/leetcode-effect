@@ -100,3 +100,49 @@ export async function resolveAssetUrl(ref) {
   if (url) urlCache.set(ref, url);
   return url;
 }
+
+const DRAFT_KEY = 'voice_recorder_draft';
+
+export async function saveVoiceDraft(draft) {
+  try {
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(draft, DRAFT_KEY);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function loadVoiceDraft() {
+  try {
+    const db = await openDb();
+    return new Promise((resolve) => {
+      const req = db.transaction(STORE).objectStore(STORE).get(DRAFT_KEY);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function clearVoiceDraft() {
+  try {
+    const db = await openDb();
+    await new Promise((resolve) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).delete(DRAFT_KEY);
+      tx.oncomplete = resolve;
+      tx.onerror = () => resolve();
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+

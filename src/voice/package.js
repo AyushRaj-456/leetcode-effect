@@ -168,8 +168,8 @@ export async function installImportedPersona(persona, options = {}) {
       if (item.src && item.src.startsWith('data:audio/')) {
         try {
           const blob = dataUrlToBlob(item.src);
-          const assetId = await putAsset(blob, 'audio/mpeg');
-          item.src = `idb:${assetId}`;
+          const assetId = await putAsset(blob);
+          item.src = assetId.startsWith('idb:') ? assetId : `idb:${assetId}`;
         } catch {
           delete item.src;
         }

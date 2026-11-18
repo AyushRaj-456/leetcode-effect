@@ -56,6 +56,8 @@ export function safeSanitizePersona(raw) {
     tags: Array.isArray(raw.tags)
       ? raw.tags.map((t) => String(t || '').trim().slice(0, 30)).filter(Boolean).slice(0, 10)
       : [],
+    ...(raw.kind === 'recorded' ? { kind: 'recorded' } : {}),
+    ...(raw.consent ? { consent: true } : {}),
     tts: {
       lang: String(raw.tts?.lang || 'en-US').slice(0, 20),
       gender: String(raw.tts?.gender || raw.gender || 'neutral').slice(0, 20),
@@ -83,6 +85,12 @@ export function safeSanitizePersona(raw) {
         if (typeof item.text === 'string') lineObj.text = item.text.slice(0, 120);
         if (typeof item.src === 'string' && isSafeAudioSrc(item.src)) {
           lineObj.src = item.src;
+        }
+        if (typeof item.originalSrc === 'string' && isSafeAudioSrc(item.originalSrc)) {
+          lineObj.originalSrc = item.originalSrc;
+        }
+        if (item.effect && typeof item.effect === 'object') {
+          lineObj.effect = item.effect;
         }
         if (item.tts && typeof item.tts === 'object') {
           lineObj.tts = {

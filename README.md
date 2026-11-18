@@ -24,10 +24,10 @@ After every rebuild, press the reload icon on the extension card, then refresh t
 
 - Submission result detection by observing LeetCode's network responses
 - Full-energy animation (energetic diagonal sweep, speed lines, impact flash, screen vibration, and particles) with a simple "Calmer animations" toggle
-- 35 voice personas across multiple languages with context-aware lines (first try, Hard problems, repeated losses, and failure types)
+- 25 voice personas across multiple languages with context-aware lines (first try, Hard problems, repeated losses, and failure types)
 - Shipped sound library (29 built-in sound effects across 8 categories) plus support for custom audio uploads and microphone recording
-- 39 built-in preset themes with instant "Surprise me" random shuffle mode
-- Create your own Studio: theme builder with live preview and "Start from an existing theme" presets, custom sound recorder, and Voice Studio
+- 60 built-in preset themes with instant "Surprise me" random shuffle mode
+- Create your own Studio: theme builder with live preview, custom sound recorder, Voice Studio, and Guided Voice Recorder with 12 voice effects presets (see docs/CUSTOM_VOICE.md)
 - Intuitive settings page: sticky top bar with 5 core links, 5-second first screen, Level 1 selected previews, closed-by-default galleries, and unified Advanced settings
 - Focused toolbar popup: master on/off switch, mute toggle, active summary, win/loss preview buttons, and settings shortcut
 - Pure effects architecture: no XP, levels, ranks, achievements, streaks, or stored stats — all themes and voices are free and unlocked
@@ -45,7 +45,7 @@ src/themes/           theme loading, validation, safe style helpers
 src/shared/           constants, storage, asset (IndexedDB) helpers
 src/options/          settings page (top navigation, theme gallery, studio)
 src/popup/            toolbar popup (quick controls, theme picker)
-themes/presets/       preset theme JSON files (39)
+themes/presets/       preset theme JSON files (60)
 voices/personas/      voice persona JSON files (25)
 assets/               sounds, images, fonts (see assets/LICENSING.md)
 docs/                 spec, architecture, theme format, voice packs, roadmap, accessibility

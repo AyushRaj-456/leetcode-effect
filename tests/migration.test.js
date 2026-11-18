@@ -112,3 +112,39 @@ test('setUnifiedTheme sets both win and loss themes or separate depending on set
   assert.equal(updated2.acceptedThemeId, 'blood-moon');
   assert.equal(updated2.rejectedThemeId, 'record-scratch-comedy');
 });
+
+test('Deleted personas are pruned from voiceIds, overrides, tuning, and tester; falls back to British Woman if empty', () => {
+  const oldSettings = {
+    voiceIds: ['grandma', 'sultry-male-deep', 'sultry-female-us'],
+    voiceOverrides: {
+      accepted: 'sultry-female-us',
+      rejected: 'deep-commander',
+      wrong_answer: 'grandma',
+    },
+    personaTuning: {
+      grandma: { pitch: 1.2, rate: 0.9 },
+      'sultry-male-deep': { pitch: 0.8, rate: 1.0 },
+      'deep-commander': { pitch: 1.0, rate: 1.0 },
+    },
+    testerPersona: 'sultry-male-deep',
+  };
+
+  const migrated = migrateSettings(oldSettings);
+
+  // If nothing valid remains, fallback to British Woman
+  assert.deepEqual(migrated.voiceIds, ['british-female-natural']);
+  assert.equal(migrated.voiceOverrides.accepted, null);
+  assert.equal(migrated.voiceOverrides.rejected, 'deep-commander');
+  assert.equal(migrated.voiceOverrides.wrong_answer, null);
+  assert.equal(migrated.personaTuning.grandma, undefined);
+  assert.equal(migrated.personaTuning['sultry-male-deep'], undefined);
+  assert.deepEqual(migrated.personaTuning['deep-commander'], { pitch: 1.0, rate: 1.0 });
+  assert.equal(migrated.testerPersona, '__active__');
+
+  // If another valid persona was also selected, it is preserved
+  const partiallyDeleted = {
+    voiceIds: ['grandma', 'deep-commander'],
+  };
+  const m2 = migrateSettings(partiallyDeleted);
+  assert.deepEqual(m2.voiceIds, ['deep-commander']);
+});

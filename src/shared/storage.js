@@ -7,6 +7,9 @@ export const DELETED_PERSONA_IDS = [
   'hindi-calm-female',
   'tsundere-jp-girl',
   'energetic-jp-boy',
+  'grandma',
+  'sultry-male-deep',
+  'sultry-female-us',
 ];
 
 export const DEFAULT_SETTINGS = {

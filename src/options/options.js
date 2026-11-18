@@ -14,7 +14,7 @@ import { playSound, playVoiceLine, speak, matchedVoiceName, BUILTIN_SOUND_METADA
 import { loadPersonas } from '../voice/loader.js';
 import { pickVoiceLine } from '../voice/selector.js';
 import { buildBackground, safeColor, fillTemplate, FONT_STACKS } from '../themes/style.js';
-import { resolveAssetUrl, putAsset, deleteAsset } from '../shared/assets.js';
+import { resolveAssetUrl, putAsset, deleteAsset, getAssetBlob, saveVoiceDraft, loadVoiceDraft, clearVoiceDraft } from '../shared/assets.js';
 import { generateThemeId, cloneTheme, createBlankTheme, HistoryStack, findOrphanedAssets } from '../themes/studio.js';
 import { validateTheme } from '../themes/validate.js';
 import { exportTheme, exportThemePack, importThemeFile, installImportedTheme } from '../themes/package.js';
@@ -36,6 +36,19 @@ import {
 } from '../voice/package.js';
 import { getVoiceInstallHelp, pickVoice, isHighQualityVoice } from '../voice/tts-match.js';
 import { validatePersona } from '../voice/validate.js';
+import {
+  removeDcOffset,
+  trimSilence,
+  normalizeLoudness,
+  applyEdgeFades,
+  convertToMono,
+  analyzeRecordingQuality,
+  audioBufferToWav,
+} from '../voice/audio-cleanup.js';
+import {
+  VOICE_EFFECT_PRESETS,
+  renderVoiceEffects,
+} from '../voice/voice-effects.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -706,6 +719,9 @@ function renderVoiceTagFilters() {
 
   // Dynamic tags derived from current remaining personas
   const candidateTags = ['all', 'featured', 'female', 'male'];
+  if (settings?.customPersonas?.length > 0) {
+    candidateTags.push('my voices');
+  }
 
   for (const p of personas) {
     if (p.language) {
@@ -729,6 +745,7 @@ function renderVoiceTagFilters() {
       ? personas.length
       : personas.filter((p) => {
         if (tag === 'featured') return Boolean(p.featured);
+        if (tag === 'my voices') return settings?.customPersonas?.some((cp) => cp.id === p.id);
         if (p.gender === tag) return true;
         if (p.language === tag) return true;
         const hasTag = Array.isArray(p.tags) && p.tags.map((t) => t.toLowerCase()).includes(tag);
@@ -876,6 +893,7 @@ async function renderVoices() {
   if (activeVoiceTag && activeVoiceTag !== 'all') {
     list = list.filter((p) => {
       if (activeVoiceTag === 'featured') return Boolean(p.featured);
+      if (activeVoiceTag === 'my voices') return settings?.customPersonas?.some((cp) => cp.id === p.id);
       const hasTag = Array.isArray(p.tags) && p.tags.map((t) => t.toLowerCase()).includes(activeVoiceTag);
       const hasStyle = (p.style || '').toLowerCase() === activeVoiceTag;
       return hasTag || hasStyle;
@@ -940,7 +958,13 @@ async function renderVoices() {
     h.textContent = p.name;
     label.append(cb, h);
 
-    if (p.id === 'british-female-natural') {
+    const isCustomVoice = Boolean(settings?.customPersonas?.some((cp) => cp.id === p.id));
+    if (isCustomVoice) {
+      const badge = document.createElement('span');
+      badge.className = 'mine-badge';
+      badge.textContent = 'Mine';
+      label.appendChild(badge);
+    } else if (p.id === 'british-female-natural') {
       const badge = document.createElement('span');
       badge.className = 'badge-default';
       badge.textContent = 'Default';
@@ -1016,11 +1040,13 @@ async function renderVoices() {
       actions.appendChild(b);
     }
 
-    // Custom Persona Edit Button
-    if (settings.customPersonas?.some((cp) => cp.id === p.id)) {
+    // Custom Persona Edit, Adjust, and Delete Actions
+    if (isCustomVoice) {
       const btnEdit = document.createElement('button');
+      btnEdit.type = 'button';
       btnEdit.className = 'button';
-      btnEdit.textContent = 'Edit in Studio';
+      btnEdit.textContent = 'Edit';
+      btnEdit.title = 'Edit voice lines and recordings';
       btnEdit.addEventListener('click', () => {
         studioSide = 'voice';
         updateStudioUI();
@@ -1028,24 +1054,79 @@ async function renderVoices() {
         $('studio')?.scrollIntoView({ behavior: 'smooth' });
       });
       actions.appendChild(btnEdit);
-    }
 
-    const btnAdjust = document.createElement('button');
-    btnAdjust.type = 'button';
-    btnAdjust.className = 'button small';
-    btnAdjust.textContent = 'Adjust';
-    btnAdjust.title = 'Adjust pitch and speed in Advanced settings';
-    btnAdjust.addEventListener('click', () => {
-      const adv = $('accAdvanced');
-      if (adv) adv.open = true;
-      const sel = $('voiceTuningSelect');
-      if (sel) {
-        sel.value = p.id;
-        sel.dispatchEvent(new Event('change'));
-      }
-      $('voiceTuningSection')?.scrollIntoView({ behavior: 'smooth' });
-    });
-    actions.appendChild(btnAdjust);
+      const btnAdjust = document.createElement('button');
+      btnAdjust.type = 'button';
+      btnAdjust.className = 'button small';
+      btnAdjust.textContent = 'Adjust';
+      btnAdjust.title = 'Adjust voice effects (tone, pitch, room)';
+      btnAdjust.addEventListener('click', () => {
+        studioSide = 'voice';
+        updateStudioUI();
+        loadVoiceIntoStudio(p.id);
+        const fxAcc = $('accVoiceEffects');
+        if (fxAcc) fxAcc.open = true;
+        fxAcc?.scrollIntoView({ behavior: 'smooth' });
+      });
+      actions.appendChild(btnAdjust);
+
+      const btnDelete = document.createElement('button');
+      btnDelete.type = 'button';
+      btnDelete.className = 'button danger small';
+      btnDelete.textContent = 'Delete';
+      btnDelete.title = 'Delete this custom voice';
+      btnDelete.addEventListener('click', async () => {
+        if (!confirm(`Delete custom voice "${p.name}" and all its recordings?`)) return;
+        // Clean audio clips from IndexedDB
+        for (const cat of Object.keys(p.lines || {})) {
+          const arr = p.lines[cat] || [];
+          for (const line of arr) {
+            if (line.src && line.src.startsWith('idb:')) {
+              await deleteAsset(line.src);
+            }
+            if (line.originalSrc && line.originalSrc.startsWith('idb:')) {
+              await deleteAsset(line.originalSrc);
+            }
+          }
+        }
+        const nextCustom = (settings.customPersonas || []).filter((cp) => cp.id !== p.id);
+        const nextVoiceIds = (settings.voiceIds || []).filter((id) => id !== p.id);
+        const patch = {
+          customPersonas: nextCustom,
+          voiceIds: nextVoiceIds.length > 0 ? nextVoiceIds : [...DEFAULT_SETTINGS.voiceIds],
+        };
+        if (settings.voiceOverrides?.accepted === p.id) {
+          patch.voiceOverrides = { ...(settings.voiceOverrides || {}), accepted: null };
+        }
+        if (settings.voiceOverrides?.rejected === p.id) {
+          patch.voiceOverrides = { ...(settings.voiceOverrides || {}), rejected: null };
+        }
+        settings = await saveSettings(patch);
+        personas = await loadPersonas(settings);
+        updateVoicesSummary();
+        renderVoiceTagFilters();
+        await renderVoices();
+        updateStickyBar();
+      });
+      actions.appendChild(btnDelete);
+    } else {
+      const btnAdjust = document.createElement('button');
+      btnAdjust.type = 'button';
+      btnAdjust.className = 'button small';
+      btnAdjust.textContent = 'Adjust';
+      btnAdjust.title = 'Adjust pitch and speed in Advanced settings';
+      btnAdjust.addEventListener('click', () => {
+        const adv = $('accAdvanced');
+        if (adv) adv.open = true;
+        const sel = $('voiceTuningSelect');
+        if (sel) {
+          sel.value = p.id;
+          sel.dispatchEvent(new Event('change'));
+        }
+        $('voiceTuningSection')?.scrollIntoView({ behavior: 'smooth' });
+      });
+      actions.appendChild(btnAdjust);
+    }
 
     body.append(label, desc, tags, using, helpActionWrap, actions);
     card.appendChild(body);
@@ -4340,8 +4421,1034 @@ function bindNav() {
   }
 }
 
+// ============================================================================
+// GUIDED VOICE RECORDER & VOICE EFFECTS (Change 2 & Change 3)
+// ============================================================================
+
+const QUICK_RECORDING_SCRIPT = [
+  { id: 'accepted-1', category: 'accepted', text: 'Accepted! Great solution.', hint: 'Say it with satisfaction.' },
+  { id: 'accepted-2', category: 'accepted', text: 'Passed all test cases! Nicely done.', hint: 'Say it proudly.' },
+  { id: 'accepted-3', category: 'accepted', text: 'That is complete and correct.', hint: 'Say it with confidence.' },
+  { id: 'accepted_first_try-1', category: 'accepted_first_try', text: 'First try! Flawless on the very first attempt.', hint: 'Say it with excited astonishment.' },
+  { id: 'accepted_hard-1', category: 'accepted_hard', text: 'A hard problem conquered! True mastery.', hint: 'Say it with deep respect.' },
+  { id: 'rejected-1', category: 'rejected', text: 'Not quite yet. Take a breath and try again.', hint: 'Say it with gentle reassurance.' },
+  { id: 'rejected-2', category: 'rejected', text: 'Close, but something missed. You can do this.', hint: 'Say it warmly and encouragingly.' },
+  { id: 'mercy-1', category: 'mercy', text: 'Take a quick break. You are going to crack this.', hint: 'Say it with patient comfort.' },
+];
+
+const FULL_RECORDING_SCRIPT = [
+  ...QUICK_RECORDING_SCRIPT,
+  { id: 'accepted-4', category: 'accepted', text: 'Green lights across all test suites.', hint: 'Say it smoothly.' },
+  { id: 'accepted-5', category: 'accepted', text: 'Optimal time and space complexity.', hint: 'Say it with technical poise.' },
+  { id: 'accepted_first_try-2', category: 'accepted_first_try', text: 'Accepted on attempt one. No hesitation.', hint: 'Say it admiringly.' },
+  { id: 'accepted_hard-2', category: 'accepted_hard', text: 'Hard problem solved. Exceptional algorithm design.', hint: 'Say it with reverence.' },
+  { id: 'rejected-3', category: 'rejected', text: 'A small detour. You will get it next time.', hint: 'Say it warmly.' },
+  { id: 'rejected-4', category: 'rejected', text: 'Not accepted yet. Stay focused and rework it.', hint: 'Say it steadily.' },
+  { id: 'rejected_wrong_answer-1', category: 'rejected_wrong_answer', text: 'Wrong answer. Double-check your boundary edge cases.', hint: 'Say it like an analytical coach.' },
+  { id: 'rejected_wrong_answer-2', category: 'rejected_wrong_answer', text: 'A value mismatch on a hidden test case. Trace your logic.', hint: 'Say it with calm focus.' },
+  { id: 'rejected_time_limit-1', category: 'rejected_time_limit', text: 'Time limit exceeded. Look for a faster algorithm.', hint: 'Say it encouragingly.' },
+  { id: 'rejected_time_limit-2', category: 'rejected_time_limit', text: 'Too slow this round. Trim down the inner loop.', hint: 'Say it briskly.' },
+  { id: 'rejected_memory_limit-1', category: 'rejected_memory_limit', text: 'Memory limit exceeded. Allocate only what you need.', hint: 'Say it advisingly.' },
+  { id: 'rejected_memory_limit-2', category: 'rejected_memory_limit', text: 'High memory usage. Streamline your data structures.', hint: 'Say it softly.' },
+  { id: 'rejected_runtime_error-1', category: 'rejected_runtime_error', text: 'Runtime error. Guard against null pointers and empty arrays.', hint: 'Say it reassuringly.' },
+  { id: 'rejected_runtime_error-2', category: 'rejected_runtime_error', text: 'An uncaught exception stopped execution. Check index bounds.', hint: 'Say it with care.' },
+  { id: 'rejected_compile_error-1', category: 'rejected_compile_error', text: 'Compile error. Take a quick look at your syntax.', hint: 'Say it lightheartedly.' },
+  { id: 'rejected_compile_error-2', category: 'rejected_compile_error', text: 'Syntax slip before running. Easily fixed.', hint: 'Say it gently.' },
+  { id: 'rejected_output_limit-1', category: 'rejected_output_limit', text: 'Output limit exceeded. Remove verbose debug logs.', hint: 'Say it with a smile.' },
+  { id: 'rejected_output_limit-2', category: 'rejected_output_limit', text: 'Too much print output. Clean up console prints.', hint: 'Say it helpfully.' },
+  { id: 'mercy-2', category: 'mercy', text: 'Several tough runs in a row. Step away for five minutes.', hint: 'Say it with unconditional support.' },
+  { id: 'mercy-3', category: 'mercy', text: 'Everyone hits roadblocks. Your persistence will carry you through.', hint: 'Say it with deep belief.' },
+  { id: 'mercy-4', category: 'mercy', text: 'Take a deep breath and relax your shoulders.', hint: 'Say it soothingly.' },
+];
+
+function formatCategoryLabel(cat) {
+  if (!cat) return 'General';
+  return cat.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function bindCustomVoiceHeaderLinks() {
+  $('linkAddCustomTheme')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    history.pushState(null, '', '#create-theme');
+    openAccordionForHash('#create-theme');
+  });
+
+  $('linkAddCustomVoice')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    history.pushState(null, '', '#create-voice');
+    openAccordionForHash('#create-voice');
+  });
+}
+
+function bindGuidedVoiceRecorder() {
+  let wizardStep = 1;
+  let wizardMode = 'quick'; // 'quick' | 'full'
+  let wizardPrompterIdx = 0;
+  const wizardTakes = new Map(); // id -> { id, category, text, hint, blob, assetRef, bytes, quality }
+
+  let wizardStream = null;
+  let wizardRecorder = null;
+  let wizardChunks = [];
+  let wizardTimerInterval = null;
+  let wizardCountdownInterval = null;
+  let wizardAudioCtx = null;
+  let wizardAnalyser = null;
+  let wizardMeterRaf = null;
+  let wizardAudioPreview = null;
+  let tempTakeBlob = null;
+  let tempTakeQuality = null;
+
+  function getActiveScript() {
+    return wizardMode === 'full' ? FULL_RECORDING_SCRIPT : QUICK_RECORDING_SCRIPT;
+  }
+
+  function setWizardStep(step) {
+    wizardStep = step;
+    for (let i = 1; i <= 5; i++) {
+      const panel = $(`wizardStep${i}`);
+      const pill = $(`stepIndicator${i}`);
+      if (panel) panel.style.display = i === step ? 'flex' : 'none';
+      if (pill) {
+        pill.classList.toggle('active', i === step);
+        pill.classList.toggle('completed', i < step);
+        pill.setAttribute('aria-selected', i === step ? 'true' : 'false');
+      }
+    }
+
+    if (step === 3) setupPrompterCurrentLine();
+    if (step === 4) renderWizardReviewList();
+    if (step === 5) updateWizardSaveValidation();
+  }
+
+  // Stepper pill clicks
+  for (let i = 1; i <= 5; i++) {
+    $(`stepIndicator${i}`)?.addEventListener('click', () => {
+      setWizardStep(i);
+    });
+  }
+
+  // Step 1: Name and Language
+  $('btnWizardStep1Next')?.addEventListener('click', () => {
+    setWizardStep(2);
+  });
+
+  // Step 2: Choose Set Length
+  $('btnChooseQuick')?.addEventListener('click', () => {
+    wizardMode = 'quick';
+    $('btnChooseQuick')?.classList.add('active');
+    $('btnChooseFull')?.classList.remove('active');
+  });
+
+  $('btnChooseFull')?.addEventListener('click', () => {
+    wizardMode = 'full';
+    $('btnChooseFull')?.classList.add('active');
+    $('btnChooseQuick')?.classList.remove('active');
+  });
+
+  $('btnWizardStep2Back')?.addEventListener('click', () => setWizardStep(1));
+  $('btnWizardStep2Next')?.addEventListener('click', () => {
+    wizardPrompterIdx = 0;
+    setWizardStep(3);
+  });
+
+  // Step 3: Prompter Logic
+  function setupPrompterCurrentLine() {
+    const script = getActiveScript();
+    if (wizardPrompterIdx >= script.length) {
+      wizardPrompterIdx = 0;
+    }
+    const cur = script[wizardPrompterIdx];
+    if (!cur) return;
+
+    if ($('prompterProgress')) $('prompterProgress').textContent = `Line ${wizardPrompterIdx + 1} of ${script.length}`;
+    if ($('prompterCategoryBadge')) $('prompterCategoryBadge').textContent = formatCategoryLabel(cur.category);
+    if ($('prompterText')) $('prompterText').textContent = `"${cur.text}"`;
+    if ($('prompterHint')) $('prompterHint').textContent = cur.hint;
+    if ($('prompterTimer')) $('prompterTimer').textContent = '0.0s / 6.0s';
+    if ($('prompterMeterFill')) $('prompterMeterFill').style.width = '0%';
+    if ($('prompterCountdown')) $('prompterCountdown').style.display = 'none';
+    if ($('prompterQualityBox')) $('prompterQualityBox').style.display = 'none';
+
+    tempTakeBlob = null;
+    tempTakeQuality = null;
+
+    const existingTake = wizardTakes.get(cur.id);
+    if (existingTake) {
+      tempTakeBlob = existingTake.blob;
+      $('btnPrompterRecord').style.display = 'none';
+      $('btnPrompterStop').style.display = 'none';
+      $('btnPrompterPlay').style.display = 'inline-block';
+      $('btnPrompterKeep').style.display = 'inline-block';
+      $('btnPrompterRetry').style.display = 'inline-block';
+    } else {
+      $('btnPrompterRecord').style.display = 'inline-block';
+      $('btnPrompterStop').style.display = 'none';
+      $('btnPrompterPlay').style.display = 'none';
+      $('btnPrompterKeep').style.display = 'none';
+      $('btnPrompterRetry').style.display = 'none';
+    }
+  }
+
+  async function startRecording() {
+    $('prompterMicError').style.display = 'none';
+    try {
+      wizardStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      $('prompterMicError').style.display = 'block';
+      return;
+    }
+
+    const countdownEl = $('prompterCountdown');
+    if (countdownEl) {
+      countdownEl.style.display = 'block';
+      let count = 3;
+      countdownEl.textContent = String(count);
+
+      wizardCountdownInterval = setInterval(() => {
+        count--;
+        if (count > 0) {
+          countdownEl.textContent = String(count);
+        } else {
+          clearInterval(wizardCountdownInterval);
+          wizardCountdownInterval = null;
+          countdownEl.style.display = 'none';
+          beginCapture();
+        }
+      }, 700);
+    } else {
+      beginCapture();
+    }
+  }
+
+  function beginCapture() {
+    if (!wizardStream) return;
+    try {
+      wizardAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = wizardAudioCtx.createMediaStreamSource(wizardStream);
+      wizardAnalyser = wizardAudioCtx.createAnalyser();
+      wizardAnalyser.fftSize = 256;
+      source.connect(wizardAnalyser);
+
+      // Level meter loop
+      const pcmData = new Uint8Array(wizardAnalyser.frequencyBinCount);
+      const updateMeter = () => {
+        if (!wizardAnalyser) return;
+        wizardAnalyser.getByteFrequencyData(pcmData);
+        let sum = 0;
+        for (let i = 0; i < pcmData.length; i++) sum += pcmData[i];
+        const avg = sum / pcmData.length;
+        const pct = Math.min(100, Math.round((avg / 128) * 100));
+        if ($('prompterMeterFill')) $('prompterMeterFill').style.width = `${pct}%`;
+        wizardMeterRaf = requestAnimationFrame(updateMeter);
+      };
+      wizardMeterRaf = requestAnimationFrame(updateMeter);
+    } catch {
+      // Audio level meter fallback
+    }
+
+    wizardChunks = [];
+    try {
+      wizardRecorder = new MediaRecorder(wizardStream);
+    } catch {
+      $('prompterMicError').style.display = 'block';
+      return;
+    }
+
+    wizardRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) wizardChunks.push(e.data);
+    };
+
+    wizardRecorder.onstop = async () => {
+      cleanStreamAndMeter();
+      const rawBlob = new Blob(wizardChunks, { type: wizardRecorder?.mimeType || 'audio/webm' });
+      await processRecordedTake(rawBlob);
+    };
+
+    wizardRecorder.start(100);
+    $('btnPrompterRecord').style.display = 'none';
+    $('btnPrompterStop').style.display = 'inline-block';
+
+    const startTime = Date.now();
+    wizardTimerInterval = setInterval(() => {
+      const elapsed = (Date.now() - startTime) / 1000;
+      if ($('prompterTimer')) $('prompterTimer').textContent = `${elapsed.toFixed(1)}s / 6.0s`;
+      if (elapsed >= 6.0) {
+        stopRecording();
+      }
+    }, 100);
+  }
+
+  function cleanStreamAndMeter() {
+    if (wizardTimerInterval) {
+      clearInterval(wizardTimerInterval);
+      wizardTimerInterval = null;
+    }
+    if (wizardCountdownInterval) {
+      clearInterval(wizardCountdownInterval);
+      wizardCountdownInterval = null;
+    }
+    if (wizardMeterRaf) {
+      cancelAnimationFrame(wizardMeterRaf);
+      wizardMeterRaf = null;
+    }
+    if ($('prompterMeterFill')) $('prompterMeterFill').style.width = '0%';
+    if (wizardStream) {
+      wizardStream.getTracks().forEach((track) => track.stop());
+      wizardStream = null;
+    }
+    if (wizardAudioCtx) {
+      try { wizardAudioCtx.close(); } catch { /* ignore */ }
+      wizardAudioCtx = null;
+      wizardAnalyser = null;
+    }
+  }
+
+  function stopRecording() {
+    if (wizardRecorder && wizardRecorder.state !== 'inactive') {
+      try {
+        wizardRecorder.stop();
+      } catch {
+        cleanStreamAndMeter();
+      }
+    } else {
+      cleanStreamAndMeter();
+    }
+  }
+
+  async function processRecordedTake(blob) {
+    try {
+      const arrayBuffer = await blob.arrayBuffer();
+      const decodeCtx = new (window.AudioContext || window.webkitAudioContext)();
+      let decodedBuffer;
+      try {
+        decodedBuffer = await decodeCtx.decodeAudioData(arrayBuffer);
+      } finally {
+        try { await decodeCtx.close(); } catch { /* ignore */ }
+      }
+
+      // Automatic Cleanup Pipeline:
+      // 1. Remove DC offset
+      removeDcOffset(decodedBuffer);
+      // 2. Trim silence (100ms padding)
+      const trimmed = trimSilence(decodedBuffer, 0.015, 0.1);
+      // 3. Normalize loudness (-16 LUFS / RMS 0.158)
+      normalizeLoudness(trimmed, 0.158, 0.95);
+      // 4. Edge fades to prevent clicks
+      applyEdgeFades(trimmed, 0.008);
+      // 5. Convert to mono
+      const monoBuffer = convertToMono(trimmed);
+      // 6. Quality feedback check
+      tempTakeQuality = analyzeRecordingQuality(monoBuffer);
+      // 7. Compact 24 kHz 16-bit mono WAV blob
+      tempTakeBlob = audioBufferToWav(monoBuffer, 24000);
+
+      // Display quality feedback
+      const qualityBox = $('prompterQualityBox');
+      if (qualityBox) {
+        qualityBox.textContent = tempTakeQuality.message;
+        qualityBox.className = `prompter-quality-box ${tempTakeQuality.ok ? 'good' : 'warning'}`;
+        qualityBox.style.display = 'block';
+      }
+
+      $('btnPrompterStop').style.display = 'none';
+      $('btnPrompterPlay').style.display = 'inline-block';
+      $('btnPrompterKeep').style.display = 'inline-block';
+      $('btnPrompterRetry').style.display = 'inline-block';
+    } catch {
+      $('btnPrompterStop').style.display = 'none';
+      $('btnPrompterRecord').style.display = 'inline-block';
+    }
+  }
+
+  $('btnPrompterRecord')?.addEventListener('click', startRecording);
+  $('btnPrompterStop')?.addEventListener('click', stopRecording);
+
+  $('btnPrompterPlay')?.addEventListener('click', () => {
+    if (!tempTakeBlob) return;
+    if (wizardAudioPreview) {
+      wizardAudioPreview.pause();
+      wizardAudioPreview = null;
+    }
+    const url = URL.createObjectURL(tempTakeBlob);
+    wizardAudioPreview = new Audio(url);
+    wizardAudioPreview.onended = () => URL.revokeObjectURL(url);
+    wizardAudioPreview.play().catch(() => {});
+  });
+
+  $('btnPrompterRetry')?.addEventListener('click', () => {
+    tempTakeBlob = null;
+    setupPrompterCurrentLine();
+  });
+
+  $('btnPrompterKeep')?.addEventListener('click', async () => {
+    if (!tempTakeBlob) return;
+    const script = getActiveScript();
+    const cur = script[wizardPrompterIdx];
+    if (!cur) return;
+
+    const assetRef = await putAsset(tempTakeBlob);
+    wizardTakes.set(cur.id, {
+      id: cur.id,
+      category: cur.category,
+      text: cur.text,
+      hint: cur.hint,
+      blob: tempTakeBlob,
+      assetRef,
+      bytes: tempTakeBlob.size,
+      quality: tempTakeQuality,
+    });
+
+    // Auto-save draft
+    saveVoiceDraft(buildDraftPayload());
+
+    // Advance to next unrecorded line
+    let nextIdx = -1;
+    for (let i = 0; i < script.length; i++) {
+      const idx = (wizardPrompterIdx + 1 + i) % script.length;
+      if (!wizardTakes.has(script[idx].id)) {
+        nextIdx = idx;
+        break;
+      }
+    }
+
+    if (nextIdx !== -1) {
+      wizardPrompterIdx = nextIdx;
+      setupPrompterCurrentLine();
+    } else {
+      setWizardStep(4); // All lines in this set recorded!
+    }
+  });
+
+  $('btnPrompterSkip')?.addEventListener('click', () => {
+    const script = getActiveScript();
+    wizardPrompterIdx = (wizardPrompterIdx + 1) % script.length;
+    setupPrompterCurrentLine();
+  });
+
+  $('btnWizardStep3Back')?.addEventListener('click', () => setWizardStep(2));
+  $('btnWizardStep3Review')?.addEventListener('click', () => setWizardStep(4));
+
+  // Fallback upload input
+  $('fileWizardFallbackUpload')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await processRecordedTake(file);
+  });
+
+  // Global keyboard shortcuts for prompter
+  window.addEventListener('keydown', (e) => {
+    if (wizardStep !== 3) return;
+    const activeTag = document.activeElement?.tagName;
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if ($('btnPrompterStop')?.style.display !== 'none') {
+        stopRecording();
+      } else if ($('btnPrompterRecord')?.style.display !== 'none') {
+        startRecording();
+      }
+    } else if (e.code === 'Enter') {
+      if ($('btnPrompterKeep')?.style.display !== 'none') {
+        e.preventDefault();
+        $('btnPrompterKeep')?.click();
+      }
+    } else if (e.code === 'KeyR') {
+      if ($('btnPrompterRetry')?.style.display !== 'none') {
+        e.preventDefault();
+        $('btnPrompterRetry')?.click();
+      }
+    }
+  });
+
+  // Release mic on tab hide
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && wizardStream) {
+      cleanStreamAndMeter();
+    }
+  });
+
+  // Step 4: Review List
+  function renderWizardReviewList() {
+    const listEl = $('wizardReviewList');
+    if (!listEl) return;
+    listEl.replaceChildren();
+
+    const script = getActiveScript();
+    let totalBytes = 0;
+
+    for (const item of script) {
+      const take = wizardTakes.get(item.id);
+      const row = document.createElement('div');
+      row.className = 'review-line-item';
+
+      const info = document.createElement('div');
+      info.className = 'review-line-info';
+
+      const catBadge = document.createElement('span');
+      catBadge.className = 'overview-badge';
+      catBadge.textContent = formatCategoryLabel(item.category);
+
+      const textEl = document.createElement('strong');
+      textEl.textContent = `"${item.text}"`;
+
+      const metaEl = document.createElement('span');
+      metaEl.className = 'muted small-note';
+      if (take) {
+        totalBytes += take.bytes || 0;
+        const kb = Math.round((take.bytes || 0) / 1024);
+        metaEl.textContent = `Recorded · ${kb} KB`;
+      } else {
+        metaEl.textContent = 'Not recorded';
+      }
+
+      info.append(catBadge, textEl, metaEl);
+
+      const actions = document.createElement('div');
+      actions.className = 'review-line-actions';
+
+      if (take) {
+        const btnPlay = document.createElement('button');
+        btnPlay.type = 'button';
+        btnPlay.className = 'button small';
+        btnPlay.textContent = 'Play';
+        btnPlay.addEventListener('click', () => {
+          if (wizardAudioPreview) {
+            wizardAudioPreview.pause();
+            wizardAudioPreview = null;
+          }
+          const url = URL.createObjectURL(take.blob);
+          wizardAudioPreview = new Audio(url);
+          wizardAudioPreview.onended = () => URL.revokeObjectURL(url);
+          wizardAudioPreview.play().catch(() => {});
+        });
+        actions.appendChild(btnPlay);
+      }
+
+      const btnReRecord = document.createElement('button');
+      btnReRecord.type = 'button';
+      btnReRecord.className = 'button small';
+      btnReRecord.textContent = take ? 'Re-record' : 'Record';
+      btnReRecord.addEventListener('click', () => {
+        wizardPrompterIdx = script.findIndex((s) => s.id === item.id);
+        setWizardStep(3);
+      });
+      actions.appendChild(btnReRecord);
+
+      if (take) {
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'button danger small';
+        btnDel.textContent = 'Delete';
+        btnDel.addEventListener('click', async () => {
+          if (take.assetRef) await deleteAsset(take.assetRef);
+          wizardTakes.delete(item.id);
+          saveVoiceDraft(buildDraftPayload());
+          renderWizardReviewList();
+        });
+        actions.appendChild(btnDel);
+      }
+
+      row.append(info, actions);
+      listEl.appendChild(row);
+    }
+
+    if ($('wizardTotalLinesCount')) $('wizardTotalLinesCount').textContent = String(wizardTakes.size);
+    if ($('wizardTotalStorageSize')) {
+      const kb = Math.round(totalBytes / 1024);
+      $('wizardTotalStorageSize').textContent = kb > 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`;
+    }
+    if ($('wizardStorageWarn')) {
+      $('wizardStorageWarn').style.display = totalBytes > 5 * 1024 * 1024 ? 'block' : 'none';
+    }
+  }
+
+  $('btnWizardStep4RecordMore')?.addEventListener('click', () => {
+    const script = getActiveScript();
+    const missingIdx = script.findIndex((s) => !wizardTakes.has(s.id));
+    wizardPrompterIdx = missingIdx !== -1 ? missingIdx : 0;
+    setWizardStep(3);
+  });
+
+  $('btnWizardStep4Next')?.addEventListener('click', () => setWizardStep(5));
+
+  // Step 5: Save & Consent
+  function updateWizardSaveValidation() {
+    const hasConsent = Boolean($('chkVoiceConsent')?.checked);
+    const hasWin = [...wizardTakes.values()].some((t) => t.category.startsWith('accepted'));
+    const hasLoss = [...wizardTakes.values()].some((t) => t.category.startsWith('rejected') || t.category === 'mercy');
+
+    const missingAlert = $('wizardMissingAlert');
+    if (!hasWin || !hasLoss) {
+      if (missingAlert) {
+        missingAlert.style.display = 'block';
+        const msg = !hasWin && !hasLoss
+          ? 'You must record at least one winning line (accepted) and one losing line (rejected) to use this voice.'
+          : !hasWin
+            ? 'You must record at least one winning line (accepted) to use this voice.'
+            : 'You must record at least one losing line (rejected) to use this voice.';
+        if ($('wizardMissingMsg')) $('wizardMissingMsg').textContent = msg;
+      }
+      if ($('btnWizardSaveVoice')) $('btnWizardSaveVoice').disabled = true;
+    } else {
+      if (missingAlert) missingAlert.style.display = 'none';
+      if ($('btnWizardSaveVoice')) $('btnWizardSaveVoice').disabled = !hasConsent;
+    }
+  }
+
+  $('chkVoiceConsent')?.addEventListener('change', updateWizardSaveValidation);
+
+  $('btnRecordMissingLines')?.addEventListener('click', () => {
+    const script = getActiveScript();
+    const hasWin = [...wizardTakes.values()].some((t) => t.category.startsWith('accepted'));
+    const targetIdx = !hasWin
+      ? script.findIndex((s) => s.category.startsWith('accepted') && !wizardTakes.has(s.id))
+      : script.findIndex((s) => (s.category.startsWith('rejected') || s.category === 'mercy') && !wizardTakes.has(s.id));
+    wizardPrompterIdx = targetIdx !== -1 ? targetIdx : 0;
+    setWizardStep(3);
+  });
+
+  function buildDraftPayload() {
+    const takesArr = [];
+    for (const [id, t] of wizardTakes.entries()) {
+      takesArr.push({
+        id,
+        category: t.category,
+        text: t.text,
+        hint: t.hint,
+        assetRef: t.assetRef,
+        bytes: t.bytes,
+      });
+    }
+    return {
+      voiceName: $('recVoiceName')?.value || 'My voice',
+      language: $('recVoiceLang')?.value || 'en-US',
+      wizardMode,
+      takes: takesArr,
+      savedAt: Date.now(),
+    };
+  }
+
+  let savedPersonaRef = null;
+
+  $('btnWizardSaveVoice')?.addEventListener('click', async () => {
+    const voiceName = $('recVoiceName')?.value.trim() || 'My voice';
+    const lang = $('recVoiceLang')?.value || 'en-US';
+    const existingIds = (personas || []).map((p) => p.id);
+    const personaId = generatePersonaId(voiceName, existingIds);
+
+    const linesObj = {};
+    for (const take of wizardTakes.values()) {
+      if (!linesObj[take.category]) linesObj[take.category] = [];
+      linesObj[take.category].push({
+        id: `${personaId}-${take.id}`,
+        text: take.text,
+        src: take.assetRef,
+        originalSrc: take.assetRef,
+        effect: null,
+      });
+    }
+
+    const newPersona = {
+      schema: 1,
+      id: personaId,
+      name: voiceName,
+      description: 'Custom recorded voice persona.',
+      author: 'You',
+      gender: 'neutral',
+      language: lang.split('-')[0],
+      style: 'custom',
+      kind: 'recorded',
+      consent: true,
+      tags: ['custom', 'recorded'],
+      tts: {
+        lang,
+        gender: 'neutral',
+        pitch: 1.0,
+        rate: 1.0,
+        hints: [],
+      },
+      lines: linesObj,
+    };
+
+    const nextCustom = [...(settings.customPersonas || []), newPersona];
+    settings = await saveSettings({ customPersonas: nextCustom });
+    personas = await loadPersonas(settings);
+    savedPersonaRef = newPersona;
+
+    await clearVoiceDraft();
+    if ($('voiceDraftBanner')) $('voiceDraftBanner').style.display = 'none';
+
+    renderVoiceTagFilters();
+    await renderVoices();
+    updateVoicesSummary();
+
+    if ($('wizardSaveSuccess')) $('wizardSaveSuccess').style.display = 'flex';
+  });
+
+  $('btnUseVoiceNow')?.addEventListener('click', async () => {
+    if (!savedPersonaRef) return;
+    const patch = {
+      voiceIds: [savedPersonaRef.id],
+      voiceEnabled: true,
+    };
+    settings = await saveSettings(patch);
+    updateStickyBar();
+    updateVoicesSummary();
+    populateVoiceSelectorDropdowns();
+    await renderVoices();
+    $('voicesOverviewCard')?.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  $('btnWizardSaveDraft')?.addEventListener('click', async () => {
+    await saveVoiceDraft(buildDraftPayload());
+    alert('Recording session draft saved to this device.');
+  });
+
+  $('btnWizardDiscard')?.addEventListener('click', async () => {
+    if (!confirm('Discard all takes and reset recording wizard?')) return;
+    for (const take of wizardTakes.values()) {
+      if (take.assetRef) await deleteAsset(take.assetRef);
+    }
+    wizardTakes.clear();
+    await clearVoiceDraft();
+    if ($('voiceDraftBanner')) $('voiceDraftBanner').style.display = 'none';
+    setWizardStep(1);
+  });
+
+  $('btnWizardStep5Back')?.addEventListener('click', () => setWizardStep(4));
+
+  // Check draft on load
+  loadVoiceDraft().then(async (draft) => {
+    if (draft && Array.isArray(draft.takes) && draft.takes.length > 0) {
+      if ($('voiceDraftBanner')) $('voiceDraftBanner').style.display = 'flex';
+
+      $('btnResumeDraft')?.addEventListener('click', async () => {
+        if ($('recVoiceName')) $('recVoiceName').value = draft.voiceName || 'My voice';
+        if ($('recVoiceLang')) $('recVoiceLang').value = draft.language || 'en-US';
+        wizardMode = draft.wizardMode || 'quick';
+        for (const t of draft.takes) {
+          const blob = await getAssetBlob(t.assetRef);
+          wizardTakes.set(t.id, {
+            id: t.id,
+            category: t.category,
+            text: t.text,
+            hint: t.hint,
+            blob: blob || new Blob([], { type: 'audio/wav' }),
+            assetRef: t.assetRef,
+            bytes: t.bytes,
+          });
+        }
+        if ($('voiceDraftBanner')) $('voiceDraftBanner').style.display = 'none';
+        setWizardStep(4);
+      });
+
+      $('btnDiscardDraft')?.addEventListener('click', async () => {
+        if (!confirm('Discard saved draft?')) return;
+        for (const t of draft.takes) {
+          if (t.assetRef) await deleteAsset(t.assetRef);
+        }
+        await clearVoiceDraft();
+        if ($('voiceDraftBanner')) $('voiceDraftBanner').style.display = 'none';
+      });
+    }
+  });
+}
+
+function bindVoiceEffects() {
+  let activePreset = 'Natural';
+  let activeEffectsVoice = null;
+  let previewAudioElem = null;
+
+  function getSliderValues() {
+    return {
+      pitch: parseInt($('fxPitchSlider')?.value, 10) || 0,
+      speed: parseFloat($('fxSpeedSlider')?.value) || 1.0,
+      depth: parseInt($('fxDepthSlider')?.value, 10) || 0,
+      brightness: parseInt($('fxBrightnessSlider')?.value, 10) || 0,
+      room: parseFloat($('fxRoomSlider')?.value) || 0,
+      volume: parseFloat($('fxVolumeSlider')?.value) || 1.0,
+      noiseReduction: Boolean($('fxNoiseReduction')?.checked),
+      filter: VOICE_EFFECT_PRESETS[activePreset]?.filter || 'none',
+    };
+  }
+
+  function applyPresetToSliders(presetName) {
+    const p = VOICE_EFFECT_PRESETS[presetName];
+    if (!p) return;
+    activePreset = presetName;
+
+    if ($('fxPitchSlider')) $('fxPitchSlider').value = p.pitch;
+    if ($('fxPitchVal')) $('fxPitchVal').textContent = `${p.pitch > 0 ? '+' : ''}${p.pitch} semitones`;
+
+    if ($('fxSpeedSlider')) $('fxSpeedSlider').value = p.speed;
+    if ($('fxSpeedVal')) $('fxSpeedVal').textContent = `${p.speed.toFixed(2)}x`;
+
+    if ($('fxDepthSlider')) $('fxDepthSlider').value = p.depth;
+    if ($('fxDepthVal')) $('fxDepthVal').textContent = String(p.depth);
+
+    if ($('fxBrightnessSlider')) $('fxBrightnessSlider').value = p.brightness;
+    if ($('fxBrightnessVal')) $('fxBrightnessVal').textContent = String(p.brightness);
+
+    if ($('fxRoomSlider')) $('fxRoomSlider').value = p.room;
+    if ($('fxRoomVal')) $('fxRoomVal').textContent = `${Math.round(p.room * 100)}%`;
+
+    if ($('fxVolumeSlider')) $('fxVolumeSlider').value = p.volume;
+    if ($('fxVolumeVal')) $('fxVolumeVal').textContent = `${p.volume.toFixed(2)}x`;
+
+    if ($('fxNoiseReduction')) $('fxNoiseReduction').checked = Boolean(p.noiseReduction);
+
+    document.querySelectorAll('.btn-effect-preset').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-preset') === presetName);
+    });
+  }
+
+  // Sliders input listeners
+  $('fxPitchSlider')?.addEventListener('input', (e) => {
+    const val = parseInt(e.target.value, 10) || 0;
+    if ($('fxPitchVal')) $('fxPitchVal').textContent = `${val > 0 ? '+' : ''}${val} semitones`;
+  });
+  $('fxSpeedSlider')?.addEventListener('input', (e) => {
+    const val = parseFloat(e.target.value) || 1.0;
+    if ($('fxSpeedVal')) $('fxSpeedVal').textContent = `${val.toFixed(2)}x`;
+  });
+  $('fxDepthSlider')?.addEventListener('input', (e) => {
+    if ($('fxDepthVal')) $('fxDepthVal').textContent = e.target.value;
+  });
+  $('fxBrightnessSlider')?.addEventListener('input', (e) => {
+    if ($('fxBrightnessVal')) $('fxBrightnessVal').textContent = e.target.value;
+  });
+  $('fxRoomSlider')?.addEventListener('input', (e) => {
+    const val = parseFloat(e.target.value) || 0;
+    if ($('fxRoomVal')) $('fxRoomVal').textContent = `${Math.round(val * 100)}%`;
+  });
+  $('fxVolumeSlider')?.addEventListener('input', (e) => {
+    const val = parseFloat(e.target.value) || 1.0;
+    if ($('fxVolumeVal')) $('fxVolumeVal').textContent = `${val.toFixed(2)}x`;
+  });
+
+  // Preset buttons
+  document.querySelectorAll('.btn-effect-preset').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pName = btn.getAttribute('data-preset');
+      if (pName) applyPresetToSliders(pName);
+    });
+  });
+
+  // Preset preview buttons ("Play" on each preset button)
+  document.querySelectorAll('.btn-preset-preview').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const pName = btn.getAttribute('data-preview-preset');
+      const presetParams = VOICE_EFFECT_PRESETS[pName];
+      if (!presetParams) return;
+
+      // Sample preview using short generated or active audio
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const sampleRate = 24000;
+      const testBuffer = audioCtx.createBuffer(1, sampleRate * 1.5, sampleRate);
+      const ch = testBuffer.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) {
+        const t = i / sampleRate;
+        ch[i] = Math.sin(2 * Math.PI * 300 * t) * Math.exp(-t * 1.2);
+      }
+
+      const res = await renderVoiceEffects(testBuffer, presetParams, 24000);
+      if (res.blob) {
+        if (previewAudioElem) {
+          previewAudioElem.pause();
+          previewAudioElem = null;
+        }
+        const url = URL.createObjectURL(res.blob);
+        previewAudioElem = new Audio(url);
+        previewAudioElem.onended = () => URL.revokeObjectURL(url);
+        previewAudioElem.play().catch(() => {});
+      }
+    });
+  });
+
+  // Populate scope select when persona loads
+  function updateEffectsScopeOptions(persona) {
+    activeEffectsVoice = persona;
+    const sel = $('fxScopeSelect');
+    if (!sel) return;
+    sel.replaceChildren();
+
+    const optAll = document.createElement('option');
+    optAll.value = 'all';
+    optAll.textContent = 'All lines in this voice';
+    sel.appendChild(optAll);
+
+    if (persona && persona.lines) {
+      for (const [cat, arr] of Object.entries(persona.lines)) {
+        if (!Array.isArray(arr)) continue;
+        for (let i = 0; i < arr.length; i++) {
+          const l = arr[i];
+          const opt = document.createElement('option');
+          opt.value = `${cat}:${i}`;
+          opt.textContent = `${formatCategoryLabel(cat)}: "${l.text || l.src || 'Clip'}"`;
+          sel.appendChild(opt);
+        }
+      }
+    }
+  }
+
+  $('fxScopeSelect')?.addEventListener('change', (e) => {
+    if ($('fxScopeLabel')) {
+      $('fxScopeLabel').textContent = e.target.options[e.target.selectedIndex]?.textContent || 'All lines';
+    }
+  });
+
+  // Preview before / after
+  $('btnFxPlayBefore')?.addEventListener('click', async () => {
+    const persona = activeEffectsVoice || studioVoiceDraft || settings.customPersonas?.[0] || null;
+    if (!persona) return;
+    const firstLine = Object.values(persona.lines || {})[0]?.[0];
+    const src = firstLine?.originalSrc || firstLine?.src;
+    if (src) {
+      const url = await resolveAssetUrl(src);
+      if (url) {
+        if (previewAudioElem) { previewAudioElem.pause(); previewAudioElem = null; }
+        previewAudioElem = new Audio(url);
+        previewAudioElem.play().catch(() => {});
+      }
+    }
+  });
+
+  $('btnFxPlayAfter')?.addEventListener('click', async () => {
+    const persona = activeEffectsVoice || studioVoiceDraft || settings.customPersonas?.[0] || null;
+    if (!persona) return;
+    const firstLine = Object.values(persona.lines || {})[0]?.[0];
+    const src = firstLine?.originalSrc || firstLine?.src;
+    if (!src) return;
+
+    const blob = await getAssetBlob(src);
+    if (!blob) return;
+
+    const arrayBuffer = await blob.arrayBuffer();
+    const decodeCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let audioBuffer;
+    try {
+      audioBuffer = await decodeCtx.decodeAudioData(arrayBuffer);
+    } finally {
+      try { await decodeCtx.close(); } catch { /* ignore */ }
+    }
+
+    const res = await renderVoiceEffects(audioBuffer, getSliderValues(), 24000);
+    if (res.blob) {
+      if (previewAudioElem) { previewAudioElem.pause(); previewAudioElem = null; }
+      const url = URL.createObjectURL(res.blob);
+      previewAudioElem = new Audio(url);
+      previewAudioElem.onended = () => URL.revokeObjectURL(url);
+      previewAudioElem.play().catch(() => {});
+    }
+  });
+
+  // Apply effects
+  $('btnFxApply')?.addEventListener('click', async () => {
+    const persona = activeEffectsVoice || studioVoiceDraft || settings.customPersonas?.[0] || null;
+    if (!persona) return;
+
+    const params = getSliderValues();
+    const scope = $('fxScopeSelect')?.value || 'all';
+
+    const statusEl = $('fxAppliedStatus');
+    if (statusEl) statusEl.textContent = 'Rendering effects...';
+
+    const linesToProcess = [];
+    for (const [cat, arr] of Object.entries(persona.lines || {})) {
+      if (!Array.isArray(arr)) continue;
+      for (let i = 0; i < arr.length; i++) {
+        if (scope === 'all' || scope === `${cat}:${i}`) {
+          linesToProcess.push(arr[i]);
+        }
+      }
+    }
+
+    for (const line of linesToProcess) {
+      const rawRef = line.originalSrc || line.src;
+      if (!rawRef) continue;
+      if (!line.originalSrc) line.originalSrc = line.src;
+
+      const blob = await getAssetBlob(rawRef);
+      if (!blob) continue;
+
+      const arrayBuffer = await blob.arrayBuffer();
+      const decodeCtx = new (window.AudioContext || window.webkitAudioContext)();
+      let audioBuffer;
+      try {
+        audioBuffer = await decodeCtx.decodeAudioData(arrayBuffer);
+      } finally {
+        try { await decodeCtx.close(); } catch { /* ignore */ }
+      }
+
+      const res = await renderVoiceEffects(audioBuffer, params, 24000);
+      if (res.blob) {
+        const newRef = await putAsset(res.blob);
+        // If line had a previous processed clip different from original, clean it
+        if (line.src && line.src !== line.originalSrc) {
+          await deleteAsset(line.src);
+        }
+        line.src = newRef;
+        line.effect = params;
+      }
+    }
+
+    // Save persona changes
+    const customList = [...(settings.customPersonas || [])];
+    const idx = customList.findIndex((p) => p.id === persona.id);
+    if (idx !== -1) {
+      customList[idx] = persona;
+      settings = await saveSettings({ customPersonas: customList });
+      personas = await loadPersonas(settings);
+    }
+
+    if (statusEl) statusEl.textContent = 'Applied (effects active)';
+  });
+
+  // Reset to natural
+  $('btnFxReset')?.addEventListener('click', async () => {
+    const persona = activeEffectsVoice || studioVoiceDraft || settings.customPersonas?.[0] || null;
+    if (!persona) return;
+    const scope = $('fxScopeSelect')?.value || 'all';
+
+    for (const [cat, arr] of Object.entries(persona.lines || {})) {
+      if (!Array.isArray(arr)) continue;
+      for (let i = 0; i < arr.length; i++) {
+        if (scope === 'all' || scope === `${cat}:${i}`) {
+          const line = arr[i];
+          if (line.originalSrc) {
+            if (line.src !== line.originalSrc) {
+              await deleteAsset(line.src);
+            }
+            line.src = line.originalSrc;
+            line.effect = null;
+          }
+        }
+      }
+    }
+
+    const customList = [...(settings.customPersonas || [])];
+    const idx = customList.findIndex((p) => p.id === persona.id);
+    if (idx !== -1) {
+      customList[idx] = persona;
+      settings = await saveSettings({ customPersonas: customList });
+      personas = await loadPersonas(settings);
+    }
+
+    applyPresetToSliders('Natural');
+    const statusEl = $('fxAppliedStatus');
+    if (statusEl) statusEl.textContent = 'Reset to natural';
+  });
+
+  // Expose updater for studio / gallery
+  window.updateEffectsScopeOptions = updateEffectsScopeOptions;
+}
+
+
 function initAccordions() {
-  const accordions = document.querySelectorAll('.settings-accordion, .studio-accordion');
+  const accordions = document.querySelectorAll('.settings-accordion, .studio-accordion, .effects-sub-accordion, .effects-scope-dropdown');
   accordions.forEach((acc) => {
     acc.open = false; // Every dropdown starts strictly closed on every page load
   });
@@ -4363,8 +5470,49 @@ function initAccordions() {
 function openAccordionForHash(hash) {
   if (!hash) return;
   const targetId = hash.replace(/^#/, '');
+  if (!targetId || targetId === 'general') return;
   const targetEl = document.getElementById(targetId);
   if (!targetEl) return;
+
+  const prefersReduced = settings?.reducedMotion || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  if (targetId === 'create-voice') {
+    if (studioSide !== 'voice') {
+      studioSide = 'voice';
+      updateStudioUI();
+    }
+    // Only first panel is open: wizard step 1 is visible, all other accordions start closed
+    const fxAcc = $('accVoiceEffects');
+    if (fxAcc) fxAcc.open = false;
+    const stdVoiceAcc = $('accStudioVoice');
+    if (stdVoiceAcc) stdVoiceAcc.open = false;
+
+    targetEl.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+    targetEl.focus?.({ preventScroll: true });
+    targetEl.classList.add('target-highlight');
+    setTimeout(() => targetEl.classList.remove('target-highlight'), 1500);
+    return;
+  }
+
+  if (targetId === 'create-theme') {
+    if (studioSide !== 'accepted' && studioSide !== 'rejected') {
+      studioSide = 'accepted';
+      updateStudioUI();
+    }
+    // Open only the first panel of theme editor (Background scene)
+    const accScene = $('accStudioScene');
+    if (accScene) accScene.open = true;
+    for (const otherId of ['accStudioText', 'accStudioAccents', 'accStudioArt', 'accStudioAudio', 'accStudioCustomAudio']) {
+      const el = $(otherId);
+      if (el) el.open = false;
+    }
+
+    targetEl.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+    targetEl.focus?.({ preventScroll: true });
+    targetEl.classList.add('target-highlight');
+    setTimeout(() => targetEl.classList.remove('target-highlight'), 1500);
+    return;
+  }
 
   // Auto-expand themes if hash points to #themes or an element inside it
   if (targetId === 'themes' || targetEl.closest?.('#themes')) {
@@ -4423,6 +5571,9 @@ if (typeof window !== 'undefined') {
   updateStickyBar();
   renderVerdictOverrides();
   bindStudio();
+  bindCustomVoiceHeaderLinks();
+  bindGuidedVoiceRecorder();
+  bindVoiceEffects();
   initAccordions();
   openAccordionForHash(window.location.hash);
 
