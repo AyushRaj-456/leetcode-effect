@@ -51,6 +51,12 @@ body {
   padding-bottom: 10px;
 }
 
+.popup-tab-status {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
 .popup-title {
   margin: 0;
   font-size: 17px;

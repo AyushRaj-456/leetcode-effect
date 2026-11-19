@@ -3,6 +3,7 @@ import { play } from './renderer.js';
 import { playSound, playVoiceLine } from './audio.js';
 import { pickVoiceLine } from '../voice/selector.js';
 import { resolveOutcome } from './verdict.js';
+import { recordPipelineStage } from '../shared/pipeline-logger.js';
 
 export const SAMPLE_WIN_VIEW = {
   problem: 'Two Sum',
@@ -81,6 +82,12 @@ export async function playVerdictEffects({
   const soundAllowed = !soundMuted && settings.voiceLayering !== 'voice-only';
   const voiceAllowed = !voiceMuted && settings.voiceLayering !== 'sfx-only';
 
+  // S10: Polarity guard verification
+  recordPipelineStage('S10', 'reached', {
+    details: { side, soundPolarity: outcome.soundPolarity, voicePolarity: outcome.voicePolarity },
+    submissionId: resolvedView?.submissionId,
+  });
+
   if (soundAllowed && soundConfig) {
     playSound(soundConfig, settings, { side, explicit: path !== 'real submission' });
   }
@@ -121,7 +128,18 @@ export async function playVerdictEffects({
     }
   }
 
+  // S12: Audio and voice played
+  recordPipelineStage('S12', 'reached', {
+    details: { soundAllowed, voiceAllowed, soundSource: soundConfig?.sources?.[0] },
+    submissionId: resolvedView?.submissionId,
+  });
+
   if (typeof player === 'function') {
+    // S11: Renderer overlay attached
+    recordPipelineStage('S11', 'reached', {
+      details: { themeId: activeTheme.id, side },
+      submissionId: resolvedView?.submissionId,
+    });
     await player(resolvedVerdict, sideConfig, resolvedView, {
       settings,
       effects,

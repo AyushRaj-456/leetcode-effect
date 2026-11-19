@@ -114,8 +114,9 @@ export function resolveStrictVerdict(d) {
     return 'unknown';
   }
 
-  const statusCode = d.status_code != null ? Number(d.status_code) : null;
+  const statusCode = (d.status_code != null && String(d.status_code).trim() !== '') ? Number(d.status_code) : null;
   const statusMsg = typeof d.status_msg === 'string' ? d.status_msg.trim() : null;
+  const statusMsgLower = statusMsg ? statusMsg.toLowerCase() : null;
   const hasCompileError = Boolean(
     (typeof d.compile_error === 'string' && d.compile_error.trim().length > 0) ||
     (typeof d.full_compile_error === 'string' && d.full_compile_error.trim().length > 0),
@@ -125,27 +126,28 @@ export function resolveStrictVerdict(d) {
   );
 
   // 1. Check for conflicting signals (immediate unknown)
-  if (statusCode === 10 && (hasCompileError || hasRuntimeError || (statusMsg && statusMsg !== 'Accepted'))) {
+  if (statusCode === 10 && (hasCompileError || hasRuntimeError || (statusMsgLower && statusMsgLower !== 'accepted'))) {
     console.debug('[LeetCode Effects] Strict verdict: Conflicting signals for status_code 10', d);
     return 'unknown';
   }
-  if (statusMsg === 'Accepted' && statusCode != null && statusCode !== 10) {
+  if (statusMsgLower === 'accepted' && statusCode != null && statusCode !== 10) {
     console.debug('[LeetCode Effects] Strict verdict: status_msg Accepted but status_code is not 10', d);
     return 'unknown';
   }
 
   // 2. Strict Accepted evaluation
-  if (statusCode === 10) {
-    if (statusMsg !== 'Accepted') return 'unknown';
-    if (d.state !== 'SUCCESS') return 'unknown';
+  if (statusCode === 10 || statusMsgLower === 'accepted') {
+    if (statusCode != null && statusCode !== 10) return 'unknown';
+    if (statusMsgLower != null && statusMsgLower !== 'accepted') return 'unknown';
+    if (d.state && d.state !== 'SUCCESS') return 'unknown';
     if (hasCompileError || hasRuntimeError) return 'unknown';
 
-    // If total_correct and total_testcases exist, verify full pass
+    // If total_correct and total_testcases exist, evaluate only when both are positive numbers
     if (d.total_correct != null && d.total_testcases != null) {
       const correct = Number(d.total_correct);
       const total = Number(d.total_testcases);
-      if (Number.isFinite(correct) && Number.isFinite(total)) {
-        if (total <= 0 || correct !== total) {
+      if (Number.isFinite(correct) && Number.isFinite(total) && total > 0 && correct > 0) {
+        if (correct !== total) {
           console.debug('[LeetCode Effects] Strict verdict: Accepted testcase mismatch', correct, total);
           return 'unknown';
         }
@@ -155,44 +157,44 @@ export function resolveStrictVerdict(d) {
   }
 
   // 3. Strict Compile Error evaluation
-  if (statusCode === 20 || statusMsg === 'Compile Error' || hasCompileError) {
+  if (statusCode === 20 || statusMsgLower === 'compile error' || hasCompileError) {
     if (statusCode != null && statusCode !== 20) return 'unknown';
-    if (statusMsg != null && statusMsg !== 'Compile Error') return 'unknown';
+    if (statusMsgLower != null && statusMsgLower !== 'compile error') return 'unknown';
     return 'compile_error';
   }
 
   // 4. Strict Runtime Error evaluation
-  if (statusCode === 15 || statusMsg === 'Runtime Error' || hasRuntimeError) {
+  if (statusCode === 15 || statusMsgLower === 'runtime error' || hasRuntimeError) {
     if (statusCode != null && statusCode !== 15) return 'unknown';
-    if (statusMsg != null && statusMsg !== 'Runtime Error') return 'unknown';
+    if (statusMsgLower != null && statusMsgLower !== 'runtime error') return 'unknown';
     return 'runtime_error';
   }
 
   // 5. Strict Wrong Answer evaluation
-  if (statusCode === 11 || statusMsg === 'Wrong Answer') {
+  if (statusCode === 11 || statusMsgLower === 'wrong answer') {
     if (statusCode != null && statusCode !== 11) return 'unknown';
-    if (statusMsg != null && statusMsg !== 'Wrong Answer') return 'unknown';
+    if (statusMsgLower != null && statusMsgLower !== 'wrong answer') return 'unknown';
     return 'wrong_answer';
   }
 
   // 6. Strict Memory Limit evaluation
-  if (statusCode === 12 || statusMsg === 'Memory Limit Exceeded') {
+  if (statusCode === 12 || statusMsgLower === 'memory limit exceeded') {
     if (statusCode != null && statusCode !== 12) return 'unknown';
-    if (statusMsg != null && statusMsg !== 'Memory Limit Exceeded') return 'unknown';
+    if (statusMsgLower != null && statusMsgLower !== 'memory limit exceeded') return 'unknown';
     return 'memory_limit';
   }
 
   // 7. Strict Output Limit evaluation
-  if (statusCode === 13 || statusMsg === 'Output Limit Exceeded') {
+  if (statusCode === 13 || statusMsgLower === 'output limit exceeded') {
     if (statusCode != null && statusCode !== 13) return 'unknown';
-    if (statusMsg != null && statusMsg !== 'Output Limit Exceeded') return 'unknown';
+    if (statusMsgLower != null && statusMsgLower !== 'output limit exceeded') return 'unknown';
     return 'output_limit';
   }
 
   // 8. Strict Time Limit evaluation
-  if (statusCode === 14 || statusMsg === 'Time Limit Exceeded') {
+  if (statusCode === 14 || statusMsgLower === 'time limit exceeded') {
     if (statusCode != null && statusCode !== 14) return 'unknown';
-    if (statusMsg != null && statusMsg !== 'Time Limit Exceeded') return 'unknown';
+    if (statusMsgLower != null && statusMsgLower !== 'time limit exceeded') return 'unknown';
     return 'time_limit';
   }
 

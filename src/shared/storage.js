@@ -53,22 +53,49 @@ export const DEFAULT_SETTINGS = {
   hasSeenWelcomePanel: false,    // options page first-run welcome banner dismissed state
 };
 
+export function isExtensionContextValid() {
+  try {
+    return Boolean(typeof chrome !== 'undefined' && chrome.runtime && !!chrome.runtime.id);
+  } catch {
+    return false;
+  }
+}
+
 const get = (key) =>
   new Promise((resolve) => {
-    if (typeof chrome === 'undefined' || !chrome.storage?.local) {
+    try {
+      if (typeof chrome === 'undefined' || !chrome.storage?.local) {
+        resolve(undefined);
+        return;
+      }
+      chrome.storage.local.get(key, (r) => {
+        if (chrome.runtime?.lastError) {
+          resolve(undefined);
+        } else {
+          resolve(r ? r[key] : undefined);
+        }
+      });
+    } catch {
       resolve(undefined);
-      return;
     }
-    chrome.storage.local.get(key, (r) => resolve(r ? r[key] : undefined));
   });
 
 const set = (key, value) =>
   new Promise((resolve) => {
-    if (typeof chrome === 'undefined' || !chrome.storage?.local) {
+    try {
+      if (typeof chrome === 'undefined' || !chrome.storage?.local) {
+        resolve();
+        return;
+      }
+      chrome.storage.local.set({ [key]: value }, () => {
+        if (chrome.runtime?.lastError) {
+          // Context invalidated or storage error; swallow safely
+        }
+        resolve();
+      });
+    } catch {
       resolve();
-      return;
     }
-    chrome.storage.local.set({ [key]: value }, resolve);
   });
 
 export function migrateSettings(raw) {
@@ -89,17 +116,17 @@ export function migrateSettings(raw) {
     s.soundMuted = DEFAULT_SETTINGS.soundMuted;
     s.voiceMuted = DEFAULT_SETTINGS.voiceMuted;
   } else if (isAlreadyMigrated) {
-    s.effectsOn = raw.effectsOn !== undefined ? Boolean(raw.effectsOn) : DEFAULT_SETTINGS.effectsOn;
-    s.soundMuted = raw.soundMuted !== undefined ? Boolean(raw.soundMuted) : DEFAULT_SETTINGS.soundMuted;
-    s.voiceMuted = Boolean(raw.voiceMuted);
+    s.effectsOn = typeof raw.effectsOn === 'boolean' ? raw.effectsOn : DEFAULT_SETTINGS.effectsOn;
+    s.soundMuted = typeof raw.soundMuted === 'boolean' ? raw.soundMuted : DEFAULT_SETTINGS.soundMuted;
+    s.voiceMuted = typeof raw.voiceMuted === 'boolean' ? raw.voiceMuted : DEFAULT_SETTINGS.voiceMuted;
   } else {
     // Existing user migrating from version 1 or raw unversioned settings
-    if (raw.effectsOn !== undefined) {
-      s.effectsOn = Boolean(raw.effectsOn);
+    if (typeof raw.effectsOn === 'boolean') {
+      s.effectsOn = raw.effectsOn;
     } else if (raw.enabled !== undefined) {
       s.effectsOn = Boolean(raw.enabled);
     } else {
-      s.effectsOn = true;
+      s.effectsOn = DEFAULT_SETTINGS.effectsOn;
     }
 
     if (raw.muted === true) {

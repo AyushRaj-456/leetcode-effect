@@ -5591,6 +5591,108 @@ function openAccordionForHash(hash) {
   }
 }
 
+function bindTroubleshooting() {
+  const container = $('troubleshootingEventsList');
+  const btnRefresh = $('btnRefreshTroubleshooting');
+  const btnCopy = $('btnCopyTroubleshooting');
+  const statusEl = $('copyReportStatus');
+  const acc = $('accTroubleshooting');
+
+  async function loadEvents() {
+    if (!container) return;
+    let events = [];
+    if (typeof chrome !== 'undefined' && chrome.storage?.local?.get) {
+      try {
+        const res = await new Promise((resolve) => chrome.storage.local.get('recentPipelineEvents', resolve));
+        events = res?.recentPipelineEvents || [];
+      } catch { /* ignore */ }
+    }
+    if (!events.length && typeof window !== 'undefined' && window.__lcEffectsPipelineHistory) {
+      events = window.__lcEffectsPipelineHistory;
+    }
+
+    container.innerHTML = '';
+    if (!events || events.length === 0) {
+      const p = document.createElement('p');
+      p.className = 'muted';
+      p.textContent = 'No recent events recorded yet. Submit a solution on LeetCode to see live pipeline diagnostics.';
+      container.appendChild(p);
+      return;
+    }
+
+    const last10 = events.slice(-10).reverse();
+    const table = document.createElement('table');
+    table.className = 'troubleshooting-table';
+    table.innerHTML = `
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Stage</th>
+          <th>Status</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    `;
+    const tbody = table.querySelector('tbody');
+    for (const ev of last10) {
+      const tr = document.createElement('tr');
+      const tdTime = document.createElement('td');
+      tdTime.textContent = ev.timeStr || new Date(ev.timestamp).toLocaleTimeString();
+
+      const tdStage = document.createElement('td');
+      tdStage.textContent = `${ev.stage}: ${ev.stageName || ''}`;
+
+      const tdStatus = document.createElement('td');
+      tdStatus.textContent = ev.status;
+      tdStatus.className = ev.status === 'reached' ? 'status-ok' : 'status-dropped';
+
+      const tdDetails = document.createElement('td');
+      tdDetails.textContent = ev.reason ? `Dropped: ${ev.reason}` : (ev.details || '');
+
+      tr.append(tdTime, tdStage, tdStatus, tdDetails);
+      tbody.appendChild(tr);
+    }
+    container.appendChild(table);
+  }
+
+  btnRefresh?.addEventListener('click', loadEvents);
+  acc?.addEventListener('toggle', () => {
+    if (acc.open) loadEvents();
+  });
+
+  btnCopy?.addEventListener('click', async () => {
+    let events = [];
+    if (typeof chrome !== 'undefined' && chrome.storage?.local?.get) {
+      try {
+        const res = await new Promise((resolve) => chrome.storage.local.get('recentPipelineEvents', resolve));
+        events = res?.recentPipelineEvents || [];
+      } catch { /* ignore */ }
+    }
+    const report = {
+      timestamp: new Date().toISOString(),
+      extension: 'LeetCode Effects 0.1.0',
+      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown',
+      effectsOn: settings?.effectsOn,
+      soundMuted: settings?.soundMuted,
+      voiceMuted: settings?.voiceMuted,
+      recentEvents: events.slice(-10),
+    };
+    const reportText = JSON.stringify(report, null, 2);
+    try {
+      await navigator.clipboard.writeText(reportText);
+      if (statusEl) {
+        statusEl.textContent = 'Report copied to clipboard!';
+        setTimeout(() => { statusEl.textContent = ''; }, 3000);
+      }
+    } catch {
+      if (statusEl) {
+        statusEl.textContent = 'Failed to copy report.';
+      }
+    }
+  });
+}
+
 if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => {
     openAccordionForHash(window.location.hash);
@@ -5620,6 +5722,7 @@ if (typeof window !== 'undefined') {
   bindCustomVoiceHeaderLinks();
   bindGuidedVoiceRecorder();
   bindVoiceEffects();
+  bindTroubleshooting();
   initAccordions();
   openAccordionForHash(window.location.hash);
 

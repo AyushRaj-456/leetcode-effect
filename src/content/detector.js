@@ -1,23 +1,35 @@
 import { MSG_SOURCE } from '../shared/constants.js';
 import { getSlug, isRunCode, normalizeSubmission } from './parse.js';
-import { startDomFallback, cancelDomFallback } from './dom-fallback.js';
+import { startDomFallback, cancelDomFallback, isSubmitButton } from './dom-fallback.js';
 import { dismissShareToast } from './share-toast.js';
 import { stopAudio } from './audio.js';
 import { dismissOverlay } from './renderer.js';
+import { recordPipelineStage } from '../shared/pipeline-logger.js';
 
 export { getSlug, normalizeSubmission };
 
 export const seenSubmissionIds = new Set();
 export const difficultyCache = new Map();
 export const submissionStates = new Map(); // id -> { state: 'pending' | 'resolved', verdict: string, timestamp: number }
+export const registeredSubmitIds = new Set(); // IDs returned from submit response (signal a)
+export const polledSubmissions = new Map(); // id -> { sawPending: boolean, count: number, firstSeen: number } (signal b)
 
 let lastHandledTimestamp = 0;
+let lastSubmitActionTimestamp = 0; // timestamp of user submit action (signal c)
 let currentTrackedSlug = typeof location !== 'undefined' ? getSlug(location.pathname) : null;
+
+export function recordUserSubmitAction() {
+  lastSubmitActionTimestamp = Date.now();
+  recordPipelineStage('S2', 'reached', { details: 'User submit action registered' });
+}
 
 export function resetSubmissionTracking() {
   submissionStates.clear();
   seenSubmissionIds.clear();
+  registeredSubmitIds.clear();
+  polledSubmissions.clear();
   lastHandledTimestamp = 0;
+  lastSubmitActionTimestamp = 0;
   cancelDomFallback();
   dismissShareToast();
   try { dismissOverlay(); } catch { /* ignore */ }
@@ -120,8 +132,10 @@ export async function fetchDifficulty(slug) {
  * Starts detection: listens for page hook network messages and starts the DOM fallback.
  */
 export function startDetector(onEvent) {
+  let hookHandshakeReceived = false;
+
   const onUserSubmit = () => {
-    // New Submit click cancels previous overlay, sound, voice, share prompt and fallback timers
+    recordUserSubmitAction();
     cancelDomFallback();
     dismissShareToast();
     try { dismissOverlay(); } catch { /* ignore */ }
@@ -140,6 +154,25 @@ export function startDetector(onEvent) {
     onUserSubmit,
   });
 
+  // Listen for clicks on submit button and Ctrl+Enter keyboard shortcuts in content script
+  let onDocClick = null;
+  let onDocKeydown = null;
+  if (typeof document !== 'undefined') {
+    onDocClick = (e) => {
+      const btn = e.target?.closest?.('button, [role="button"]');
+      if (btn && isSubmitButton(btn)) {
+        onUserSubmit();
+      }
+    };
+    onDocKeydown = (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        onUserSubmit();
+      }
+    };
+    document.addEventListener('click', onDocClick, true);
+    document.addEventListener('keydown', onDocKeydown, true);
+  }
+
   // Watch for SPA navigation
   let lastPathname = typeof location !== 'undefined' ? location.pathname : '';
   const navCheckInterval = setInterval(() => {
@@ -155,7 +188,25 @@ export function startDetector(onEvent) {
     }
   }, 500);
 
-  // Listen for /submissions/detail/<id>/check/ messages from page-hook.js
+  // Send handshake ping to page hook
+  const pingHook = () => {
+    if (typeof window !== 'undefined') {
+      window.postMessage({
+        source: MSG_SOURCE,
+        type: 'page-hook-ping',
+        timestamp: Date.now(),
+      }, typeof location !== 'undefined' ? location.origin : '*');
+    }
+  };
+  pingHook();
+
+  const handshakeTimer = setTimeout(() => {
+    if (!hookHandshakeReceived) {
+      recordPipelineStage('S1', 'dropped', { reason: 'page hook handshake missing after 3000ms. Page may need a refresh.' });
+    }
+  }, 3000);
+
+  // Listen for network messages from page-hook.js
   const onMessage = async (e) => {
     if (e.source !== window) return;
     if (typeof location !== 'undefined' && e.origin !== location.origin) return;
@@ -163,32 +214,100 @@ export function startDetector(onEvent) {
     const msg = e.data;
     if (!msg || msg.source !== MSG_SOURCE) return;
 
-    // Hook notification: new submission created in this session
-    if (msg.type === 'submission-created') {
-      const id = String(msg.id);
-      submissionStates.set(id, { state: 'pending', timestamp: Date.now() });
+    // S1: Handshake
+    if (msg.type === 'page-hook-installed' || msg.type === 'page-hook-pong') {
+      if (!hookHandshakeReceived) {
+        hookHandshakeReceived = true;
+        clearTimeout(handshakeTimer);
+        recordPipelineStage('S1', 'reached', { details: 'Page hook handshake confirmed' });
+      }
+      return;
+    }
+
+    // User submit action signaled from MAIN world hook
+    if (msg.type === 'user-submit-action') {
       onUserSubmit();
       return;
     }
 
-    if (msg.type !== 'submission-result') return;
+    // S2: Submit response registered
+    if (msg.type === 'submission-created') {
+      const id = String(msg.id);
+      registeredSubmitIds.add(id);
+      submissionStates.set(id, { state: 'pending', timestamp: Date.now() });
+      recordPipelineStage('S2', 'reached', { details: 'Submit response created submission ID', submissionId: id });
+      onUserSubmit();
+      return;
+    }
+
+    // S3: Check poll seen
+    if (msg.type === 'submission-check') {
+      const id = String(msg.id);
+      recordPipelineStage('S3', 'reached', { details: { state: msg.state }, submissionId: id });
+
+      if (msg.state === 'PENDING' || msg.state === 'STARTED') {
+        const entry = polledSubmissions.get(id) || { sawPending: false, count: 0, firstSeen: Date.now() };
+        entry.sawPending = true;
+        entry.count += 1;
+        polledSubmissions.set(id, entry);
+        return;
+      }
+      // If it's not SUCCESS, wait for next poll
+      if (msg.state !== 'SUCCESS') {
+        return;
+      }
+    }
+
+    // S4: Submission result
+    if (msg.type !== 'submission-result' && (msg.type !== 'submission-check' || msg.state !== 'SUCCESS')) {
+      return;
+    }
 
     const id = String(msg.id);
+    recordPipelineStage('S4', 'reached', { details: { state: msg.data?.state || msg.state }, submissionId: id });
+
+    // Ignore run code
     if (isRunCode(id)) {
-      console.debug('[LeetCode Effects] Run code event ignored:', id);
+      recordPipelineStage('S5', 'dropped', { reason: 'runcode test execution ignored', submissionId: id });
       return;
     }
 
     // One verdict per submission, locked
     const existing = submissionStates.get(id);
     if (existing && existing.state === 'resolved') {
-      console.debug('[LeetCode Effects] Submission already resolved and locked; ignoring signal:', id, existing.verdict);
+      recordPipelineStage('S5', 'dropped', { reason: `submission already resolved and locked (${existing.verdict})`, submissionId: id });
       return;
     }
     if (seenSubmissionIds.has(id)) {
-      console.debug('[LeetCode Effects] Submission already handled in seen IDs:', id);
+      recordPipelineStage('S5', 'dropped', { reason: 'submission already handled in seen IDs', submissionId: id });
       return;
     }
+
+    // S5: Multi-signal triangulation:
+    // (a) ID was in a submit response in this session
+    const signalA = registeredSubmitIds.has(id) || msg.inSession === true || existing?.state === 'pending';
+    // (b) Polling observed a non-final state (PENDING or STARTED) before SUCCESS
+    const signalB = polledSubmissions.get(id)?.sawPending === true;
+    // (c) First check appeared within 20 seconds after a Submit action
+    const signalC = lastSubmitActionTimestamp > 0 && (Date.now() - lastSubmitActionTimestamp <= 20000);
+
+    if (!signalA && !signalB && !signalC) {
+      recordPipelineStage('S5', 'dropped', {
+        reason: 'untracked foreign submission (no submit POST, no prior PENDING/STARTED, no recent Submit click)',
+        submissionId: id,
+      });
+      return;
+    }
+
+    const matchedSignals = [];
+    if (signalA) matchedSignals.push('submit-registered');
+    if (signalB) matchedSignals.push('saw-pending');
+    if (signalC) matchedSignals.push('recent-submit-click');
+
+    recordPipelineStage('S5', 'reached', {
+      details: { signals: matchedSignals.join('+') },
+      submissionId: id,
+    });
 
     // Cancel pending DOM fallback immediately: network check has arrived!
     cancelDomFallback();
@@ -196,7 +315,7 @@ export function startDetector(onEvent) {
     // Read slug dynamically at event time
     const slug = getSlug(typeof location !== 'undefined' ? location.pathname : '');
     if (!slug) {
-      console.debug('[LeetCode Effects] Could not extract slug for submission:', id);
+      recordPipelineStage('S6', 'dropped', { reason: 'could not extract problem slug', submissionId: id });
       return;
     }
 
@@ -210,14 +329,19 @@ export function startDetector(onEvent) {
 
     event.source = 'network';
 
-    // Golden rule: if verdict is unknown, log debug warning and play nothing
+    // S6: Golden rule: if verdict is unknown, play nothing
     if (event.verdict === 'unknown') {
-      console.debug('[LeetCode Effects] Network event yielded unknown verdict; playing nothing', id, msg.data);
+      recordPipelineStage('S6', 'dropped', {
+        reason: 'strict verdict yielded unknown or conflicting payload',
+        submissionId: id,
+        details: msg.data,
+      });
       markHandled(id, 'unknown');
       return;
     }
 
     // Lock verdict for this submission ID
+    recordPipelineStage('S6', 'reached', { details: { verdict: event.verdict }, submissionId: id });
     markHandled(id, event.verdict);
     console.debug(`[LeetCode Effects] Confirmed ${event.verdict} for submission ${id}`);
 
@@ -228,7 +352,10 @@ export function startDetector(onEvent) {
 
   return () => {
     window.removeEventListener('message', onMessage);
+    if (onDocClick) document.removeEventListener('click', onDocClick, true);
+    if (onDocKeydown) document.removeEventListener('keydown', onDocKeydown, true);
     clearInterval(navCheckInterval);
+    clearTimeout(handshakeTimer);
     stopDomFallback();
   };
 }

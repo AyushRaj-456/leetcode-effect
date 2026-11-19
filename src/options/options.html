@@ -1315,6 +1315,32 @@
         </div>
       </details>
 
+      <!-- Closed Troubleshooting Accordion -->
+      <details id="accTroubleshooting" class="settings-accordion">
+        <summary class="accordion-summary">
+          <div class="accordion-title-wrap">
+            <svg class="accordion-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <div>
+              <span class="accordion-title">Troubleshooting ▾</span>
+              <span class="accordion-subtitle">Recent submission pipeline events and diagnostic log</span>
+            </div>
+          </div>
+        </summary>
+        <div class="accordion-content">
+          <div class="troubleshooting-box">
+            <p class="muted">If animations or sounds do not appear when you submit on LeetCode, check recent events below. No code or personal information is recorded.</p>
+            <div class="troubleshooting-actions">
+              <button type="button" id="btnRefreshTroubleshooting" class="button">Refresh events</button>
+              <button type="button" id="btnCopyTroubleshooting" class="button">Copy report</button>
+              <span id="copyReportStatus" class="status-msg" aria-live="polite"></span>
+            </div>
+            <div id="troubleshootingEventsList" class="troubleshooting-events-list">
+              <p class="muted">No recent events recorded yet. Submit a solution on LeetCode to see live pipeline diagnostics.</p>
+            </div>
+          </div>
+        </div>
+      </details>
+
       <div class="settings-reset-wrap">
         <button type="button" id="btnResetDefaults" class="button danger">Reset all settings to default</button>
       </div>

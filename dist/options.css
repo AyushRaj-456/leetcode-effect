@@ -3365,6 +3365,49 @@ details[open] > .accordion-summary .accordion-chevron {
   }
 }
 
+/* Troubleshooting section */
+.troubleshooting-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.troubleshooting-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.troubleshooting-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.troubleshooting-table th,
+.troubleshooting-table td {
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.troubleshooting-table th {
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.status-ok {
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.status-dropped {
+  color: var(--danger);
+  font-weight: 600;
+}
+
 
 
 

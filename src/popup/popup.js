@@ -127,4 +127,46 @@ async function runPreview(side) {
   onStorageChanged(() => {
     refreshUI();
   });
+
+  checkTabStatus();
 })();
+
+async function checkTabStatus() {
+  const statusEl = $('popupTabStatus');
+  if (!statusEl) return;
+
+  if (typeof chrome === 'undefined' || !chrome.tabs?.query) {
+    statusEl.textContent = 'Active on this page';
+    return;
+  }
+
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !tab.url) {
+      statusEl.textContent = 'Open a LeetCode problem page to use effects';
+      return;
+    }
+
+    const url = tab.url;
+    const isLeetCodeProblem = url.includes('leetcode.com/problems/') || url.includes('leetcode.com/contest/');
+    if (!isLeetCodeProblem) {
+      statusEl.textContent = 'Open a LeetCode problem page to use effects';
+      return;
+    }
+
+    // Ping content script to check if active or invalidated
+    try {
+      chrome.tabs.sendMessage(tab.id, { type: 'ping' }, (response) => {
+        if (chrome.runtime?.lastError || !response) {
+          statusEl.textContent = 'Refresh this page to turn effects on';
+        } else {
+          statusEl.textContent = 'Active on this page';
+        }
+      });
+    } catch {
+      statusEl.textContent = 'Refresh this page to turn effects on';
+    }
+  } catch {
+    statusEl.textContent = 'Active on this page';
+  }
+}
