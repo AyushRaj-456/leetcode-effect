@@ -288,8 +288,8 @@ export function startDetector(onEvent) {
     const signalA = registeredSubmitIds.has(id) || msg.inSession === true || existing?.state === 'pending';
     // (b) Polling observed a non-final state (PENDING or STARTED) before SUCCESS
     const signalB = polledSubmissions.get(id)?.sawPending === true;
-    // (c) First check appeared within 20 seconds after a Submit action
-    const signalC = lastSubmitActionTimestamp > 0 && (Date.now() - lastSubmitActionTimestamp <= 20000);
+    // (c) First check appeared within 30 seconds after a Submit action
+    const signalC = lastSubmitActionTimestamp > 0 && (Date.now() - lastSubmitActionTimestamp <= 30000);
 
     if (!signalA && !signalB && !signalC) {
       recordPipelineStage('S5', 'dropped', {
@@ -312,12 +312,19 @@ export function startDetector(onEvent) {
     // Cancel pending DOM fallback immediately: network check has arrived!
     cancelDomFallback();
 
-    // Read slug dynamically at event time
-    const slug = getSlug(typeof location !== 'undefined' ? location.pathname : '');
-    if (!slug) {
-      recordPipelineStage('S6', 'dropped', { reason: 'could not extract problem slug', submissionId: id });
-      return;
+    // Read slug dynamically at event time with robust fallbacks
+    let slug = getSlug(typeof location !== 'undefined' ? location.pathname : '');
+    if (!slug && msg.data?.question?.titleSlug) {
+      slug = msg.data.question.titleSlug;
     }
+    if (!slug && msg.data?.slug) {
+      slug = msg.data.slug;
+    }
+    if (!slug && typeof document !== 'undefined') {
+      const link = document.querySelector('a[href*="/problems/"]');
+      if (link) slug = getSlug(link.getAttribute('href'));
+    }
+    if (!slug) slug = 'unknown-problem';
 
     const difficulty = await fetchDifficulty(slug);
     const event = normalizeSubmission(id, msg.data, {

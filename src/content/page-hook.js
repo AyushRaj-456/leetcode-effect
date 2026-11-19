@@ -1,12 +1,12 @@
 // Runs in the PAGE (MAIN world) so it can observe LeetCode's own network calls.
-// Intercepts fetch and XMLHttpRequest for submit requests and check polling.
+// Intercepts fetch and XMLHttpRequest for submit requests, check polling, and GraphQL details.
 // Emits safe events to the content script via window.postMessage.
 (() => {
   if (window.__lcEffectsHooked) return;
   window.__lcEffectsHooked = true;
 
-  const SUBMIT_RE = /\/(?:api\/)?problems\/[^/]+\/submit\/?/;
-  const CHECK_RE = /\/submissions\/detail\/([^/]+)\/check\/?/;
+  const SUBMIT_RE = /\/(?:api\/)?problems\/[^/]+\/submit\/?|\/submit\/?/i;
+  const CHECK_RE = /\/submissions\/detail\/([^/]+)\/check\/?/i;
 
   // Track submission IDs created by user's Submit action in this page session
   const ourSubmissions = new Map();
@@ -43,59 +43,70 @@
     }, window.location.origin);
   };
 
-  const handleCheck = (url, getJson) => {
-    const m = CHECK_RE.exec(url);
-    if (!m) return;
-    const id = m[1].trim();
-    if (id.toLowerCase().startsWith('runcode')) {
-      console.debug('[LeetCode Effects Hook] Ignoring runcode check:', id);
-      return;
+  const emitCheck = (id, d) => {
+    if (!id || !d) return;
+    const sId = String(id).trim();
+    if (sId.toLowerCase().startsWith('runcode')) return;
+
+    window.postMessage({
+      source: 'leetcode-effects',
+      type: 'submission-check',
+      id: sId,
+      state: d.state || 'SUCCESS',
+      data: d,
+      inSession: ourSubmissions.has(sId),
+      timestamp: Date.now(),
+    }, window.location.origin);
+
+    if (d.state === 'SUCCESS' || d.status_code != null || d.status_msg != null) {
+      window.postMessage({
+        source: 'leetcode-effects',
+        type: 'submission-result',
+        id: sId,
+        data: d,
+        inSession: ourSubmissions.has(sId),
+        timestamp: Date.now(),
+      }, window.location.origin);
     }
-
-    getJson()
-      .then((d) => {
-        if (!d) return;
-        // Forward all checks (PENDING, STARTED, SUCCESS) so multi-signal tracker can verify
-        window.postMessage({
-          source: 'leetcode-effects',
-          type: 'submission-check',
-          id,
-          state: d.state,
-          data: d,
-          inSession: ourSubmissions.has(id),
-          timestamp: Date.now(),
-        }, window.location.origin);
-
-        if (d.state === 'SUCCESS') {
-          window.postMessage({
-            source: 'leetcode-effects',
-            type: 'submission-result',
-            id,
-            data: d,
-            inSession: ourSubmissions.has(id),
-            timestamp: Date.now(),
-          }, window.location.origin);
-        }
-      })
-      .catch(() => {});
   };
 
-  const handleSubmitResponse = (getJson) => {
-    getJson()
-      .then((data) => {
-        if (!data) return;
-        // Standard REST endpoint response: { submission_id: 12345678 }
-        if (data.submission_id != null) {
-          registerSubmissionId(data.submission_id);
-        }
-        // GraphQL response: { data: { submitQuestion: { submissionId: ... } } }
-        else if (data.data?.submitQuestion?.submissionId != null) {
-          registerSubmissionId(data.data.submitQuestion.submissionId);
-        } else if (data.data?.submitCode?.submissionId != null) {
-          registerSubmissionId(data.data.submitCode.submissionId);
-        }
-      })
-      .catch(() => {});
+  const handleSubmitResponseData = (data) => {
+    if (!data) return;
+    if (data.submission_id != null) {
+      registerSubmissionId(data.submission_id);
+    } else if (data.data?.submitQuestion?.submissionId != null) {
+      registerSubmissionId(data.data.submitQuestion.submissionId);
+    } else if (data.data?.submitCode?.submissionId != null) {
+      registerSubmissionId(data.data.submitCode.submissionId);
+    } else if (data.id != null) {
+      registerSubmissionId(data.id);
+    }
+  };
+
+  const handleGraphqlDetailsData = (data) => {
+    const details = data?.data?.submissionDetails;
+    if (!details) return;
+    const id = details.id || details.submissionId;
+    if (!id) return;
+
+    const payload = {
+      state: 'SUCCESS',
+      status_code: details.statusCode != null ? details.statusCode : (details.statusDisplay === 'Accepted' ? 10 : 11),
+      status_msg: details.statusDisplay || 'Accepted',
+      total_correct: details.passedTestCount,
+      total_testcases: details.totalTestCount,
+      status_runtime: details.runtime,
+      status_memory: details.memory,
+      runtime_percentile: details.runtimePercentile,
+      memory_percentile: details.memoryPercentile,
+      compile_error: details.compileError,
+      full_compile_error: details.fullCompileError,
+      question: details.question,
+    };
+
+    // Auto-register this ID so it is recognized as ours
+    registerSubmissionId(id);
+    emitCheck(String(id), payload);
   };
 
   // Helper to extract URL string from fetch arguments
@@ -107,34 +118,50 @@
     return String(input);
   };
 
-  // 1. Hook fetch
+  // 1. Hook fetch with immediate response cloning BEFORE returning to caller
   const origFetch = window.fetch;
   window.fetch = function (...args) {
     const p = origFetch.apply(this, args);
-    try {
-      const url = extractUrl(args[0]);
+    return p.then((res) => {
+      try {
+        const url = extractUrl(args[0]);
+        const isSubmit = SUBMIT_RE.test(url);
+        const isCheck = CHECK_RE.test(url);
+        const isGraphql = url.includes('/graphql') || url.includes('/graphql/');
 
-      // Check if this is a submit request
-      const isSubmitUrl = SUBMIT_RE.test(url);
-      let isGraphqlSubmit = false;
-
-      if (!isSubmitUrl && (url.includes('/graphql') || url.includes('/graphql/'))) {
-        const body = args[1]?.body || (typeof args[0] === 'object' && args[0]?.body);
-        if (typeof body === 'string' && (body.includes('submitQuestion') || body.includes('submitCode'))) {
-          isGraphqlSubmit = true;
+        if (isSubmit) {
+          notifySubmitAction();
+          if (res.ok) {
+            res.clone().json().then(handleSubmitResponseData).catch(() => {});
+          }
+        } else if (isCheck) {
+          const m = CHECK_RE.exec(url);
+          const id = m ? m[1].trim() : null;
+          if (id) {
+            res.clone().json().then((d) => {
+              if (d) emitCheck(id, d);
+            }).catch(() => {});
+          }
+        } else if (isGraphql) {
+          const body = args[1]?.body || (typeof args[0] === 'object' && args[0]?.body);
+          if (typeof body === 'string') {
+            if (/submit(Question|Code)?/i.test(body)) {
+              notifySubmitAction();
+              if (res.ok) {
+                res.clone().json().then(handleSubmitResponseData).catch(() => {});
+              }
+            } else if (body.includes('submissionDetails')) {
+              if (res.ok) {
+                res.clone().json().then(handleGraphqlDetailsData).catch(() => {});
+              }
+            }
+          }
         }
+      } catch {
+        /* never break the page */
       }
-
-      if (isSubmitUrl || isGraphqlSubmit) {
-        notifySubmitAction();
-        p.then((r) => {
-          if (r.ok) handleSubmitResponse(() => r.clone().json());
-        }).catch(() => {});
-      } else if (CHECK_RE.test(url)) {
-        p.then((r) => handleCheck(url, () => r.clone().json())).catch(() => {});
-      }
-    } catch { /* never break the page */ }
-    return p;
+      return res;
+    });
   };
 
   // 2. Hook XMLHttpRequest
@@ -144,41 +171,74 @@
     this.__lcUrl = extractUrl(url);
     return origOpen.call(this, method, url, ...rest);
   };
-  XMLHttpRequest.prototype.send = function (...args) {
+  XMLHttpRequest.prototype.send = function (body, ...rest) {
     const url = this.__lcUrl;
     if (url) {
-      if (SUBMIT_RE.test(url)) {
+      const isSubmit = SUBMIT_RE.test(url);
+      const isCheck = CHECK_RE.test(url);
+      const isGraphql = url.includes('/graphql') || url.includes('/graphql/');
+
+      if (isSubmit) {
         notifySubmitAction();
         this.addEventListener('load', () => {
           if (this.status >= 200 && this.status < 300) {
-            handleSubmitResponse(() =>
-              Promise.resolve(this.responseType === 'json' ? this.response : JSON.parse(this.responseText)),
-            );
+            try {
+              const data = this.responseType === 'json' ? this.response : JSON.parse(this.responseText);
+              handleSubmitResponseData(data);
+            } catch { /* ignore */ }
           }
         });
-      } else if (CHECK_RE.test(url)) {
-        this.addEventListener('load', () => {
-          handleCheck(url, () =>
-            Promise.resolve(this.responseType === 'json' ? this.response : JSON.parse(this.responseText)),
-          );
-        });
+      } else if (isCheck) {
+        const m = CHECK_RE.exec(url);
+        const id = m ? m[1].trim() : null;
+        if (id) {
+          this.addEventListener('load', () => {
+            try {
+              const d = this.responseType === 'json' ? this.response : JSON.parse(this.responseText);
+              if (d) emitCheck(id, d);
+            } catch { /* ignore */ }
+          });
+        }
+      } else if (isGraphql && typeof body === 'string') {
+        if (/submit(Question|Code)?/i.test(body)) {
+          notifySubmitAction();
+          this.addEventListener('load', () => {
+            if (this.status >= 200 && this.status < 300) {
+              try {
+                const data = this.responseType === 'json' ? this.response : JSON.parse(this.responseText);
+                handleSubmitResponseData(data);
+              } catch { /* ignore */ }
+            }
+          });
+        } else if (body.includes('submissionDetails')) {
+          this.addEventListener('load', () => {
+            if (this.status >= 200 && this.status < 300) {
+              try {
+                const data = this.responseType === 'json' ? this.response : JSON.parse(this.responseText);
+                handleGraphqlDetailsData(data);
+              } catch { /* ignore */ }
+            }
+          });
+        }
       }
     }
-    return origSend.apply(this, args);
+    return origSend.call(this, body, ...rest);
   };
 
-  // 3. User interaction listener in MAIN world (captures Submit button clicks and Ctrl+Enter)
+  // 3. User interaction listener in MAIN world
   if (typeof document !== 'undefined') {
     document.addEventListener('click', (e) => {
       const btn = e.target?.closest?.('button, [role="button"]');
       if (!btn) return;
       const text = btn.textContent?.trim() || '';
+      const aria = btn.getAttribute?.('aria-label') || '';
+      const title = btn.getAttribute?.('title') || '';
       const locator = btn.getAttribute?.('data-e2e-locator') || '';
       const cy = btn.getAttribute?.('data-cy') || '';
       if (
         locator === 'console-submit-button' ||
         cy === 'submit-code-btn' ||
-        (/^Submit$/i.test(text) && !/Run/i.test(text))
+        ((/\bSubmit\b/i.test(text) || /\bSubmit\b/i.test(aria) || /\bSubmit\b/i.test(title)) && !/\bRun\b/i.test(text))
       ) {
         notifySubmitAction();
       }

@@ -1,86 +1,118 @@
 import { getSlug, isContest, isDaily } from './parse.js';
 import { resolveOutcome } from './verdict.js';
 
-const EXACT_VERDICT_LABELS = {
-  'Accepted': 'accepted',
-  'Wrong Answer': 'wrong_answer',
-  'Time Limit Exceeded': 'time_limit',
-  'Memory Limit Exceeded': 'memory_limit',
-  'Output Limit Exceeded': 'output_limit',
-  'Runtime Error': 'runtime_error',
-  'Compile Error': 'compile_error',
+const EXACT_VERDICTS = {
+  'Accepted': { verdict: 'accepted', label: 'ACCEPTED' },
+  'Wrong Answer': { verdict: 'wrong_answer', label: 'WRONG ANSWER' },
+  'Time Limit Exceeded': { verdict: 'time_limit', label: 'TIME LIMIT EXCEEDED' },
+  'Memory Limit Exceeded': { verdict: 'memory_limit', label: 'MEMORY LIMIT EXCEEDED' },
+  'Output Limit Exceeded': { verdict: 'output_limit', label: 'OUTPUT LIMIT EXCEEDED' },
+  'Runtime Error': { verdict: 'runtime_error', label: 'RUNTIME ERROR' },
+  'Compile Error': { verdict: 'compile_error', label: 'COMPILE ERROR' },
 };
 
-/**
- * Validates that an element is strictly inside the active submission result panel,
- * and never inside history tables, tabs, navigation, or past submission rows.
- */
-function isInsideResultPanel(el) {
-  if (!el || typeof el.closest !== 'function') return false;
-  // Disqualify any element inside history tables, lists, tabs, or headers
-  if (el.closest('table, tbody, tr, td, nav, a, header, [role="tablist"], [role="tab"], .ant-table, .submissions-list')) {
+const VERDICT_PATTERNS = [
+  { re: /^\s*Accepted(?:\s+\d+\s*\/\s*\d+\s+testcases?\s+passed)?\s*$/i, verdict: 'accepted', label: 'ACCEPTED' },
+  { re: /^\s*Wrong\s+Answer(?:\s+\d+\s*\/\s*\d+\s+testcases?\s+passed)?\s*$/i, verdict: 'wrong_answer', label: 'WRONG ANSWER' },
+  { re: /^\s*Time\s+Limit\s+Exceeded\s*$/i, verdict: 'time_limit', label: 'TIME LIMIT EXCEEDED' },
+  { re: /^\s*Memory\s+Limit\s+Exceeded\s*$/i, verdict: 'memory_limit', label: 'MEMORY LIMIT EXCEEDED' },
+  { re: /^\s*Output\s+Limit\s+Exceeded\s*$/i, verdict: 'output_limit', label: 'OUTPUT LIMIT EXCEEDED' },
+  { re: /^\s*Runtime\s+Error\s*$/i, verdict: 'runtime_error', label: 'RUNTIME ERROR' },
+  { re: /^\s*Compile\s+Error\s*$/i, verdict: 'compile_error', label: 'COMPILE ERROR' },
+];
+
+function isNotHistoryRow(el) {
+  if (!el || typeof el.closest !== 'function') return true;
+  if (el.closest('table, tbody, tr, td, .ant-table, .submissions-list, .history-list')) {
     return false;
   }
-  // Check if it's inside a dedicated submission result container
-  const panel = el.closest(
-    '[data-e2e-locator="submission-result"], [data-cy="submission-result"], .submission-result-container, [class*="result-pane"], [class*="submission-result"]',
-  );
-  if (panel) return true;
+  return true;
+}
 
-  // Fallback: if data-e2e-locator="submission-result" is the element itself
-  return el.getAttribute?.('data-e2e-locator') === 'submission-result';
+function hasActiveSubmissionCues(container) {
+  if (!container) return false;
+  const text = container.textContent || '';
+  if (/testcases?\s+passed/i.test(text)) return true;
+  if (/submitted\s+at/i.test(text)) return true;
+  if (/Runtime/i.test(text) && (/Beats/i.test(text) || /\bms\b/i.test(text))) return true;
+  if (/Memory/i.test(text) && (/Beats/i.test(text) || /\bMB\b/i.test(text))) return true;
+  if (/Line\s+\d+:\s*(?:Char\s+\d+:)?\s*error/i.test(text)) return true;
+  return false;
+}
+
+function matchVerdictText(text) {
+  if (!text) return null;
+  const trimmed = text.trim();
+  if (EXACT_VERDICTS[trimmed]) return EXACT_VERDICTS[trimmed];
+  for (const item of VERDICT_PATTERNS) {
+    if (item.re.test(trimmed)) return item;
+  }
+  return null;
 }
 
 /**
  * Searches the DOM strictly in the active submission result panel.
- * Never searches the whole page or history tables.
- * Can never invent a success: for "Accepted", requires runtime AND memory result blocks.
+ * Never searches history tables.
  */
 export function findDomVerdict(root = (typeof document !== 'undefined' ? document : null)) {
   if (!root) return null;
 
-  // 1. First preference: exact locator for the active result heading
+  // 1. Direct locator match
   let resultEl = root.querySelector?.('[data-e2e-locator="submission-result"]');
-
-  // 2. If not found via direct locator, find element in dedicated active result container
   if (!resultEl) {
-    const candidates = root.querySelectorAll?.('h3, h4, div, span');
-    if (candidates) {
-      for (const el of candidates) {
-        if (el.children && el.children.length > 0) continue;
-        const text = el.textContent?.trim();
-        if (text && EXACT_VERDICT_LABELS[text] && isInsideResultPanel(el)) {
-          resultEl = el;
-          break;
-        }
+    resultEl = root.querySelector?.('[data-cy="submission-result"]');
+  }
+
+  let matched = null;
+  if (resultEl) {
+    matched = matchVerdictText(resultEl.textContent);
+  }
+
+  // 2. Candidate elements search
+  if (!matched) {
+    const candidates = root.querySelectorAll?.('h2, h3, h4, div, span') || [];
+    for (const el of candidates) {
+      if (!isNotHistoryRow(el)) continue;
+      if (el.children && el.children.length > 0) continue;
+
+      const candidateMatch = matchVerdictText(el.textContent);
+      if (!candidateMatch) continue;
+
+      // Verify either dedicated container or active submission cues
+      const hasDedicatedContainer = el.closest?.(
+        '[data-e2e-locator="submission-result"], [data-cy="submission-result"], .submission-result-container, [class*="result-pane"], [class*="submission-result"]',
+      );
+      const panel = el.closest?.('section, main, article, [role="tabpanel"], div') || el.parentElement;
+      const hasCues = hasActiveSubmissionCues(panel);
+
+      if (hasDedicatedContainer || hasCues) {
+        resultEl = el;
+        matched = candidateMatch;
+        break;
       }
     }
   }
 
-  if (!resultEl) return null;
+  if (!matched || !resultEl) return null;
 
-  const rawText = resultEl.textContent?.trim() || '';
-  const verdictKey = EXACT_VERDICT_LABELS[rawText];
-  if (!verdictKey) return null;
+  const panel = resultEl.closest?.(
+    '[data-e2e-locator="submission-result"], [data-cy="submission-result"], .submission-result-container, [class*="result-pane"], [class*="submission-result"], section, main, article, [role="tabpanel"], div',
+  ) || resultEl.parentElement || root;
 
-  // Find the parent panel to inspect runtime & memory
-  const panel = resultEl.closest?.('[data-e2e-locator="submission-result"], [data-cy="submission-result"], [class*="result-pane"], [class*="submission-result"]') || resultEl.parentElement;
-
-  // Extract runtime & memory metrics
   const details = extractMetrics(panel || root);
 
   // Strict golden rule for Accepted via DOM:
-  // Must find BOTH runtime and memory blocks in the result panel.
-  if (verdictKey === 'accepted') {
-    if (!details.runtime || (details.runtimePercentile == null && details.memoryPercentile == null)) {
+  // Must find runtime or memory metrics block
+  if (matched.verdict === 'accepted') {
+    if (!details.runtime && details.runtimePercentile == null && details.memoryPercentile == null) {
       console.debug('[LeetCode Effects DOM Fallback] Discarded unconfirmed Accepted: missing runtime/memory blocks in panel');
       return null;
     }
   }
 
   return {
-    verdict: verdictKey,
-    verdictLabel: rawText.toUpperCase(),
+    verdict: matched.verdict,
+    verdictLabel: matched.label,
     runtime: details.runtime,
     runtimePercentile: details.runtimePercentile,
     memoryPercentile: details.memoryPercentile,
@@ -122,19 +154,38 @@ function extractMetrics(container) {
 }
 
 export function isSubmitButton(el) {
-  if (!el || typeof el.getAttribute !== 'function') return false;
-  if (el.getAttribute('data-e2e-locator') === 'console-submit-button') return true;
-  if (el.getAttribute('data-cy') === 'submit-code-btn') return true;
-  const text = el.textContent?.trim() || '';
-  return /^\s*Submit\s*$/i.test(text) && !/Run/i.test(text);
+  if (!el) return false;
+  const btn = (typeof el.closest === 'function') ? el.closest('button, [role="button"]') : el;
+  if (!btn) return false;
+
+  if (typeof btn.getAttribute === 'function') {
+    if (btn.getAttribute('data-e2e-locator') === 'console-submit-button') return true;
+    if (btn.getAttribute('data-cy') === 'submit-code-btn') return true;
+  }
+
+  const text = (btn.textContent || '').trim();
+  const aria = (typeof btn.getAttribute === 'function' ? btn.getAttribute('aria-label') : '') || '';
+  const title = (typeof btn.getAttribute === 'function' ? btn.getAttribute('title') : '') || '';
+
+  const isSubmitText = /\bSubmit\b/i.test(text) || /\bSubmit\b/i.test(aria) || /\bSubmit\b/i.test(title);
+  const isRun = /\bRun\b/i.test(text) || /\bRun\b/i.test(aria);
+
+  return isSubmitText && !isRun;
 }
 
 export function isRunButton(el) {
-  if (!el || typeof el.getAttribute !== 'function') return false;
-  if (el.getAttribute('data-e2e-locator') === 'console-run-button') return true;
-  if (el.getAttribute('data-cy') === 'run-code-btn') return true;
-  const text = el.textContent?.trim() || '';
-  return /^\s*Run(\s+Code)?\s*$/i.test(text);
+  if (!el) return false;
+  const btn = (typeof el.closest === 'function') ? el.closest('button, [role="button"]') : el;
+  if (!btn) return false;
+
+  if (typeof btn.getAttribute === 'function') {
+    if (btn.getAttribute('data-e2e-locator') === 'console-run-button') return true;
+    if (btn.getAttribute('data-cy') === 'run-code-btn') return true;
+  }
+
+  const text = (btn.textContent || '').trim();
+  const aria = (typeof btn.getAttribute === 'function' ? btn.getAttribute('aria-label') : '') || '';
+  return /\bRun(\s+Code)?\b/i.test(text) || /\bRun\b/i.test(aria);
 }
 
 let activePendingSubmission = null;
@@ -144,6 +195,9 @@ export function cancelDomFallback() {
     if (activePendingSubmission.timer) {
       clearTimeout(activePendingSubmission.timer);
     }
+    if (activePendingSubmission.interval) {
+      clearInterval(activePendingSubmission.interval);
+    }
     activePendingSubmission.cancelled = true;
     activePendingSubmission = null;
     console.debug('[LeetCode Effects DOM Fallback] Pending fallback cancelled');
@@ -152,10 +206,6 @@ export function cancelDomFallback() {
 
 /**
  * Initializes the DOM fallback mechanism.
- * Strictly a safety net:
- * - Only runs if a Submit click happened in the last 60 seconds
- * - At least 5 seconds have elapsed without a network result
- * - Scoped strictly to the active result panel (never history tables)
  */
 export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHandled, onUserSubmit = () => {} }) {
   if (typeof document === 'undefined') return () => {};
@@ -167,7 +217,6 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
       return;
     }
     const now = Date.now();
-    // Must be at least 5 seconds after submit, and within 60 seconds
     if (now < activePendingSubmission.armedAt) return;
     if (now - activePendingSubmission.time > 60000) {
       cancelDomFallback();
@@ -186,6 +235,7 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
     const id = `dom-${activePendingSubmission.time}`;
     if (isHandled(id) || isHandled(activePendingSubmission.time)) {
       activePendingSubmission.handled = true;
+      cancelDomFallback();
       return;
     }
 
@@ -217,7 +267,30 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
       source: 'dom',
     };
 
+    cancelDomFallback();
     onEvent(event);
+  };
+
+  const triggerSubmitArm = () => {
+    console.debug('[LeetCode Effects] Submit action registered. Arming DOM fallback');
+    cancelDomFallback();
+    onUserSubmit();
+
+    const now = Date.now();
+    activePendingSubmission = {
+      time: now,
+      armedAt: now + 400,
+      handled: false,
+      cancelled: false,
+      timer: null,
+      interval: null,
+    };
+
+    activePendingSubmission.interval = setInterval(() => {
+      if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled) {
+        tryTriggerFallback();
+      }
+    }, 350);
   };
 
   const onDocumentClick = (e) => {
@@ -230,29 +303,18 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
     }
 
     if (isSubmitButton(btn)) {
-      console.debug('[LeetCode Effects] Submit button clicked. Arming DOM fallback (5s timeout)');
-      cancelDomFallback();
-      onUserSubmit();
+      triggerSubmitArm();
+    }
+  };
 
-      const now = Date.now();
-      activePendingSubmission = {
-        time: now,
-        armedAt: now + 5000,
-        handled: false,
-        cancelled: false,
-        timer: null,
-      };
-
-      activePendingSubmission.timer = setTimeout(() => {
-        if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled) {
-          console.debug('[LeetCode Effects] 5s elapsed without network event. Checking DOM fallback');
-          tryTriggerFallback();
-        }
-      }, 5050);
+  const onDocumentKeydown = (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      triggerSubmitArm();
     }
   };
 
   document.addEventListener('click', onDocumentClick, true);
+  document.addEventListener('keydown', onDocumentKeydown, true);
 
   observer = new MutationObserver(() => {
     if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled && Date.now() >= activePendingSubmission.armedAt) {
@@ -267,6 +329,7 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
 
   return () => {
     document.removeEventListener('click', onDocumentClick, true);
+    document.removeEventListener('keydown', onDocumentKeydown, true);
     cancelDomFallback();
     if (observer) observer.disconnect();
   };
