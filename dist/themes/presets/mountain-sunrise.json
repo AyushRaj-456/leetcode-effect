@@ -71,7 +71,7 @@
     },
     "sound": {
       "sources": [
-        "builtin:ambience-mountain-breeze"
+        "builtin:weather-wind-howl"
       ],
       "volume": 1
     }

@@ -2,9 +2,10 @@ import { startDetector } from './detector.js';
 import { getSettings, saveLastWin } from '../shared/storage.js';
 import { loadAllThemes } from '../themes/loader.js';
 import { loadPersonas } from '../voice/loader.js';
-import { showShareToast } from './share-toast.js';
+import { showShareToast, dismissShareToast } from './share-toast.js';
 import { sessionTracker } from './session.js';
 import { playVerdictEffects } from './runner.js';
+import { resolveOutcome } from './verdict.js';
 
 let lastVoiceKey = null;
 const prettify = (slug) =>
@@ -20,7 +21,18 @@ async function handle(event) {
   const settings = await getSettings();
   if (settings.effectsOn === false || settings.enabled === false) return;
 
-  const side = event.verdict === 'accepted' ? 'accepted' : 'rejected';
+  const outcome = resolveOutcome(event.verdict);
+  if (!outcome.play || !outcome.side) {
+    console.debug('[LeetCode Effects] Ignored unknown or unconfirmed verdict event:', event);
+    return;
+  }
+
+  // Dismiss any existing share toast if this is not an accepted result
+  if (!outcome.allowSharePrompt) {
+    dismissShareToast();
+  }
+
+  const side = outcome.side;
   const sessionInfo = sessionTracker.recordSubmission(event.slug, event.verdict);
 
   const effects = [];
@@ -47,12 +59,13 @@ async function handle(event) {
     personas,
     effects,
     lastVoiceKey,
+    path: event.source || 'real submission',
   });
 
   if (!playRes) return;
   lastVoiceKey = playRes.lastVoiceKey;
 
-  if (side === 'accepted') {
+  if (outcome.allowSharePrompt && side === 'accepted') {
     saveLastWin({
       problem: view.problem,
       slug: event.slug,
@@ -64,7 +77,9 @@ async function handle(event) {
       timestamp: event.timestamp || Date.now(),
     }).catch(() => {});
 
-    showShareToast(playRes.theme, view, settings);
+    showShareToast(playRes.theme, view, settings, event.submissionId);
+  } else {
+    dismissShareToast();
   }
 }
 

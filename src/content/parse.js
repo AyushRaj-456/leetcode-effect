@@ -1,4 +1,7 @@
 import { STATUS_CODE_TO_VERDICT, VERDICTS } from '../shared/constants.js';
+import { resolveStrictVerdict, KNOWN_VERDICTS } from './verdict.js';
+
+export { resolveStrictVerdict, KNOWN_VERDICTS };
 
 const VERDICT_TEXT_MAP = {
   accepted: 'accepted',
@@ -51,9 +54,26 @@ export function parseRuntime(r) {
 }
 
 /**
- * Resolves canonical verdict key and user-facing label from either a status_code or a text label.
+ * Strict resolution: returns verdict and label.
+ * NEVER defaults to wrong_answer or accepted. Returns 'unknown' if not definitively known.
  */
-export function resolveVerdict(statusCodeOrMsg) {
+export function resolveVerdict(statusCodeOrMsg, fullPayload = null) {
+  if (fullPayload && typeof fullPayload === 'object') {
+    const verdict = resolveStrictVerdict(fullPayload);
+    if (verdict !== 'unknown' && VERDICTS[verdict]) {
+      return { verdict, verdictLabel: VERDICTS[verdict].label };
+    }
+    return { verdict: 'unknown', verdictLabel: 'UNKNOWN' };
+  }
+
+  if (statusCodeOrMsg != null && typeof statusCodeOrMsg === 'object') {
+    const verdict = resolveStrictVerdict(statusCodeOrMsg);
+    if (verdict !== 'unknown' && VERDICTS[verdict]) {
+      return { verdict, verdictLabel: VERDICTS[verdict].label };
+    }
+    return { verdict: 'unknown', verdictLabel: 'UNKNOWN' };
+  }
+
   if (statusCodeOrMsg != null && STATUS_CODE_TO_VERDICT[statusCodeOrMsg]) {
     const verdict = STATUS_CODE_TO_VERDICT[statusCodeOrMsg];
     return {
@@ -61,6 +81,7 @@ export function resolveVerdict(statusCodeOrMsg) {
       verdictLabel: VERDICTS[verdict]?.label ?? 'RESULT',
     };
   }
+
   if (typeof statusCodeOrMsg === 'string') {
     const key = statusCodeOrMsg.trim().toLowerCase();
     const mapped = VERDICT_TEXT_MAP[key];
@@ -71,9 +92,11 @@ export function resolveVerdict(statusCodeOrMsg) {
       };
     }
   }
+
+  // Golden rule: NO default fallback. If unknown, return unknown.
   return {
-    verdict: 'wrong_answer',
-    verdictLabel: VERDICTS.wrong_answer.label,
+    verdict: 'unknown',
+    verdictLabel: 'UNKNOWN',
   };
 }
 
@@ -81,7 +104,10 @@ export function resolveVerdict(statusCodeOrMsg) {
  * Pure parser: converts raw check JSON response into a normalized submission event.
  */
 export function normalizeSubmission(id, d = {}, { slug, difficulty, search = '', pathname = '', timestamp = Date.now() } = {}) {
-  const { verdict, verdictLabel } = resolveVerdict(d.status_code ?? d.status_msg);
+  const strictVerdict = resolveStrictVerdict(d);
+  const verdict = strictVerdict !== 'unknown' ? strictVerdict : 'unknown';
+  const verdictLabel = VERDICTS[verdict]?.label || 'UNKNOWN';
+
   const runtime = parseRuntime(d.status_runtime);
   const runtimePercentile = parsePercentile(d.runtime_percentile);
   const memoryPercentile = parsePercentile(d.memory_percentile);

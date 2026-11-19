@@ -11,11 +11,17 @@ LeetCode page (MAIN world)          Extension content script (isolated world)
 ```
 
 ## Why a page hook
-LeetCode polls `GET /submissions/detail/<id>/check/` until `state === "SUCCESS"`. That JSON has `status_code`, `status_runtime`, `runtime_percentile`, `memory_percentile`. Content scripts live in an isolated world, so `page-hook.js` runs with `"world": "MAIN"` and posts the JSON to the content script with `window.postMessage`. IDs starting with `runcode` (the Run button) are ignored.
+LeetCode polls `GET /submissions/detail/<id>/check/` until `state === "SUCCESS"`. That JSON has `status_code`, `status_runtime`, `runtime_percentile`, `memory_percentile`. Content scripts live in an isolated world, so `page-hook.js` runs with `"world": "MAIN"` and posts the JSON to the content script with `window.postMessage`.
+
+`page-hook.js` tracks submissions created by the user from `POST /problems/<slug>/submit/` in the active session. Check results for untracked submission IDs (historical submissions or prefetch) and IDs starting with `runcode` (the Run button) are ignored.
 
 Status codes: 10 Accepted, 11 Wrong Answer, 12 Memory Limit, 13 Output Limit, 14 Time Limit, 15 Runtime Error, 20 Compile Error.
 
-> LeetCode can change these internals. If detection breaks, see `prompts/02-detector-hardening.md` (DOM fallback).
+## Strict Verdict & Single Outcome Resolver
+Verdict evaluation is pure and strictly validated in `src/content/verdict.js`:
+- `resolveStrictVerdict(d)` enforces all conditions (e.g. Accepted requires status_code 10, status_msg Accepted, state SUCCESS, and no error fields). Conflicting or unconfirmed signals resolve to `'unknown'`.
+- `resolveOutcome(verdict)` is the **single source of truth** that decides the visual side, sound polarity, voice polarity, and share prompt eligibility. When a verdict is unknown, nothing is rendered or spoken.
+- See `docs/RESULT_DETECTION.md` for complete detection specifications.
 
 ## Submission event
 ```js

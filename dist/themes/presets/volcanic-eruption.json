@@ -71,7 +71,7 @@
     },
     "sound": {
       "sources": [
-        "builtin:impact-volcano"
+        "builtin:dramatic-sting"
       ],
       "volume": 1
     }

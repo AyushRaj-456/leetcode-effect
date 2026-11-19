@@ -71,7 +71,7 @@
     },
     "sound": {
       "sources": [
-        "builtin:weather-sandstorm"
+        "builtin:weather-wind-howl"
       ],
       "volume": 1
     }

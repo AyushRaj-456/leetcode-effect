@@ -5,13 +5,14 @@
 
 /** Ordered categories, most specific first. The first category the persona has lines for wins. */
 export function categoriesFor(side, view = {}, effects = []) {
+  if (side !== 'accepted' && side !== 'rejected') return [];
   const has = (t) => effects.find((e) => e.type === t);
   const out = [];
   if (side === 'accepted') {
     if (view.attempt === 1) out.push('accepted_first_try');
     if (view.difficulty === 'Hard') out.push('accepted_hard');
     out.push('accepted');
-  } else {
+  } else if (side === 'rejected') {
     if (has('mercy') || (typeof view.failuresInARow === 'number' && view.failuresInARow >= 5)) {
       out.push('mercy');
     }

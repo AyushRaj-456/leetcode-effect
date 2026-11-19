@@ -75,7 +75,9 @@ test('resolveVerdict handles numeric status codes and text messages', () => {
   assert.deepEqual(resolveVerdict('Runtime Error'), { verdict: 'runtime_error', verdictLabel: 'RUNTIME ERROR' });
   assert.deepEqual(resolveVerdict('Compile Error'), { verdict: 'compile_error', verdictLabel: 'COMPILE ERROR' });
 
-  assert.deepEqual(resolveVerdict('unknown'), { verdict: 'wrong_answer', verdictLabel: 'WRONG ANSWER' });
+  assert.deepEqual(resolveVerdict('unknown'), { verdict: 'unknown', verdictLabel: 'UNKNOWN' });
+  assert.deepEqual(resolveVerdict(999), { verdict: 'unknown', verdictLabel: 'UNKNOWN' });
+  assert.deepEqual(resolveVerdict(null), { verdict: 'unknown', verdictLabel: 'UNKNOWN' });
 });
 
 test('parsePercentile and parseRuntime format values correctly', () => {

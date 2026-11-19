@@ -105,7 +105,7 @@ test('findDomVerdict handles leaf elements when data-e2e-locator is missing', ()
       {
         children: [],
         textContent: 'Time Limit Exceeded',
-        closest: () => null,
+        closest: (sel) => (sel.includes('submission-result') ? { textContent: 'Time Limit Exceeded' } : null),
       },
     ],
   };

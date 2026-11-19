@@ -161,6 +161,7 @@ test('(d) playVerdictEffects resolves the exact selected theme and sound', async
 
   const resWin = await playVerdictEffects({
     side: 'accepted',
+    verdict: 'accepted',
     settings,
     themes: mockThemes,
     personas: mockPersonas,

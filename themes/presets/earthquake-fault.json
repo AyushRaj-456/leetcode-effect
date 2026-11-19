@@ -71,7 +71,7 @@
     },
     "sound": {
       "sources": [
-        "builtin:impact-earthquake"
+        "builtin:sub-drop"
       ],
       "volume": 1
     }

@@ -1,81 +1,124 @@
-import { getSlug, isContest, isDaily, resolveVerdict } from './parse.js';
+import { getSlug, isContest, isDaily } from './parse.js';
+import { resolveOutcome } from './verdict.js';
 
-const VERDICT_PATTERN = /^(Accepted|Wrong Answer|Time Limit Exceeded|Memory Limit Exceeded|Output Limit Exceeded|Runtime Error|Compile Error)$/i;
+const EXACT_VERDICT_LABELS = {
+  'Accepted': 'accepted',
+  'Wrong Answer': 'wrong_answer',
+  'Time Limit Exceeded': 'time_limit',
+  'Memory Limit Exceeded': 'memory_limit',
+  'Output Limit Exceeded': 'output_limit',
+  'Runtime Error': 'runtime_error',
+  'Compile Error': 'compile_error',
+};
 
 /**
- * Searches the DOM for a visible verdict in the submission result area.
+ * Validates that an element is strictly inside the active submission result panel,
+ * and never inside history tables, tabs, navigation, or past submission rows.
+ */
+function isInsideResultPanel(el) {
+  if (!el || typeof el.closest !== 'function') return false;
+  // Disqualify any element inside history tables, lists, tabs, or headers
+  if (el.closest('table, tbody, tr, td, nav, a, header, [role="tablist"], [role="tab"], .ant-table, .submissions-list')) {
+    return false;
+  }
+  // Check if it's inside a dedicated submission result container
+  const panel = el.closest(
+    '[data-e2e-locator="submission-result"], [data-cy="submission-result"], .submission-result-container, [class*="result-pane"], [class*="submission-result"]',
+  );
+  if (panel) return true;
+
+  // Fallback: if data-e2e-locator="submission-result" is the element itself
+  return el.getAttribute?.('data-e2e-locator') === 'submission-result';
+}
+
+/**
+ * Searches the DOM strictly in the active submission result panel.
+ * Never searches the whole page or history tables.
+ * Can never invent a success: for "Accepted", requires runtime AND memory result blocks.
  */
 export function findDomVerdict(root = (typeof document !== 'undefined' ? document : null)) {
   if (!root) return null;
 
-  // 1. Try known LeetCode data attributes
-  const knownResult = root.querySelector?.('[data-e2e-locator="submission-result"]');
-  if (knownResult) {
-    const text = knownResult.textContent?.trim();
-    if (text && VERDICT_PATTERN.test(text)) {
-      return extractResultDetails(root, text);
-    }
-  }
+  // 1. First preference: exact locator for the active result heading
+  let resultEl = root.querySelector?.('[data-e2e-locator="submission-result"]');
 
-  // 2. Search leaf elements in the DOM with an exact verdict label
-  const candidates = root.querySelectorAll?.('div, span, h4, p');
-  if (candidates) {
-    for (const el of candidates) {
-      if (el.children.length === 0) {
+  // 2. If not found via direct locator, find element in dedicated active result container
+  if (!resultEl) {
+    const candidates = root.querySelectorAll?.('h3, h4, div, span');
+    if (candidates) {
+      for (const el of candidates) {
+        if (el.children && el.children.length > 0) continue;
         const text = el.textContent?.trim();
-        if (text && VERDICT_PATTERN.test(text)) {
-          // Verify it's not a button or navigation link
-          if (!el.closest?.('button, nav, a, header')) {
-            return extractResultDetails(root, text);
-          }
+        if (text && EXACT_VERDICT_LABELS[text] && isInsideResultPanel(el)) {
+          resultEl = el;
+          break;
         }
       }
     }
   }
 
-  return null;
-}
+  if (!resultEl) return null;
 
-function extractResultDetails(root, verdictText) {
-  const { verdict, verdictLabel } = resolveVerdict(verdictText);
+  const rawText = resultEl.textContent?.trim() || '';
+  const verdictKey = EXACT_VERDICT_LABELS[rawText];
+  if (!verdictKey) return null;
 
-  // Look for runtime (e.g. "3 ms" or "Runtime: 3 ms")
-  let runtime = null;
-  let runtimePercentile = null;
-  let memoryPercentile = null;
+  // Find the parent panel to inspect runtime & memory
+  const panel = resultEl.closest?.('[data-e2e-locator="submission-result"], [data-cy="submission-result"], [class*="result-pane"], [class*="submission-result"]') || resultEl.parentElement;
 
-  const textNodes = root.querySelectorAll?.('div, span, p') || [];
-  for (const el of textNodes) {
-    if (el.children.length === 0) {
-      const text = el.textContent?.trim() || '';
-      if (!runtime) {
-        const mRuntime = /(\d+(?:\.\d+)?\s*(?:ms|s))\b/i.exec(text);
-        if (mRuntime && /runtime/i.test(el.parentElement?.textContent || '')) {
-          runtime = mRuntime[1];
-        }
-      }
-      if (runtimePercentile == null) {
-        const mBeats = /(?:beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(text);
-        if (mBeats && !/memory/i.test(el.parentElement?.textContent || '')) {
-          runtimePercentile = Math.round(Number(mBeats[1]) * 10) / 10;
-        }
-      }
-      if (memoryPercentile == null) {
-        const mMem = /(?:beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(text);
-        if (mMem && /memory/i.test(el.parentElement?.textContent || '')) {
-          memoryPercentile = Math.round(Number(mMem[1]) * 10) / 10;
-        }
-      }
+  // Extract runtime & memory metrics
+  const details = extractMetrics(panel || root);
+
+  // Strict golden rule for Accepted via DOM:
+  // Must find BOTH runtime and memory blocks in the result panel.
+  if (verdictKey === 'accepted') {
+    if (!details.runtime || (details.runtimePercentile == null && details.memoryPercentile == null)) {
+      console.debug('[LeetCode Effects DOM Fallback] Discarded unconfirmed Accepted: missing runtime/memory blocks in panel');
+      return null;
     }
   }
 
   return {
-    verdict,
-    verdictLabel,
-    runtime,
-    runtimePercentile,
-    memoryPercentile,
+    verdict: verdictKey,
+    verdictLabel: rawText.toUpperCase(),
+    runtime: details.runtime,
+    runtimePercentile: details.runtimePercentile,
+    memoryPercentile: details.memoryPercentile,
   };
+}
+
+function extractMetrics(container) {
+  let runtime = null;
+  let runtimePercentile = null;
+  let memoryPercentile = null;
+
+  const textNodes = container.querySelectorAll?.('div, span, p') || [];
+  for (const el of textNodes) {
+    if (el.children && el.children.length > 0) continue;
+    const text = el.textContent?.trim() || '';
+    const parentText = el.parentElement?.textContent || '';
+
+    if (!runtime) {
+      const mRuntime = /(\d+(?:\.\d+)?\s*(?:ms|s))\b/i.exec(text);
+      if (mRuntime && /runtime/i.test(parentText)) {
+        runtime = mRuntime[1];
+      }
+    }
+    if (runtimePercentile == null) {
+      const mBeats = /(?:beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(text);
+      if (mBeats && !/memory/i.test(parentText)) {
+        runtimePercentile = Math.round(Number(mBeats[1]) * 10) / 10;
+      }
+    }
+    if (memoryPercentile == null) {
+      const mMem = /(?:beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(text);
+      if (mMem && /memory/i.test(parentText)) {
+        memoryPercentile = Math.round(Number(mMem[1]) * 10) / 10;
+      }
+    }
+  }
+
+  return { runtime, runtimePercentile, memoryPercentile };
 }
 
 export function isSubmitButton(el) {
@@ -94,36 +137,63 @@ export function isRunButton(el) {
   return /^\s*Run(\s+Code)?\s*$/i.test(text);
 }
 
+let activePendingSubmission = null;
+
+export function cancelDomFallback() {
+  if (activePendingSubmission) {
+    if (activePendingSubmission.timer) {
+      clearTimeout(activePendingSubmission.timer);
+    }
+    activePendingSubmission.cancelled = true;
+    activePendingSubmission = null;
+    console.debug('[LeetCode Effects DOM Fallback] Pending fallback cancelled');
+  }
+}
+
 /**
  * Initializes the DOM fallback mechanism.
- * Listens for Submit button clicks and monitors DOM mutations after a 3-second delay
- * if no network event handled the submission.
+ * Strictly a safety net:
+ * - Only runs if a Submit click happened in the last 60 seconds
+ * - At least 5 seconds have elapsed without a network result
+ * - Scoped strictly to the active result panel (never history tables)
  */
-export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHandled }) {
+export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHandled, onUserSubmit = () => {} }) {
   if (typeof document === 'undefined') return () => {};
 
-  let pendingSubmission = null;
   let observer = null;
 
   const tryTriggerFallback = async () => {
-    if (!pendingSubmission || pendingSubmission.handled) return;
+    if (!activePendingSubmission || activePendingSubmission.cancelled || activePendingSubmission.handled) {
+      return;
+    }
     const now = Date.now();
-    if (now < pendingSubmission.armedAt) return;
+    // Must be at least 5 seconds after submit, and within 60 seconds
+    if (now < activePendingSubmission.armedAt) return;
+    if (now - activePendingSubmission.time > 60000) {
+      cancelDomFallback();
+      return;
+    }
 
     const domResult = findDomVerdict(document);
     if (!domResult) return;
 
-    const id = `dom-${pendingSubmission.time}`;
-    if (isHandled(id) || isHandled(pendingSubmission.time)) {
-      pendingSubmission.handled = true;
+    const outcome = resolveOutcome(domResult.verdict);
+    if (!outcome.play) {
+      console.debug('[LeetCode Effects DOM Fallback] Discarded: invalid or unknown verdict', domResult.verdict);
       return;
     }
 
-    pendingSubmission.handled = true;
-    markHandled(id);
-    markHandled(pendingSubmission.time);
+    const id = `dom-${activePendingSubmission.time}`;
+    if (isHandled(id) || isHandled(activePendingSubmission.time)) {
+      activePendingSubmission.handled = true;
+      return;
+    }
 
-    console.debug('[LeetCode Effects] DOM fallback triggered for submission', id, domResult.verdict);
+    activePendingSubmission.handled = true;
+    markHandled(id);
+    markHandled(activePendingSubmission.time);
+
+    console.debug('[LeetCode Effects] DOM fallback confirmed for submission', id, domResult.verdict);
 
     const slug = getSlug(location.pathname);
     if (!slug) {
@@ -144,6 +214,7 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
       isDaily: isDaily(location.search),
       isContest: isContest(location.pathname),
       timestamp: now,
+      source: 'dom',
     };
 
     onEvent(event);
@@ -159,30 +230,32 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
     }
 
     if (isSubmitButton(btn)) {
-      console.debug('[LeetCode Effects] Submit button clicked. Arming DOM fallback (3s timeout)');
-      if (pendingSubmission?.timer) clearTimeout(pendingSubmission.timer);
+      console.debug('[LeetCode Effects] Submit button clicked. Arming DOM fallback (5s timeout)');
+      cancelDomFallback();
+      onUserSubmit();
 
       const now = Date.now();
-      pendingSubmission = {
+      activePendingSubmission = {
         time: now,
-        armedAt: now + 3000,
+        armedAt: now + 5000,
         handled: false,
+        cancelled: false,
         timer: null,
       };
 
-      pendingSubmission.timer = setTimeout(() => {
-        if (pendingSubmission && !pendingSubmission.handled) {
-          console.debug('[LeetCode Effects] 3s elapsed without network event. Checking DOM fallback');
+      activePendingSubmission.timer = setTimeout(() => {
+        if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled) {
+          console.debug('[LeetCode Effects] 5s elapsed without network event. Checking DOM fallback');
           tryTriggerFallback();
         }
-      }, 3050);
+      }, 5050);
     }
   };
 
   document.addEventListener('click', onDocumentClick, true);
 
   observer = new MutationObserver(() => {
-    if (pendingSubmission && !pendingSubmission.handled && Date.now() >= pendingSubmission.armedAt) {
+    if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled && Date.now() >= activePendingSubmission.armedAt) {
       tryTriggerFallback();
     }
   });
@@ -194,7 +267,7 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
 
   return () => {
     document.removeEventListener('click', onDocumentClick, true);
-    if (pendingSubmission?.timer) clearTimeout(pendingSubmission.timer);
+    cancelDomFallback();
     if (observer) observer.disconnect();
   };
 }

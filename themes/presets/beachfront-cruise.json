@@ -72,7 +72,7 @@
     },
     "sound": {
       "sources": [
-        "builtin:city-beachfront-cruise"
+        "builtin:defeat-down"
       ],
       "volume": 1
     }

@@ -2,6 +2,7 @@ import { resolveAssetUrl } from '../shared/assets.js';
 import { FONT_STACKS, buildBackground, fillTemplate, safeColor } from '../themes/style.js';
 import { stopAudio, startAmbience } from './audio.js';
 import { SceneInstance } from './scene-engine.js';
+import { dismissShareToast } from './share-toast.js';
 
 const CSS = `
 :host { all: initial; }
@@ -446,9 +447,11 @@ let playSeq = 0;
 export function stop() {
   playSeq++;
   stopAudio();
+  dismissShareToast();
   active?.();
   active = null;
 }
+export const dismissOverlay = stop;
 
 export function isReducedOrSafe(settings = {}) {
   if (settings.safeMode || settings.reducedMotion) return true;
@@ -665,7 +668,10 @@ export async function play(side, cfg, view = {}, { settings = {}, effects = [], 
       }
     };
 
-    root.addEventListener('click', finish);
+    root.addEventListener('click', () => {
+      dismissShareToast();
+      finish();
+    });
     window.addEventListener('keydown', onKey, true);
     active = finish;
 

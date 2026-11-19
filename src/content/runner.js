@@ -2,6 +2,7 @@ import { getActiveSelection } from '../shared/selection.js';
 import { play } from './renderer.js';
 import { playSound, playVoiceLine } from './audio.js';
 import { pickVoiceLine } from '../voice/selector.js';
+import { resolveOutcome } from './verdict.js';
 
 export const SAMPLE_WIN_VIEW = {
   problem: 'Two Sum',
@@ -36,8 +37,8 @@ export const SAMPLE_LOSS_VIEW = {
  * 4. Toolbar popup "Preview" buttons (src/popup/popup.js)
  */
 export async function playVerdictEffects({
-  side = 'accepted',
   verdict = null,
+  side: callerSide = null,
   view = null,
   settings = {},
   themes = [],
@@ -47,13 +48,24 @@ export async function playVerdictEffects({
   player = play,
   path = 'real submission',
 }) {
+  const resolvedVerdict = verdict || (callerSide === 'accepted' ? 'accepted' : (callerSide === 'rejected' ? 'wrong_answer' : null));
+  if (!resolvedVerdict) {
+    throw new Error('[LeetCode Effects] playVerdictEffects requires an explicit verdict parameter');
+  }
+
+  const outcome = resolveOutcome(resolvedVerdict);
+  if (!outcome.play || !outcome.side) {
+    console.debug('[LeetCode Effects] playVerdictEffects skipped: unknown or invalid verdict', resolvedVerdict);
+    return null;
+  }
+
   // Master switch: Effects on
   const effectsOn = settings.effectsOn !== false && settings.enabled !== false;
   if (!effectsOn) return null;
 
+  const side = outcome.side;
   const isWin = side === 'accepted';
-  const resolvedVerdict = verdict || (isWin ? 'accepted' : 'wrong_answer');
-  const resolvedView = view || (isWin ? SAMPLE_WIN_VIEW : SAMPLE_LOSS_VIEW);
+  const resolvedView = view || (isWin ? SAMPLE_WIN_VIEW : { ...SAMPLE_LOSS_VIEW, verdict: resolvedVerdict, verdictLabel: outcome.verdictLabel });
 
   const selection = getActiveSelection(settings, themes, personas);
   const activeTheme = isWin ? selection.winTheme : selection.lossTheme;
@@ -69,8 +81,8 @@ export async function playVerdictEffects({
   const soundAllowed = !soundMuted && settings.voiceLayering !== 'voice-only';
   const voiceAllowed = !voiceMuted && settings.voiceLayering !== 'sfx-only';
 
-  if (soundAllowed) {
-    playSound(soundConfig, settings);
+  if (soundAllowed && soundConfig) {
+    playSound(soundConfig, settings, { side, explicit: path !== 'real submission' });
   }
 
   let voicePromise = null;
@@ -95,7 +107,12 @@ export async function playVerdictEffects({
       voicePromise = new Promise((resolve) => {
         setTimeout(async () => {
           try {
-            await playVoiceLine(pick, settings, { path, side });
+            await playVoiceLine(pick, settings, {
+              path,
+              side,
+              category: pick.category,
+              explicitPreview: path !== 'real submission',
+            });
           } finally {
             resolve();
           }
@@ -113,5 +130,5 @@ export async function playVerdictEffects({
     });
   }
 
-  return { lastVoiceKey: newVoiceKey, selection, theme: activeTheme, view: resolvedView, voicePromise };
+  return { lastVoiceKey: newVoiceKey, selection, theme: activeTheme, view: resolvedView, voicePromise, outcome };
 }

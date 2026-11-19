@@ -71,7 +71,7 @@
     },
     "sound": {
       "sources": [
-        "builtin:city-skyline-searchlight"
+        "builtin:cyber-glitch"
       ],
       "volume": 1
     }

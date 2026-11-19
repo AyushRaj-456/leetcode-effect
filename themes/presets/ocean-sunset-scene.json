@@ -71,7 +71,7 @@
     },
     "sound": {
       "sources": [
-        "builtin:ambience-ocean-waves"
+        "builtin:defeat-down"
       ],
       "volume": 1
     }

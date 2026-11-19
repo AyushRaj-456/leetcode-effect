@@ -136,11 +136,24 @@ export function getActiveSelection(settings = {}, themes = [], personas = []) {
     voiceDisplay = voiceMuted ? `${label} (muted)` : label;
   }
 
-  // 5. Resolve sound selection
-  const soundChoice = settings.soundChoice || 'theme';
-  let baseSoundDisplay = "Theme's own sound";
-  if (soundChoice !== 'theme') {
-    baseSoundDisplay = getSoundLabel(soundChoice, settings.customSounds || []);
+  // 5. Resolve sound selection (per-side aware)
+  const winSoundChoice = (settings.soundChoiceWin && settings.soundChoiceWin !== 'theme')
+    ? settings.soundChoiceWin
+    : (settings.soundChoice || 'theme');
+
+  const lossSoundChoice = (settings.soundChoiceLoss && settings.soundChoiceLoss !== 'theme')
+    ? settings.soundChoiceLoss
+    : (settings.soundChoice || 'theme');
+
+  let baseSoundDisplay;
+  if (winSoundChoice === 'theme' && lossSoundChoice === 'theme') {
+    baseSoundDisplay = "Theme's own sound";
+  } else if (winSoundChoice === lossSoundChoice) {
+    baseSoundDisplay = getSoundLabel(winSoundChoice, settings.customSounds || []);
+  } else {
+    const winLabel = winSoundChoice === 'theme' ? "theme's own" : getSoundLabel(winSoundChoice, settings.customSounds || []);
+    const lossLabel = lossSoundChoice === 'theme' ? "theme's own" : getSoundLabel(lossSoundChoice, settings.customSounds || []);
+    baseSoundDisplay = `Sound on wins: ${winLabel}, on losses: ${lossLabel}`;
   }
   const soundMuted = Boolean(settings.soundMuted || settings.muted);
   const soundDisplay = soundMuted ? `${baseSoundDisplay} (muted)` : baseSoundDisplay;
@@ -148,8 +161,8 @@ export function getActiveSelection(settings = {}, themes = [], personas = []) {
   const effectsOn = settings.effectsOn !== false && settings.enabled !== false;
   const effectsDisplay = effectsOn ? 'On' : 'Off';
 
-  const winSound = resolveSoundConfig(soundChoice, winTheme?.accepted?.sound);
-  const lossSound = resolveSoundConfig(soundChoice, lossTheme?.rejected?.sound);
+  const winSound = resolveSoundConfig(winSoundChoice, winTheme?.accepted?.sound);
+  const lossSound = resolveSoundConfig(lossSoundChoice, lossTheme?.rejected?.sound);
 
   return {
     themeMode: isRandomTheme ? 'random' : 'fixed',
@@ -165,19 +178,27 @@ export function getActiveSelection(settings = {}, themes = [], personas = []) {
     winOverride,
     lossOverride,
     validOverrides,
-    soundChoice,
+    soundChoice: winSoundChoice,
+    soundChoiceWin: winSoundChoice,
+    soundChoiceLoss: lossSoundChoice,
     soundDisplay,
     winSound,
     lossSound,
     getSoundForVerdict(verdict, side = 'accepted') {
-      if (soundChoice && soundChoice !== 'theme') {
-        return resolveSoundConfig(soundChoice, null);
+      if (side === 'accepted') {
+        if (winSoundChoice && winSoundChoice !== 'theme') {
+          return resolveSoundConfig(winSoundChoice, null);
+        }
+        return winTheme?.accepted?.sound || resolveSoundConfig('theme', null);
+      } else {
+        if (verdict && settings.verdictSounds?.[verdict]) {
+          return { sources: [settings.verdictSounds[verdict]], volume: 1 };
+        }
+        if (lossSoundChoice && lossSoundChoice !== 'theme') {
+          return resolveSoundConfig(lossSoundChoice, null);
+        }
+        return lossTheme?.rejected?.sound || resolveSoundConfig('theme', null);
       }
-      if (side !== 'accepted' && verdict && settings.verdictSounds?.[verdict]) {
-        return { sources: [settings.verdictSounds[verdict]], volume: 1 };
-      }
-      const activeSideTheme = side === 'accepted' ? winTheme : lossTheme;
-      return activeSideTheme?.[side]?.sound || resolveSoundConfig('theme', null);
     },
   };
 }

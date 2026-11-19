@@ -1,3 +1,5 @@
+import { SOUND_POLARITY } from '../content/verdict.js';
+
 export const DELETED_PERSONA_IDS = [
   'cute-jp-girl',
   'korean-idol',
@@ -27,7 +29,9 @@ export const DEFAULT_SETTINGS = {
   rejectedThemeId: 'anime-studio',
   separateWinLossThemes: false,  // whether user chooses different themes for win vs loss
   verdictThemes: {},             // per-verdict theme overrides: { [verdict]: themeId }
-  soundChoice: 'theme',          // 'theme' | soundId
+  soundChoice: 'theme',          // 'theme' | soundId (legacy single choice)
+  soundChoiceWin: 'theme',       // 'theme' | soundId
+  soundChoiceLoss: 'theme',      // 'theme' | soundId
   verdictSounds: {},             // per-verdict sound overrides: { [verdict]: soundSource }
   voiceMode: 'random',           // 'random' among ticked personas
   voiceIds: ['british-female-natural'],  // ticked persona ids (strictly British Woman by default)
@@ -154,9 +158,25 @@ export function migrateSettings(raw) {
     );
   }
 
-  // 3. Sound choice
+  // 3. Sound choice per-side migration
   if (!s.soundChoice) {
     s.soundChoice = 'theme';
+  }
+  if (!s.soundChoiceWin) {
+    s.soundChoiceWin = s.soundChoice || 'theme';
+  }
+  if (!s.soundChoiceLoss) {
+    if (s.soundChoice && s.soundChoice !== 'theme') {
+      const pol = SOUND_POLARITY[s.soundChoice] || 'neutral';
+      // If old choice was a success-only sound, clear loss to theme's own
+      if (pol === 'success') {
+        s.soundChoiceLoss = 'theme';
+      } else {
+        s.soundChoiceLoss = s.soundChoice;
+      }
+    } else {
+      s.soundChoiceLoss = 'theme';
+    }
   }
 
   // 4. Voice mode and pruning of deleted voices

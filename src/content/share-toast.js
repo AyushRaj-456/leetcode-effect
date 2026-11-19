@@ -2,16 +2,34 @@ import { openShareModal } from '../share/modal.js';
 
 let activeToastHost = null;
 let toastTimeout = null;
+let activeSubmissionId = null;
 
-export function showShareToast(theme, view, settings) {
-  if (activeToastHost) {
+export function dismissShareToast() {
+  if (toastTimeout) {
     clearTimeout(toastTimeout);
-    activeToastHost.remove();
+    toastTimeout = null;
+  }
+  if (activeToastHost) {
+    try {
+      activeToastHost.remove();
+    } catch { /* ignore */ }
     activeToastHost = null;
   }
+  activeSubmissionId = null;
+}
+
+export function getActiveToastSubmissionId() {
+  return activeSubmissionId;
+}
+
+export function showShareToast(theme, view, settings, submissionId = null) {
+  // Always dismiss any existing toast first
+  dismissShareToast();
 
   const parent = document.body || document.documentElement;
   if (!parent) return;
+
+  activeSubmissionId = submissionId ? String(submissionId) : null;
 
   activeToastHost = document.createElement('div');
   activeToastHost.id = 'leetcode-effects-share-host';
@@ -104,18 +122,10 @@ export function showShareToast(theme, view, settings) {
   shadow.append(style, pill);
   parent.appendChild(activeToastHost);
 
-  function dismiss() {
-    clearTimeout(toastTimeout);
-    if (activeToastHost) {
-      activeToastHost.remove();
-      activeToastHost = null;
-    }
-  }
-
-  btnDismiss.addEventListener('click', dismiss);
+  btnDismiss.addEventListener('click', dismissShareToast);
 
   btnShare.addEventListener('click', () => {
-    dismiss();
+    dismissShareToast();
     openShareModal({
       theme,
       view,
@@ -125,6 +135,6 @@ export function showShareToast(theme, view, settings) {
     });
   });
 
-  // Auto-dismiss after 8 seconds if not clicked
-  toastTimeout = setTimeout(dismiss, 8000);
+  // Auto-dismiss after at most 10 seconds if not clicked
+  toastTimeout = setTimeout(dismissShareToast, 10000);
 }

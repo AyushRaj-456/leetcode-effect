@@ -71,7 +71,7 @@
     },
     "sound": {
       "sources": [
-        "builtin:ambience-deep-sea"
+        "builtin:sub-drop"
       ],
       "volume": 1
     }

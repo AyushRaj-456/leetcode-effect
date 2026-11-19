@@ -2,6 +2,7 @@ import { resolveAssetUrl } from '../shared/assets.js';
 import { pickVoice } from '../voice/tts-match.js';
 import { pickSoundSource } from './sound-packs.js';
 import { SOUND_TRIMS } from './sound-trims.js';
+import { SOUND_POLARITY, VOICE_CATEGORY_POLARITY } from './verdict.js';
 
 let ctx = null;
 let autoplayWarned = false;
@@ -603,7 +604,10 @@ export const BUILTIN_SOUND_METADATA = [
   { id: 'impact-volcano', label: 'Volcanic Blast', category: 'Impacts' },
   { id: 'impact-meteor', label: 'Meteor Impact', category: 'Impacts' },
   { id: 'impact-tsunami', label: 'Tsunami Surge', category: 'Impacts' },
-];
+].map((item) => ({
+  ...item,
+  polarity: SOUND_POLARITY[item.id] || (item.category === 'Victory' ? 'success' : (item.category === 'Defeat' ? 'failure' : 'neutral')),
+}));
 
 let speechKeepAliveInterval = null;
 let activeUtterance = null;
@@ -779,8 +783,17 @@ export function stopAudio() {
  * sound: { sources: string[], volume?: number }.
  * A random source is chosen without repeating the last played sound when multiple options exist.
  */
-export async function playSound(sound, settings = {}) {
+export async function playSound(sound, settings = {}, options = {}) {
   if (!sound || settings.soundMuted || settings.muted || !sound.sources?.length) return;
+
+  const { side = null, explicit = false } = options;
+  if (!explicit) {
+    if (!side || (side !== 'accepted' && side !== 'rejected')) {
+      console.debug('[LeetCode Effects Audio Guard] Refused sound: missing or unknown side', side);
+      return;
+    }
+  }
+
   const baseVol = Math.min(1, Math.max(0, (settings.volume ?? 0.8) * (sound.volume ?? 1)));
   if (baseVol <= 0) return;
 
@@ -790,6 +803,21 @@ export async function playSound(sound, settings = {}) {
 
   const src = typeof picked === 'object' ? picked.src : picked;
   if (!src) return;
+
+  if (!explicit) {
+    const soundId = src.startsWith('builtin:') ? src.slice(8) : null;
+    const meta = soundId ? BUILTIN_SOUND_METADATA.find((m) => m.id === soundId) : null;
+    const polarity = meta?.polarity || (soundId ? SOUND_POLARITY[soundId] : (sound.polarity || 'neutral'));
+
+    if (side === 'accepted' && polarity === 'failure') {
+      console.debug('[LeetCode Effects Audio Guard] Refused failure sound on Accepted result:', soundId);
+      return;
+    }
+    if (side === 'rejected' && polarity === 'success') {
+      console.debug('[LeetCode Effects Audio Guard] Refused success sound on Rejected result:', soundId);
+      return;
+    }
+  }
   const itemVol = typeof picked === 'object' && Number.isFinite(picked.volume) ? picked.volume : 1;
   const startTime = typeof picked === 'object' && Number.isFinite(picked.start) ? Math.max(0, picked.start) : 0;
   const endTime = typeof picked === 'object' && Number.isFinite(picked.end) ? picked.end : null;
@@ -1064,6 +1092,24 @@ export async function preloadClip(src) {
  */
 export async function playVoiceLine(pick, settings = {}, context = {}) {
   if (!pick) return;
+
+  const { side = null, explicitPreview = false, category = pick?.category } = context;
+  if (!explicitPreview) {
+    if (!side || (side !== 'accepted' && side !== 'rejected')) {
+      console.debug('[LeetCode Effects Voice Guard] Refused voice line: missing or unknown side', side);
+      return;
+    }
+    const catPolarity = VOICE_CATEGORY_POLARITY[category] || (category?.startsWith?.('accepted') ? 'success' : 'failure');
+    if (side === 'accepted' && catPolarity === 'failure') {
+      console.debug('[LeetCode Effects Voice Guard] Refused failure voice category on Accepted result:', category);
+      return;
+    }
+    if (side === 'rejected' && catPolarity === 'success') {
+      console.debug('[LeetCode Effects Voice Guard] Refused success voice category on Rejected result:', category);
+      return;
+    }
+  }
+
   const isMuted = settings.voiceEnabled === true
     ? false
     : (settings.voiceEnabled === false ? true : Boolean(settings.voiceMuted));
@@ -1077,7 +1123,7 @@ export async function playVoiceLine(pick, settings = {}, context = {}) {
   startAmbienceDucking(10);
   try {
     const vol = clamp((settings.volume ?? 0.8) * (settings.voiceVolume ?? 1), 0, 1);
-    const { persona, line, category, key } = pick;
+    const { persona, line, key } = pick;
 
     // Apply per-persona TTS tuning if configured
     const personaTune = settings.personaTuning?.[persona?.id] || {};
