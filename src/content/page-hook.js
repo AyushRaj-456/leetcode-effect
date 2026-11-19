@@ -6,7 +6,7 @@
   window.__lcEffectsHooked = true;
 
   const SUBMIT_RE = /\/(?:api\/)?problems\/[^/]+\/submit\/?|\/submit\/?/i;
-  const CHECK_RE = /\/submissions\/detail\/([^/]+)\/check\/?/i;
+  const CHECK_RE = /\/submissions\/(?:detail\/)?([^/]+)\/check\/?|\/submissions\/check\/([^/]+)\/?/i;
 
   // Track submission IDs created by user's Submit action in this page session
   const ourSubmissions = new Map();
@@ -32,7 +32,7 @@
       type: 'submission-created',
       id: sId,
       timestamp: Date.now(),
-    }, window.location.origin);
+    }, '*');
   };
 
   const notifySubmitAction = () => {
@@ -40,7 +40,7 @@
       source: 'leetcode-effects',
       type: 'user-submit-action',
       timestamp: Date.now(),
-    }, window.location.origin);
+    }, '*');
   };
 
   const emitCheck = (id, d) => {
@@ -56,7 +56,7 @@
       data: d,
       inSession: ourSubmissions.has(sId),
       timestamp: Date.now(),
-    }, window.location.origin);
+    }, '*');
 
     if (d.state === 'SUCCESS' || d.status_code != null || d.status_msg != null) {
       window.postMessage({
@@ -66,7 +66,7 @@
         data: d,
         inSession: ourSubmissions.has(sId),
         timestamp: Date.now(),
-      }, window.location.origin);
+      }, '*');
     }
   };
 
@@ -74,6 +74,8 @@
     if (!data) return;
     if (data.submission_id != null) {
       registerSubmissionId(data.submission_id);
+    } else if (data.submissionId != null) {
+      registerSubmissionId(data.submissionId);
     } else if (data.data?.submitQuestion?.submissionId != null) {
       registerSubmissionId(data.data.submitQuestion.submissionId);
     } else if (data.data?.submitCode?.submissionId != null) {
@@ -84,7 +86,7 @@
   };
 
   const handleGraphqlDetailsData = (data) => {
-    const details = data?.data?.submissionDetails;
+    const details = data?.data?.submissionDetails || data?.data?.submissionDetail || data?.data?.submission;
     if (!details) return;
     const id = details.id || details.submissionId;
     if (!id) return;
@@ -118,6 +120,32 @@
     return String(input);
   };
 
+  // Hook history navigation to catch submission IDs pushed into URL (e.g. /submissions/<id>/)
+  if (typeof history !== 'undefined') {
+    const origPush = history.pushState;
+    history.pushState = function (...args) {
+      try {
+        const url = String(args[2] || '');
+        const m = /\/submissions\/(\d+)\/?/i.exec(url);
+        if (m && m[1]) {
+          registerSubmissionId(m[1]);
+        }
+      } catch { /* ignore */ }
+      return origPush.apply(this, args);
+    };
+    const origReplace = history.replaceState;
+    history.replaceState = function (...args) {
+      try {
+        const url = String(args[2] || '');
+        const m = /\/submissions\/(\d+)\/?/i.exec(url);
+        if (m && m[1]) {
+          registerSubmissionId(m[1]);
+        }
+      } catch { /* ignore */ }
+      return origReplace.apply(this, args);
+    };
+  }
+
   // 1. Hook fetch with immediate response cloning BEFORE returning to caller
   const origFetch = window.fetch;
   window.fetch = function (...args) {
@@ -136,25 +164,23 @@
           }
         } else if (isCheck) {
           const m = CHECK_RE.exec(url);
-          const id = m ? m[1].trim() : null;
+          const id = m ? (m[1] || m[2])?.trim() : null;
           if (id) {
             res.clone().json().then((d) => {
               if (d) emitCheck(id, d);
             }).catch(() => {});
           }
         } else if (isGraphql) {
-          const body = args[1]?.body || (typeof args[0] === 'object' && args[0]?.body);
-          if (typeof body === 'string') {
-            if (/submit(Question|Code)?/i.test(body)) {
-              notifySubmitAction();
-              if (res.ok) {
-                res.clone().json().then(handleSubmitResponseData).catch(() => {});
+          if (res.ok) {
+            res.clone().json().then((data) => {
+              if (!data) return;
+              if (data.data?.submitQuestion || data.data?.submitCode || data.submission_id != null) {
+                notifySubmitAction();
+                handleSubmitResponseData(data);
+              } else if (data.data?.submissionDetails || data.data?.submissionDetail || data.data?.submission) {
+                handleGraphqlDetailsData(data);
               }
-            } else if (body.includes('submissionDetails')) {
-              if (res.ok) {
-                res.clone().json().then(handleGraphqlDetailsData).catch(() => {});
-              }
-            }
+            }).catch(() => {});
           }
         }
       } catch {
@@ -190,7 +216,7 @@
         });
       } else if (isCheck) {
         const m = CHECK_RE.exec(url);
-        const id = m ? m[1].trim() : null;
+        const id = m ? (m[1] || m[2])?.trim() : null;
         if (id) {
           this.addEventListener('load', () => {
             try {
@@ -199,27 +225,20 @@
             } catch { /* ignore */ }
           });
         }
-      } else if (isGraphql && typeof body === 'string') {
-        if (/submit(Question|Code)?/i.test(body)) {
-          notifySubmitAction();
-          this.addEventListener('load', () => {
-            if (this.status >= 200 && this.status < 300) {
-              try {
-                const data = this.responseType === 'json' ? this.response : JSON.parse(this.responseText);
+      } else if (isGraphql) {
+        this.addEventListener('load', () => {
+          if (this.status >= 200 && this.status < 300) {
+            try {
+              const data = this.responseType === 'json' ? this.response : JSON.parse(this.responseText);
+              if (data?.data?.submitQuestion || data?.data?.submitCode || data?.submission_id != null) {
+                notifySubmitAction();
                 handleSubmitResponseData(data);
-              } catch { /* ignore */ }
-            }
-          });
-        } else if (body.includes('submissionDetails')) {
-          this.addEventListener('load', () => {
-            if (this.status >= 200 && this.status < 300) {
-              try {
-                const data = this.responseType === 'json' ? this.response : JSON.parse(this.responseText);
+              } else if (data?.data?.submissionDetails || data?.data?.submissionDetail || data?.data?.submission) {
                 handleGraphqlDetailsData(data);
-              } catch { /* ignore */ }
-            }
-          });
-        }
+              }
+            } catch { /* ignore */ }
+          }
+        });
       }
     }
     return origSend.call(this, body, ...rest);
@@ -227,19 +246,28 @@
 
   // 3. User interaction listener in MAIN world
   if (typeof document !== 'undefined') {
+    const isSubmitEl = (el) => {
+      let curr = el;
+      for (let i = 0; i < 6 && curr && curr !== document.body; i++) {
+        const loc = curr.getAttribute?.('data-e2e-locator') || '';
+        const cy = curr.getAttribute?.('data-cy') || '';
+        if (loc === 'console-submit-button' || cy === 'submit-code-btn') return true;
+        const text = (curr.textContent || '').trim();
+        const aria = curr.getAttribute?.('aria-label') || '';
+        const title = curr.getAttribute?.('title') || '';
+        if (
+          (/\bSubmit\b/i.test(text) || /\bSubmit\b/i.test(aria) || /\bSubmit\b/i.test(title)) &&
+          !/\bRun\b/i.test(text) && !/\bRun\b/i.test(aria)
+        ) {
+          if (text.length < 60) return true;
+        }
+        curr = curr.parentElement;
+      }
+      return false;
+    };
+
     document.addEventListener('click', (e) => {
-      const btn = e.target?.closest?.('button, [role="button"]');
-      if (!btn) return;
-      const text = btn.textContent?.trim() || '';
-      const aria = btn.getAttribute?.('aria-label') || '';
-      const title = btn.getAttribute?.('title') || '';
-      const locator = btn.getAttribute?.('data-e2e-locator') || '';
-      const cy = btn.getAttribute?.('data-cy') || '';
-      if (
-        locator === 'console-submit-button' ||
-        cy === 'submit-code-btn' ||
-        ((/\bSubmit\b/i.test(text) || /\bSubmit\b/i.test(aria) || /\bSubmit\b/i.test(title)) && !/\bRun\b/i.test(text))
-      ) {
+      if (e.target && isSubmitEl(e.target)) {
         notifySubmitAction();
       }
     }, true);
@@ -257,19 +285,19 @@
       source: 'leetcode-effects',
       type: 'page-hook-installed',
       timestamp: Date.now(),
-    }, window.location.origin);
+    }, '*');
   };
 
   sendHandshake();
 
   window.addEventListener('message', (e) => {
-    if (e.source !== window || e.origin !== window.location.origin) return;
+    if (e.source !== window) return;
     if (e.data?.source === 'leetcode-effects' && e.data?.type === 'page-hook-ping') {
       window.postMessage({
         source: 'leetcode-effects',
         type: 'page-hook-pong',
         timestamp: Date.now(),
-      }, window.location.origin);
+      }, '*');
     }
   });
 })();

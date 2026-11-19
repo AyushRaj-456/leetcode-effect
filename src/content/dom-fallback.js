@@ -37,6 +37,7 @@ function hasActiveSubmissionCues(container) {
   if (/Runtime/i.test(text) && (/Beats/i.test(text) || /\bms\b/i.test(text))) return true;
   if (/Memory/i.test(text) && (/Beats/i.test(text) || /\bMB\b/i.test(text))) return true;
   if (/Line\s+\d+:\s*(?:Char\s+\d+:)?\s*error/i.test(text)) return true;
+  if (/Compile\s+Error/i.test(text) && (/error/i.test(text) || /testcase/i.test(text))) return true;
   return false;
 }
 
@@ -48,6 +49,38 @@ function matchVerdictText(text) {
     if (item.re.test(trimmed)) return item;
   }
   return null;
+}
+
+/**
+ * Finds the nearest submission panel/tab container that holds the full result view.
+ */
+export function findSubmissionContainer(el, root = (typeof document !== 'undefined' ? document : null)) {
+  if (!el) return root;
+
+  const dedicated = el.closest?.(
+    '[data-e2e-locator="submission-result"], [data-cy="submission-result"], .submission-result-container, [class*="result-pane"], [class*="submission-result"]',
+  );
+  if (dedicated) return dedicated;
+
+  const tabpanel = el.closest?.('[role="tabpanel"], [data-layout-path]');
+  if (tabpanel) return tabpanel;
+
+  let curr = el.parentElement;
+  let bestContainer = null;
+  let depth = 0;
+  while (curr && curr !== root && (!root || curr !== root.body) && depth < 12) {
+    if (hasActiveSubmissionCues(curr)) {
+      bestContainer = curr;
+      const text = curr.textContent || '';
+      if (/testcases?\s+passed/i.test(text) && (/Runtime/i.test(text) || /Memory/i.test(text))) {
+        return curr;
+      }
+    }
+    curr = curr.parentElement;
+    depth++;
+  }
+
+  return bestContainer || el.closest?.('section, main, article') || root;
 }
 
 /**
@@ -78,12 +111,11 @@ export function findDomVerdict(root = (typeof document !== 'undefined' ? documen
       const candidateMatch = matchVerdictText(el.textContent);
       if (!candidateMatch) continue;
 
-      // Verify either dedicated container or active submission cues
       const hasDedicatedContainer = el.closest?.(
         '[data-e2e-locator="submission-result"], [data-cy="submission-result"], .submission-result-container, [class*="result-pane"], [class*="submission-result"]',
       );
-      const panel = el.closest?.('section, main, article, [role="tabpanel"], div') || el.parentElement;
-      const hasCues = hasActiveSubmissionCues(panel);
+      const container = findSubmissionContainer(el, root);
+      const hasCues = hasActiveSubmissionCues(container);
 
       if (hasDedicatedContainer || hasCues) {
         resultEl = el;
@@ -95,11 +127,15 @@ export function findDomVerdict(root = (typeof document !== 'undefined' ? documen
 
   if (!matched || !resultEl) return null;
 
-  const panel = resultEl.closest?.(
-    '[data-e2e-locator="submission-result"], [data-cy="submission-result"], .submission-result-container, [class*="result-pane"], [class*="submission-result"], section, main, article, [role="tabpanel"], div',
-  ) || resultEl.parentElement || root;
+  const panel = findSubmissionContainer(resultEl, root) || root;
+  let details = extractMetrics(panel);
 
-  const details = extractMetrics(panel || root);
+  // If metrics missing from panel, fallback to checking root container
+  if (matched.verdict === 'accepted' && !details.runtime && details.runtimePercentile == null && details.memoryPercentile == null) {
+    if (panel !== root) {
+      details = extractMetrics(root);
+    }
+  }
 
   // Strict golden rule for Accepted via DOM:
   // Must find runtime or memory metrics block
@@ -124,28 +160,39 @@ function extractMetrics(container) {
   let runtimePercentile = null;
   let memoryPercentile = null;
 
+  if (!container) return { runtime, runtimePercentile, memoryPercentile };
+
   const textNodes = container.querySelectorAll?.('div, span, p') || [];
   for (const el of textNodes) {
     if (el.children && el.children.length > 0) continue;
     const text = el.textContent?.trim() || '';
     const parentText = el.parentElement?.textContent || '';
+    const grandParentText = el.parentElement?.parentElement?.textContent || '';
 
     if (!runtime) {
       const mRuntime = /(\d+(?:\.\d+)?\s*(?:ms|s))\b/i.exec(text);
-      if (mRuntime && /runtime/i.test(parentText)) {
+      if (mRuntime && (/runtime/i.test(parentText) || /runtime/i.test(grandParentText) || /\bms\b/i.test(text))) {
         runtime = mRuntime[1];
       }
     }
-    if (runtimePercentile == null) {
-      const mBeats = /(?:beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(text);
-      if (mBeats && !/memory/i.test(parentText)) {
-        runtimePercentile = Math.round(Number(mBeats[1]) * 10) / 10;
-      }
-    }
-    if (memoryPercentile == null) {
-      const mMem = /(?:beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(text);
-      if (mMem && /memory/i.test(parentText)) {
-        memoryPercentile = Math.round(Number(mMem[1]) * 10) / 10;
+
+    const mBeats = /(?:beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(text);
+    if (mBeats) {
+      const val = Math.round(Number(mBeats[1]) * 10) / 10;
+      const isMemCard = /memory/i.test(parentText) && !/runtime/i.test(parentText);
+      const isRunCard = /runtime/i.test(parentText) && !/memory/i.test(parentText);
+
+      if (isMemCard) {
+        if (memoryPercentile == null) memoryPercentile = val;
+      } else if (isRunCard) {
+        if (runtimePercentile == null) runtimePercentile = val;
+      } else {
+        // Order fallback: first beats is runtime, second is memory
+        if (runtimePercentile == null) {
+          runtimePercentile = val;
+        } else if (memoryPercentile == null) {
+          memoryPercentile = val;
+        }
       }
     }
   }
@@ -155,37 +202,52 @@ function extractMetrics(container) {
 
 export function isSubmitButton(el) {
   if (!el) return false;
-  const btn = (typeof el.closest === 'function') ? el.closest('button, [role="button"]') : el;
-  if (!btn) return false;
+  let curr = el;
+  for (let i = 0; i < 6 && curr && (typeof document === 'undefined' || curr !== document.body); i++) {
+    if (typeof curr.getAttribute === 'function') {
+      const locator = curr.getAttribute('data-e2e-locator');
+      const cy = curr.getAttribute('data-cy');
+      if (locator === 'console-submit-button' || cy === 'submit-code-btn') return true;
+    }
 
-  if (typeof btn.getAttribute === 'function') {
-    if (btn.getAttribute('data-e2e-locator') === 'console-submit-button') return true;
-    if (btn.getAttribute('data-cy') === 'submit-code-btn') return true;
+    const text = (curr.textContent || '').trim();
+    const aria = (typeof curr.getAttribute === 'function' ? curr.getAttribute('aria-label') : '') || '';
+    const title = (typeof curr.getAttribute === 'function' ? curr.getAttribute('title') : '') || '';
+
+    const matchesSubmit = /\bSubmit\b/i.test(text) || /\bSubmit\b/i.test(aria) || /\bSubmit\b/i.test(title);
+    const matchesRun = /\bRun\b/i.test(text) || /\bRun\b/i.test(aria);
+
+    if (matchesSubmit && !matchesRun) {
+      if (text.length < 60) return true;
+    }
+    curr = curr.parentElement;
   }
-
-  const text = (btn.textContent || '').trim();
-  const aria = (typeof btn.getAttribute === 'function' ? btn.getAttribute('aria-label') : '') || '';
-  const title = (typeof btn.getAttribute === 'function' ? btn.getAttribute('title') : '') || '';
-
-  const isSubmitText = /\bSubmit\b/i.test(text) || /\bSubmit\b/i.test(aria) || /\bSubmit\b/i.test(title);
-  const isRun = /\bRun\b/i.test(text) || /\bRun\b/i.test(aria);
-
-  return isSubmitText && !isRun;
+  return false;
 }
 
 export function isRunButton(el) {
   if (!el) return false;
-  const btn = (typeof el.closest === 'function') ? el.closest('button, [role="button"]') : el;
-  if (!btn) return false;
+  let curr = el;
+  for (let i = 0; i < 6 && curr && (typeof document === 'undefined' || curr !== document.body); i++) {
+    if (typeof curr.getAttribute === 'function') {
+      const locator = curr.getAttribute('data-e2e-locator');
+      const cy = curr.getAttribute('data-cy');
+      if (locator === 'console-run-button' || cy === 'run-code-btn') return true;
+    }
 
-  if (typeof btn.getAttribute === 'function') {
-    if (btn.getAttribute('data-e2e-locator') === 'console-run-button') return true;
-    if (btn.getAttribute('data-cy') === 'run-code-btn') return true;
+    const text = (curr.textContent || '').trim();
+    const aria = (typeof curr.getAttribute === 'function' ? curr.getAttribute('aria-label') : '') || '';
+    const title = (typeof curr.getAttribute === 'function' ? curr.getAttribute('title') : '') || '';
+
+    const matchesRun = /\bRun(\s+Code)?\b/i.test(text) || /\bRun\b/i.test(aria) || /\bRun\b/i.test(title);
+    const matchesSubmit = /\bSubmit\b/i.test(text);
+
+    if (matchesRun && !matchesSubmit) {
+      if (text.length < 60) return true;
+    }
+    curr = curr.parentElement;
   }
-
-  const text = (btn.textContent || '').trim();
-  const aria = (typeof btn.getAttribute === 'function' ? btn.getAttribute('aria-label') : '') || '';
-  return /\bRun(\s+Code)?\b/i.test(text) || /\bRun\b/i.test(aria);
+  return false;
 }
 
 let activePendingSubmission = null;
@@ -212,6 +274,20 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
 
   let observer = null;
 
+  const isSubmissionPending = () => {
+    if (typeof document === 'undefined') return false;
+    const buttons = document.querySelectorAll?.('button, [role="button"], div') || [];
+    for (const b of buttons) {
+      if (b.children?.length === 0 || b.children?.length === 1) {
+        const text = (b.textContent || '').trim();
+        if (/^Pending\.\.\.$/i.test(text) || /^Judging\.\.\.$/i.test(text)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
   const tryTriggerFallback = async () => {
     if (!activePendingSubmission || activePendingSubmission.cancelled || activePendingSubmission.handled) {
       return;
@@ -220,6 +296,12 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
     if (now < activePendingSubmission.armedAt) return;
     if (now - activePendingSubmission.time > 60000) {
       cancelDomFallback();
+      return;
+    }
+
+    // If LeetCode is actively in pending/judging state, record it and wait
+    if (isSubmissionPending()) {
+      activePendingSubmission.sawPending = true;
       return;
     }
 
@@ -232,7 +314,15 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
       return;
     }
 
-    const id = `dom-${activePendingSubmission.time}`;
+    // Extract submission ID from URL if present (e.g. /submissions/2199407171/)
+    let id;
+    const urlMatch = /\/submissions\/(\d+)\/?/i.exec(location.pathname);
+    if (urlMatch && urlMatch[1]) {
+      id = urlMatch[1];
+    } else {
+      id = `dom-${activePendingSubmission.time}`;
+    }
+
     if (isHandled(id) || isHandled(activePendingSubmission.time)) {
       activePendingSubmission.handled = true;
       cancelDomFallback();
@@ -240,8 +330,8 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
     }
 
     activePendingSubmission.handled = true;
-    markHandled(id);
-    markHandled(activePendingSubmission.time);
+    markHandled(id, domResult.verdict);
+    markHandled(activePendingSubmission.time, domResult.verdict);
 
     console.debug('[LeetCode Effects] DOM fallback confirmed for submission', id, domResult.verdict);
 
@@ -279,7 +369,8 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
     const now = Date.now();
     activePendingSubmission = {
       time: now,
-      armedAt: now + 400,
+      armedAt: now + 300,
+      sawPending: false,
       handled: false,
       cancelled: false,
       timer: null,
@@ -290,19 +381,18 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
       if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled) {
         tryTriggerFallback();
       }
-    }, 350);
+    }, 250);
   };
 
   const onDocumentClick = (e) => {
-    const btn = e.target?.closest?.('button, [role="button"]');
-    if (!btn) return;
+    if (!e.target) return;
 
-    if (isRunButton(btn)) {
+    if (isRunButton(e.target)) {
       console.debug('[LeetCode Effects] Run button clicked; ignoring');
       return;
     }
 
-    if (isSubmitButton(btn)) {
+    if (isSubmitButton(e.target)) {
       triggerSubmitArm();
     }
   };

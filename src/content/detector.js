@@ -159,8 +159,7 @@ export function startDetector(onEvent) {
   let onDocKeydown = null;
   if (typeof document !== 'undefined') {
     onDocClick = (e) => {
-      const btn = e.target?.closest?.('button, [role="button"]');
-      if (btn && isSubmitButton(btn)) {
+      if (e.target && isSubmitButton(e.target)) {
         onUserSubmit();
       }
     };
@@ -179,6 +178,14 @@ export function startDetector(onEvent) {
     if (typeof location === 'undefined') return;
     if (location.pathname !== lastPathname) {
       lastPathname = location.pathname;
+      const subMatch = /\/submissions\/(\d+)\/?/i.exec(location.pathname);
+      if (subMatch && subMatch[1]) {
+        const subId = subMatch[1];
+        registeredSubmitIds.add(subId);
+        if (!submissionStates.has(subId)) {
+          submissionStates.set(subId, { state: 'pending', timestamp: Date.now() });
+        }
+      }
       const newSlug = getSlug(location.pathname);
       if (newSlug !== currentTrackedSlug) {
         currentTrackedSlug = newSlug;
@@ -186,7 +193,7 @@ export function startDetector(onEvent) {
         resetSubmissionTracking();
       }
     }
-  }, 500);
+  }, 400);
 
   // Send handshake ping to page hook
   const pingHook = () => {
@@ -195,7 +202,7 @@ export function startDetector(onEvent) {
         source: MSG_SOURCE,
         type: 'page-hook-ping',
         timestamp: Date.now(),
-      }, typeof location !== 'undefined' ? location.origin : '*');
+      }, '*');
     }
   };
   pingHook();
@@ -209,7 +216,7 @@ export function startDetector(onEvent) {
   // Listen for network messages from page-hook.js
   const onMessage = async (e) => {
     if (e.source !== window) return;
-    if (typeof location !== 'undefined' && e.origin !== location.origin) return;
+    if (typeof location !== 'undefined' && location.origin && e.origin && e.origin !== 'null' && e.origin !== location.origin) return;
 
     const msg = e.data;
     if (!msg || msg.source !== MSG_SOURCE) return;

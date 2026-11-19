@@ -116,6 +116,110 @@ test('findDomVerdict handles leaf elements when data-e2e-locator is missing', ()
   assert.equal(res.verdictLabel, 'TIME LIMIT EXCEEDED');
 });
 
+test('findDomVerdict correctly parses nested real-world LeetCode submission tab', () => {
+  // Simulates real LeetCode DOM where Accepted is a leaf span in a header div,
+  // and Runtime/Memory cards are separate sibling divs inside the tabpanel
+  const tabpanel = {
+    getAttribute: (attr) => (attr === 'role' ? 'tabpanel' : null),
+    classList: { contains: () => false },
+    textContent: 'Accepted 70 / 70 testcases passed ayush_raj submitted at Nov 19 Runtime 15 ms Beats 62.18% Memory 37.90 MB Beats 69.43%',
+  };
+
+  const headerDiv = {
+    parentElement: tabpanel,
+    textContent: 'Accepted 70 / 70 testcases passed',
+    closest: (sel) => (sel.includes('tabpanel') ? tabpanel : null),
+  };
+
+  const acceptedSpan = {
+    parentElement: headerDiv,
+    children: [],
+    textContent: 'Accepted',
+    closest: (sel) => (sel.includes('tabpanel') ? tabpanel : null),
+  };
+
+  const runtimeCard = {
+    parentElement: tabpanel,
+    textContent: 'Runtime 15 ms Beats 62.18%',
+  };
+
+  const runtimeVal = {
+    parentElement: runtimeCard,
+    children: [],
+    textContent: '15 ms',
+  };
+
+  const runtimeBeats = {
+    parentElement: runtimeCard,
+    children: [],
+    textContent: 'Beats 62.18%',
+  };
+
+  const memoryCard = {
+    parentElement: tabpanel,
+    textContent: 'Memory 37.90 MB Beats 69.43%',
+  };
+
+  const memoryVal = {
+    parentElement: memoryCard,
+    children: [],
+    textContent: '37.90 MB',
+  };
+
+  const memoryBeats = {
+    parentElement: memoryCard,
+    children: [],
+    textContent: 'Beats 69.43%',
+  };
+
+  tabpanel.querySelectorAll = (sel) => {
+    if (sel === 'div, span, p') {
+      return [runtimeVal, runtimeBeats, memoryVal, memoryBeats];
+    }
+    return [];
+  };
+
+  const mockRoot = {
+    querySelector: () => null,
+    querySelectorAll: (sel) => {
+      if (sel === 'h2, h3, h4, div, span') {
+        return [acceptedSpan];
+      }
+      return [];
+    },
+  };
+
+  const res = findDomVerdict(mockRoot);
+  assert.ok(res, 'Must return a verdict for real-world nested structure');
+  assert.equal(res.verdict, 'accepted');
+  assert.equal(res.verdictLabel, 'ACCEPTED');
+  assert.equal(res.runtime, '15 ms');
+  assert.equal(res.runtimePercentile, 62.2);
+  assert.equal(res.memoryPercentile, 69.4);
+});
+
+test('isSubmitButton matches nested SVG/span children inside submit button', () => {
+  const btn = {
+    parentElement: null,
+    getAttribute: () => null,
+    textContent: 'Submit',
+  };
+  const svg = {
+    parentElement: btn,
+    getAttribute: () => null,
+    textContent: '',
+  };
+  const path = {
+    parentElement: svg,
+    getAttribute: () => null,
+    textContent: '',
+  };
+
+  assert.equal(isSubmitButton(path), true);
+  assert.equal(isSubmitButton(svg), true);
+  assert.equal(isSubmitButton(btn), true);
+});
+
 test('fetchDifficulty caches and defaults gracefully', async () => {
   difficultyCache.set('cached-problem', 'Hard');
   assert.equal(await fetchDifficulty('cached-problem'), 'Hard');
