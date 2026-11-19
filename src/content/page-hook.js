@@ -85,20 +85,33 @@
     }
   };
 
-  const handleGraphqlDetailsData = (data) => {
+  const handleGraphqlDetailsData = (data, reqId = null) => {
     const details = data?.data?.submissionDetails || data?.data?.submissionDetail || data?.data?.submission;
     if (!details) return;
-    const id = details.id || details.submissionId;
+
+    // 1. Direct from details
+    let id = details.id || details.submissionId;
+    // 2. From GraphQL request variables if available
+    if (!id && reqId) id = reqId;
+    // 3. From current page URL (/submissions/<id>/)
+    if (!id && typeof window !== 'undefined' && window.location) {
+      const m = /\/submissions\/(\d+)\/?/i.exec(window.location.pathname);
+      if (m && m[1]) id = m[1];
+    }
+    // 4. From most recent session submission in ourSubmissions
+    if (!id && ourSubmissions.size > 0) {
+      id = Array.from(ourSubmissions.keys()).pop();
+    }
     if (!id) return;
 
     const payload = {
       state: 'SUCCESS',
       status_code: details.statusCode != null ? details.statusCode : (details.statusDisplay === 'Accepted' ? 10 : 11),
       status_msg: details.statusDisplay || 'Accepted',
-      total_correct: details.passedTestCount,
-      total_testcases: details.totalTestCount,
-      status_runtime: details.runtime,
-      status_memory: details.memory,
+      total_correct: details.totalCorrect ?? details.passedTestCount,
+      total_testcases: details.totalTestcases ?? details.totalTestCount,
+      status_runtime: typeof details.runtime === 'number' ? `${details.runtime} ms` : (details.runtime || details.status_runtime),
+      status_memory: typeof details.memory === 'number' ? `${(details.memory / 1024 / 1024).toFixed(1)} MB` : (details.memory || details.status_memory),
       runtime_percentile: details.runtimePercentile,
       memory_percentile: details.memoryPercentile,
       compile_error: details.compileError,
@@ -171,6 +184,14 @@
             }).catch(() => {});
           }
         } else if (isGraphql) {
+          const body = args[1]?.body || (typeof args[0] === 'object' && args[0]?.body);
+          let reqId = null;
+          if (typeof body === 'string') {
+            try {
+              const parsed = JSON.parse(body);
+              reqId = parsed.variables?.submissionId || parsed.variables?.id;
+            } catch { /* ignore */ }
+          }
           if (res.ok) {
             res.clone().json().then((data) => {
               if (!data) return;
@@ -178,7 +199,7 @@
                 notifySubmitAction();
                 handleSubmitResponseData(data);
               } else if (data.data?.submissionDetails || data.data?.submissionDetail || data.data?.submission) {
-                handleGraphqlDetailsData(data);
+                handleGraphqlDetailsData(data, reqId);
               }
             }).catch(() => {});
           }
@@ -226,6 +247,13 @@
           });
         }
       } else if (isGraphql) {
+        let reqId = null;
+        if (typeof body === 'string') {
+          try {
+            const parsed = JSON.parse(body);
+            reqId = parsed.variables?.submissionId || parsed.variables?.id;
+          } catch { /* ignore */ }
+        }
         this.addEventListener('load', () => {
           if (this.status >= 200 && this.status < 300) {
             try {
@@ -234,7 +262,7 @@
                 notifySubmitAction();
                 handleSubmitResponseData(data);
               } else if (data?.data?.submissionDetails || data?.data?.submissionDetail || data?.data?.submission) {
-                handleGraphqlDetailsData(data);
+                handleGraphqlDetailsData(data, reqId);
               }
             } catch { /* ignore */ }
           }

@@ -1,6 +1,6 @@
 import { MSG_SOURCE } from '../shared/constants.js';
 import { getSlug, isRunCode, normalizeSubmission } from './parse.js';
-import { startDomFallback, cancelDomFallback, isSubmitButton } from './dom-fallback.js';
+import { startDomFallback, cancelDomFallback, armDomFallback, isSubmitButton } from './dom-fallback.js';
 import { dismissShareToast } from './share-toast.js';
 import { stopAudio } from './audio.js';
 import { dismissOverlay } from './renderer.js';
@@ -134,9 +134,9 @@ export async function fetchDifficulty(slug) {
 export function startDetector(onEvent) {
   let hookHandshakeReceived = false;
 
-  const onUserSubmit = () => {
+  const onUserSubmit = (subId = null) => {
     recordUserSubmitAction();
-    cancelDomFallback();
+    armDomFallback(subId);
     dismissShareToast();
     try { dismissOverlay(); } catch { /* ignore */ }
     try { stopAudio(); } catch { /* ignore */ }
@@ -243,7 +243,8 @@ export function startDetector(onEvent) {
       registeredSubmitIds.add(id);
       submissionStates.set(id, { state: 'pending', timestamp: Date.now() });
       recordPipelineStage('S2', 'reached', { details: 'Submit response created submission ID', submissionId: id });
-      onUserSubmit();
+      recordUserSubmitAction();
+      armDomFallback(id);
       return;
     }
 

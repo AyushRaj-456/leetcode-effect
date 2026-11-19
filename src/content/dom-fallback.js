@@ -251,6 +251,7 @@ export function isRunButton(el) {
 }
 
 let activePendingSubmission = null;
+let currentTryTriggerFallback = null;
 
 export function cancelDomFallback() {
   if (activePendingSubmission) {
@@ -264,6 +265,29 @@ export function cancelDomFallback() {
     activePendingSubmission = null;
     console.debug('[LeetCode Effects DOM Fallback] Pending fallback cancelled');
   }
+}
+
+export function armDomFallback(submissionId = null) {
+  const now = Date.now();
+  if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled) {
+    if (submissionId) activePendingSubmission.submissionId = String(submissionId);
+    return;
+  }
+  activePendingSubmission = {
+    time: now,
+    submissionId: submissionId ? String(submissionId) : null,
+    armedAt: now + 300,
+    sawPending: false,
+    handled: false,
+    cancelled: false,
+    timer: null,
+    interval: null,
+  };
+  activePendingSubmission.interval = setInterval(() => {
+    if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled && currentTryTriggerFallback) {
+      currentTryTriggerFallback();
+    }
+  }, 250);
 }
 
 /**
@@ -314,13 +338,14 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
       return;
     }
 
-    // Extract submission ID from URL if present (e.g. /submissions/2199407171/)
-    let id;
-    const urlMatch = /\/submissions\/(\d+)\/?/i.exec(location.pathname);
-    if (urlMatch && urlMatch[1]) {
-      id = urlMatch[1];
-    } else {
-      id = `dom-${activePendingSubmission.time}`;
+    let id = activePendingSubmission.submissionId;
+    if (!id) {
+      const urlMatch = /\/submissions\/(\d+)\/?/i.exec(location.pathname);
+      if (urlMatch && urlMatch[1]) {
+        id = urlMatch[1];
+      } else {
+        id = `dom-${activePendingSubmission.time}`;
+      }
     }
 
     if (isHandled(id) || isHandled(activePendingSubmission.time)) {
@@ -361,27 +386,12 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
     onEvent(event);
   };
 
+  currentTryTriggerFallback = tryTriggerFallback;
+
   const triggerSubmitArm = () => {
     console.debug('[LeetCode Effects] Submit action registered. Arming DOM fallback');
-    cancelDomFallback();
     onUserSubmit();
-
-    const now = Date.now();
-    activePendingSubmission = {
-      time: now,
-      armedAt: now + 300,
-      sawPending: false,
-      handled: false,
-      cancelled: false,
-      timer: null,
-      interval: null,
-    };
-
-    activePendingSubmission.interval = setInterval(() => {
-      if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled) {
-        tryTriggerFallback();
-      }
-    }, 250);
+    armDomFallback();
   };
 
   const onDocumentClick = (e) => {
