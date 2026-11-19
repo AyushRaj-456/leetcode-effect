@@ -18,7 +18,7 @@ const prettify = (slug) =>
 
 async function handle(event) {
   const settings = await getSettings();
-  if (!settings.enabled) return;
+  if (settings.effectsOn === false || settings.enabled === false) return;
 
   const side = event.verdict === 'accepted' ? 'accepted' : 'rejected';
   const sessionInfo = sessionTracker.recordSubmission(event.slug, event.verdict);

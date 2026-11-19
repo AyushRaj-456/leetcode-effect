@@ -100,35 +100,53 @@ export function getActiveSelection(settings = {}, themes = [], personas = []) {
     }
   }
 
+  let voiceMuted;
+  if (settings.voiceEnabled === true) {
+    voiceMuted = false;
+  } else if (settings.voiceEnabled === false) {
+    voiceMuted = true;
+  } else if (settings.voiceMuted !== undefined) {
+    voiceMuted = Boolean(settings.voiceMuted);
+  } else {
+    voiceMuted = false;
+  }
+
   let voiceDisplay;
-  if (!settings.voiceEnabled) {
+  if (settings.voiceEnabled === false) {
     voiceDisplay = 'Off';
   } else if (activeVoices.length === 0) {
-    voiceDisplay = 'None';
+    voiceDisplay = voiceMuted ? 'None (muted)' : 'None';
   } else if (winOverride && lossOverride && winOverride.id !== lossOverride.id) {
-    voiceDisplay = `${winOverride.name} (wins) and ${lossOverride.name} (losses)`;
+    const label = `${winOverride.name} (wins) and ${lossOverride.name} (losses)`;
+    voiceDisplay = voiceMuted ? `${label} (muted)` : label;
   } else if (winOverride && !lossOverride && activeVoices.length > 1) {
     const fallbackLoss = activeVoices.find((p) => p.id !== winOverride.id) || activeVoices[0];
-    voiceDisplay = `${winOverride.name} (wins) and ${fallbackLoss.name} (losses)`;
+    const label = `${winOverride.name} (wins) and ${fallbackLoss.name} (losses)`;
+    voiceDisplay = voiceMuted ? `${label} (muted)` : label;
   } else if (!winOverride && lossOverride && activeVoices.length > 1) {
     const fallbackWin = activeVoices.find((p) => p.id !== lossOverride.id) || activeVoices[0];
-    voiceDisplay = `${fallbackWin.name} (wins) and ${lossOverride.name} (losses)`;
+    const label = `${fallbackWin.name} (wins) and ${lossOverride.name} (losses)`;
+    voiceDisplay = voiceMuted ? `${label} (muted)` : label;
   } else if (winOverride && lossOverride && winOverride.id === lossOverride.id) {
-    voiceDisplay = winOverride.name;
+    voiceDisplay = voiceMuted ? `${winOverride.name} (muted)` : winOverride.name;
   } else if (activeVoices.length === 1) {
-    voiceDisplay = activeVoices[0].name;
+    voiceDisplay = voiceMuted ? `${activeVoices[0].name} (muted)` : activeVoices[0].name;
   } else {
-    voiceDisplay = `${activeVoices[0].name} and ${activeVoices.length - 1} more (one is picked each time)`;
+    const label = `${activeVoices[0].name} and ${activeVoices.length - 1} more (one is picked each time)`;
+    voiceDisplay = voiceMuted ? `${label} (muted)` : label;
   }
 
   // 5. Resolve sound selection
   const soundChoice = settings.soundChoice || 'theme';
-  let soundDisplay = "Theme's own sound";
-  if (settings.muted) {
-    soundDisplay = 'Muted';
-  } else if (soundChoice !== 'theme') {
-    soundDisplay = getSoundLabel(soundChoice, settings.customSounds || []);
+  let baseSoundDisplay = "Theme's own sound";
+  if (soundChoice !== 'theme') {
+    baseSoundDisplay = getSoundLabel(soundChoice, settings.customSounds || []);
   }
+  const soundMuted = Boolean(settings.soundMuted || settings.muted);
+  const soundDisplay = soundMuted ? `${baseSoundDisplay} (muted)` : baseSoundDisplay;
+
+  const effectsOn = settings.effectsOn !== false && settings.enabled !== false;
+  const effectsDisplay = effectsOn ? 'On' : 'Off';
 
   const winSound = resolveSoundConfig(soundChoice, winTheme?.accepted?.sound);
   const lossSound = resolveSoundConfig(soundChoice, lossTheme?.rejected?.sound);
@@ -140,6 +158,10 @@ export function getActiveSelection(settings = {}, themes = [], personas = []) {
     themeDisplay,
     voices: activeVoices,
     voiceDisplay,
+    voiceMuted,
+    soundMuted,
+    effectsOn,
+    effectsDisplay,
     winOverride,
     lossOverride,
     validOverrides,

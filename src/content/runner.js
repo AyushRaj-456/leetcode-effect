@@ -47,6 +47,10 @@ export async function playVerdictEffects({
   player = play,
   path = 'real submission',
 }) {
+  // Master switch: Effects on
+  const effectsOn = settings.effectsOn !== false && settings.enabled !== false;
+  if (!effectsOn) return null;
+
   const isWin = side === 'accepted';
   const resolvedVerdict = verdict || (isWin ? 'accepted' : 'wrong_answer');
   const resolvedView = view || (isWin ? SAMPLE_WIN_VIEW : SAMPLE_LOSS_VIEW);
@@ -58,15 +62,21 @@ export async function playVerdictEffects({
   const sideConfig = activeTheme[side] || activeTheme.accepted;
   const soundConfig = selection.getSoundForVerdict(resolvedVerdict, side);
 
-  const voiceOn = !settings.muted && settings.voiceEnabled && settings.voiceLayering !== 'sfx-only';
-  if (!settings.muted && (settings.voiceLayering !== 'voice-only' || !settings.voiceEnabled)) {
+  // Mutes always win over voiceLayering
+  const soundMuted = selection.soundMuted;
+  const voiceMuted = selection.voiceMuted;
+
+  const soundAllowed = !soundMuted && settings.voiceLayering !== 'voice-only';
+  const voiceAllowed = !voiceMuted && settings.voiceLayering !== 'sfx-only';
+
+  if (soundAllowed) {
     playSound(soundConfig, settings);
   }
 
   let voicePromise = null;
   let newVoiceKey = lastVoiceKey;
 
-  if (voiceOn && selection.voices.length > 0) {
+  if (voiceAllowed && selection.voices.length > 0) {
     const effectiveVoiceIds = selection.voices.map((p) => p.id);
     const pick = pickVoiceLine({
       personas,

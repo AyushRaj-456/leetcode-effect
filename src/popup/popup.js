@@ -10,6 +10,15 @@ let settings = null;
 let themes = [];
 let personas = [];
 
+// Clear first-run "NEW" badge when the popup is opened
+if (typeof chrome !== 'undefined' && chrome.action?.setBadgeText) {
+  try {
+    chrome.action.setBadgeText({ text: '' });
+  } catch {
+    // Ignore if not supported in current environment
+  }
+}
+
 async function refreshUI() {
   settings = await getSettings();
   themes = await loadAllThemes(settings);
@@ -17,23 +26,49 @@ async function refreshUI() {
 
   const selection = getActiveSelection(settings, themes, personas);
 
-  // Toggles
-  if ($('enabled')) $('enabled').checked = settings.enabled !== false;
-  if ($('muted')) $('muted').checked = !!settings.muted;
+  // 1. Three independent toggles
+  const effectsOnEl = $('effectsOn');
+  if (effectsOnEl) {
+    effectsOnEl.checked = settings.effectsOn !== false && settings.enabled !== false;
+  }
 
-  // Active Theme Text
+  const soundMutedEl = $('soundMuted');
+  if (soundMutedEl) {
+    soundMutedEl.checked = Boolean(settings.soundMuted || settings.muted);
+  }
+
+  const voiceMutedEl = $('voiceMuted');
+  if (voiceMutedEl) {
+    voiceMutedEl.checked = Boolean(settings.voiceMuted ?? (settings.voiceEnabled === false));
+  }
+
+  // 2. Friendly hint under Mute voice (shown while muted and not yet interacted with)
+  const hintEl = $('voiceMutedHint');
+  if (hintEl) {
+    const isVoiceMuted = Boolean(settings.voiceMuted ?? (settings.voiceEnabled === false));
+    if (isVoiceMuted && !settings.hasSeenVoiceMutedHint) {
+      hintEl.style.display = 'block';
+    } else {
+      hintEl.style.display = 'none';
+    }
+  }
+
+  // 3. Currently using display
+  const effectsItem = $('popupEffectsItem');
+  if (effectsItem) {
+    effectsItem.style.display = selection.effectsOn ? 'none' : 'flex';
+  }
+
   const themeEl = $('popupActiveTheme');
   if (themeEl) {
     themeEl.textContent = selection.themeDisplay;
   }
 
-  // Active Voice Text
   const voiceEl = $('popupActiveVoice');
   if (voiceEl) {
     voiceEl.textContent = selection.voiceDisplay;
   }
 
-  // Active Sound Text
   const soundEl = $('popupActiveSound');
   if (soundEl) {
     soundEl.textContent = selection.soundDisplay;
@@ -57,12 +92,19 @@ async function runPreview(side) {
 (async () => {
   await refreshUI();
 
-  $('enabled')?.addEventListener('change', async (e) => {
-    settings = await saveSettings({ enabled: e.target.checked });
+  $('effectsOn')?.addEventListener('change', async (e) => {
+    settings = await saveSettings({ effectsOn: e.target.checked });
   });
 
-  $('muted')?.addEventListener('change', async (e) => {
-    settings = await saveSettings({ muted: e.target.checked });
+  $('soundMuted')?.addEventListener('change', async (e) => {
+    settings = await saveSettings({ soundMuted: e.target.checked });
+  });
+
+  $('voiceMuted')?.addEventListener('change', async (e) => {
+    settings = await saveSettings({
+      voiceMuted: e.target.checked,
+      hasSeenVoiceMutedHint: true,
+    });
   });
 
   $('btnPlayWin')?.addEventListener('click', () => {
@@ -73,7 +115,8 @@ async function runPreview(side) {
     runPreview('rejected');
   });
 
-  $('linkOpenSettings')?.addEventListener('click', () => {
+  $('linkOpenCustomization')?.addEventListener('click', async () => {
+    await saveSettings({ hasSeenVoiceMutedHint: true });
     if (chrome.runtime?.openOptionsPage) {
       chrome.runtime.openOptionsPage();
     } else {

@@ -13,6 +13,7 @@
     "test:e2e": "node tests/e2e/e2e.test.mjs",
     "themes:check": "node scripts/check-themes.mjs",
     "themes:contrast": "node scripts/check-contrast.mjs",
+    "sounds:measure": "node scripts/measure-sounds.mjs",
     "voices:check": "node scripts/check-voices.mjs",
     "voices:link": "node scripts/link-voice-clips.mjs",
     "package": "node scripts/package.mjs"

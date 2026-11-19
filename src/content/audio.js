@@ -1,6 +1,7 @@
 import { resolveAssetUrl } from '../shared/assets.js';
 import { pickVoice } from '../voice/tts-match.js';
 import { pickSoundSource } from './sound-packs.js';
+import { SOUND_TRIMS } from './sound-trims.js';
 
 let ctx = null;
 let autoplayWarned = false;
@@ -22,12 +23,28 @@ function setupAudioGraph(c) {
   if (!masterLimiter && typeof c.createDynamicsCompressor === 'function') {
     try {
       masterLimiter = c.createDynamicsCompressor();
-      masterLimiter.threshold.setValueAtTime(-12, c.currentTime);
-      masterLimiter.knee.setValueAtTime(10, c.currentTime);
-      masterLimiter.ratio.setValueAtTime(12, c.currentTime);
-      masterLimiter.attack.setValueAtTime(0.003, c.currentTime);
-      masterLimiter.release.setValueAtTime(0.25, c.currentTime);
-      masterLimiter.connect(c.destination);
+      // True peak limiter: threshold -1.0 dBFS, ratio 20:1, knee 0, attack 1ms, release 50ms
+      masterLimiter.threshold.setValueAtTime(-1.0, c.currentTime);
+      masterLimiter.knee.setValueAtTime(0, c.currentTime);
+      masterLimiter.ratio.setValueAtTime(20, c.currentTime);
+      masterLimiter.attack.setValueAtTime(0.001, c.currentTime);
+      masterLimiter.release.setValueAtTime(0.05, c.currentTime);
+
+      // Brickwall ceiling clamp at -1.0 dBFS (0.89125 linear)
+      if (typeof c.createWaveShaper === 'function') {
+        const shaper = c.createWaveShaper();
+        const curve = new Float32Array(65536);
+        const CEIL = 0.89125;
+        for (let i = 0; i < 65536; i++) {
+          const x = (i / 32768) - 1;
+          curve[i] = Math.max(-CEIL, Math.min(CEIL, x));
+        }
+        shaper.curve = curve;
+        masterLimiter.connect(shaper);
+        shaper.connect(c.destination);
+      } else {
+        masterLimiter.connect(c.destination);
+      }
     } catch {
       masterLimiter = null;
     }
@@ -56,6 +73,38 @@ function getCtx() {
   }
   if (ctx) setupAudioGraph(ctx);
   return ctx;
+}
+
+export async function ensureAudioRunning(customCtx = null) {
+  const c = customCtx || getCtx();
+  if (!c) return null;
+  if (c.state === 'suspended') {
+    try {
+      await c.resume();
+    } catch (err) {
+      handleAudioBlocked(err);
+    }
+  }
+  return c;
+}
+
+if (typeof window !== 'undefined') {
+  const primeAudio = () => {
+    try {
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => { });
+      } else if (!ctx && (window.AudioContext || window.webkitAudioContext)) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        setupAudioGraph(ctx);
+      }
+    } catch { /* ignore */ }
+    window.removeEventListener('pointerdown', primeAudio);
+    window.removeEventListener('keydown', primeAudio);
+    window.removeEventListener('click', primeAudio);
+  };
+  window.addEventListener('pointerdown', primeAudio, { passive: true });
+  window.addEventListener('keydown', primeAudio, { passive: true });
+  window.addEventListener('click', primeAudio, { passive: true });
 }
 
 // Low-level WebAudio synthesis primitives
@@ -201,9 +250,16 @@ export const BUILTIN = {
   },
 
   'heartbeat': (c, o) => {
-    // Lub-dub
-    tone(c, o, { f: 65, slideTo: 40, t: 0.00, d: 0.16, type: 'sine', g: 0.7 });
-    tone(c, o, { f: 52, slideTo: 34, t: 0.22, d: 0.18, type: 'sine', g: 0.6 });
+    // Lub-dub ... lub-dub with natural chest resonance
+    tone(c, o, { f: 120, slideTo: 48, t: 0.00, d: 0.18, type: 'sine', g: 0.55 });
+    tone(c, o, { f: 68, slideTo: 38, t: 0.00, d: 0.22, type: 'triangle', g: 0.6 });
+    tone(c, o, { f: 105, slideTo: 42, t: 0.22, d: 0.18, type: 'sine', g: 0.5 });
+    tone(c, o, { f: 55, slideTo: 32, t: 0.22, d: 0.22, type: 'triangle', g: 0.55 });
+
+    tone(c, o, { f: 120, slideTo: 48, t: 0.70, d: 0.18, type: 'sine', g: 0.55 });
+    tone(c, o, { f: 68, slideTo: 38, t: 0.70, d: 0.22, type: 'triangle', g: 0.6 });
+    tone(c, o, { f: 105, slideTo: 42, t: 0.92, d: 0.18, type: 'sine', g: 0.5 });
+    tone(c, o, { f: 55, slideTo: 32, t: 0.92, d: 0.22, type: 'triangle', g: 0.55 });
   },
 
   'thunder': (c, o) => {
@@ -588,12 +644,12 @@ export function duckAmbience(durationMs = 2000, depthDb = 10) {
 }
 
 export function startAmbience(sceneType = 'rain', settings = {}) {
-  if (settings.muted) return { stop: () => {} };
+  if (settings.soundMuted || settings.muted) return { stop: () => { } };
   const c = getCtx();
-  if (!c || !ambientBus) return { stop: () => {} };
+  if (!c || !ambientBus) return { stop: () => { } };
 
-  const vol = Math.min(1, Math.max(0, (settings.volume ?? 0.8) * 0.35));
-  if (vol <= 0) return { stop: () => {} };
+  const vol = Math.min(1, Math.max(0, (settings.volume ?? 0.8) * 0.7));
+  if (vol <= 0) return { stop: () => { } };
 
   const ambientGain = c.createGain();
   const now = c.currentTime;
@@ -724,7 +780,7 @@ export function stopAudio() {
  * A random source is chosen without repeating the last played sound when multiple options exist.
  */
 export async function playSound(sound, settings = {}) {
-  if (!sound || settings.muted || !sound.sources?.length) return;
+  if (!sound || settings.soundMuted || settings.muted || !sound.sources?.length) return;
   const baseVol = Math.min(1, Math.max(0, (settings.volume ?? 0.8) * (sound.volume ?? 1)));
   if (baseVol <= 0) return;
 
@@ -735,7 +791,6 @@ export async function playSound(sound, settings = {}) {
   const src = typeof picked === 'object' ? picked.src : picked;
   if (!src) return;
   const itemVol = typeof picked === 'object' && Number.isFinite(picked.volume) ? picked.volume : 1;
-  const vol = Math.min(1, Math.max(0, baseVol * itemVol));
   const startTime = typeof picked === 'object' && Number.isFinite(picked.start) ? Math.max(0, picked.start) : 0;
   const endTime = typeof picked === 'object' && Number.isFinite(picked.end) ? picked.end : null;
 
@@ -744,11 +799,16 @@ export async function playSound(sound, settings = {}) {
       const soundId = src.slice(8);
       const fn = BUILTIN[soundId];
       if (!fn) return;
-      const c = getCtx();
+      const c = await ensureAudioRunning();
       if (!c) return;
 
+      const trim = SOUND_TRIMS[soundId] || 1.0;
+      const vol = Math.min(1, Math.max(0, baseVol * itemVol * trim));
+
       const master = c.createGain();
-      master.gain.setValueAtTime(vol, c.currentTime);
+      const now = c.currentTime;
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol), now + 0.005);
       master.connect(masterLimiter || c.destination);
       activeGainNodes.add(master);
 
@@ -765,6 +825,7 @@ export async function playSound(sound, settings = {}) {
       const url = await resolveAssetUrl(src);
       if (!url) return;
       const a = new Audio(url);
+      const vol = Math.min(1, Math.max(0, baseVol * itemVol));
       a.volume = vol;
       activeAudioElements.add(a);
       a.addEventListener('ended', () => activeAudioElements.delete(a), { once: true });
@@ -1002,7 +1063,14 @@ export async function preloadClip(src) {
  * Returns a Promise that resolves when the voice finishes speaking or playback completes.
  */
 export async function playVoiceLine(pick, settings = {}, context = {}) {
-  if (!pick || settings.muted) return;
+  if (!pick) return;
+  const isMuted = settings.voiceEnabled === true
+    ? false
+    : (settings.voiceEnabled === false ? true : Boolean(settings.voiceMuted));
+  if (isMuted && !context.explicitPreview) {
+    return;
+  }
+  if (settings.muted && !context.explicitPreview) return;
   if (typeof speechSynthesis !== 'undefined') {
     try { speechSynthesis.cancel(); } catch { /* ignore */ }
   }
@@ -1089,8 +1157,9 @@ export async function playVoiceLine(pick, settings = {}, context = {}) {
     }
 
     // Fallback or default: Text-to-Speech (never for recorded personas)
-    if (line?.text && !isRecordedPersona) {
-      return await speak(line.text, ttsSettings, vol, debugInfo);
+    const textToSpeak = typeof line === 'string' ? line : line?.text;
+    if (textToSpeak && !isRecordedPersona) {
+      return await speak(textToSpeak, ttsSettings, vol, debugInfo);
     }
   } finally {
     endAmbienceDucking();

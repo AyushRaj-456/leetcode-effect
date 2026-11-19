@@ -3241,6 +3241,130 @@ details[open] > .accordion-summary .accordion-chevron {
   vertical-align: middle;
 }
 
+.voice-muted-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 14px;
+  margin: 10px 0 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.voice-mute-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  min-height: 44px;
+  padding: 0 4px;
+}
+
+.voice-mute-checkbox-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--cobalt);
+  cursor: pointer;
+}
+
+.cu-effects-badge {
+  background: #e63946;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.welcome-panel {
+  background: var(--card-bg);
+  border: 2px solid var(--cobalt);
+  border-radius: 10px;
+  padding: 18px 22px;
+  margin: 20px 0 24px;
+  box-shadow: 0 4px 16px rgba(31, 75, 255, 0.12);
+}
+
+.welcome-panel-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.welcome-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.welcome-content {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.welcome-diagram-col {
+  flex-shrink: 0;
+}
+
+.toolbar-diagram-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.welcome-steps-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.welcome-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .welcome-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 360px) {
+  .welcome-panel {
+    padding: 14px;
+    margin: 12px 0;
+  }
+  .welcome-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .welcome-actions .button {
+    width: 100%;
+  }
+}
+
 
 
 

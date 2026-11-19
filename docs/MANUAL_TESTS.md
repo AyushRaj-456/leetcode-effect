@@ -215,7 +215,7 @@ In the **Custom Strip Studio** -> **Sound Effects & Pool** section:
   - Note: Locked themes with prerequisite achievements do NOT appear in the dropdowns.
 - [ ] **Actions**:
   - Click **Preview Animation**: runs a live test animation of the selected accepted theme with sound right inside the popup.
-  - Click **Open Settings**: opens the full options page in a browser tab.
+  - Click **Open Customization**: opens the full customization page in a browser tab.
 - [ ] **Live Storage Sync**:
   - Keep popup open while changing settings in the options page or submitting on LeetCode:
   - Verify popup values (streak, level, XP, mute, themes) refresh immediately without reopening.

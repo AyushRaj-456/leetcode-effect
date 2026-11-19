@@ -12,9 +12,13 @@ export const DELETED_PERSONA_IDS = [
   'sultry-female-us',
 ];
 
+export const CURRENT_SETTINGS_VERSION = 2;
+
 export const DEFAULT_SETTINGS = {
-  enabled: true,
-  muted: false,
+  settingsVersion: CURRENT_SETTINGS_VERSION,
+  effectsOn: true,
+  soundMuted: false,
+  voiceMuted: true,
   volume: 0.8,
   reducedMotion: false,
   durationScale: 1,
@@ -25,7 +29,6 @@ export const DEFAULT_SETTINGS = {
   verdictThemes: {},             // per-verdict theme overrides: { [verdict]: themeId }
   soundChoice: 'theme',          // 'theme' | soundId
   verdictSounds: {},             // per-verdict sound overrides: { [verdict]: soundSource }
-  voiceEnabled: true,
   voiceMode: 'random',           // 'random' among ticked personas
   voiceIds: ['british-female-natural'],  // ticked persona ids (strictly British Woman by default)
   voiceLayering: 'both',         // 'both' | 'voice-only' | 'sfx-only'
@@ -42,6 +45,8 @@ export const DEFAULT_SETTINGS = {
   calmAnimations: false,         // merged toggle: true when safeMode || reducedMotion || !screenShake
   hasSeenAccessibilityNotice: false, // first-run notice shown state
   hasSeenHowItWorks: false,      // onboarding row dismissed state
+  hasSeenVoiceMutedHint: false,  // popup hint under Mute voice dismissed state
+  hasSeenWelcomePanel: false,    // options page first-run welcome banner dismissed state
 };
 
 const get = (key) =>
@@ -68,6 +73,55 @@ export function migrateSettings(raw) {
   }
 
   const s = { ...DEFAULT_SETTINGS, ...raw };
+
+  // 1. Versioning and three independent switches migration
+  const isFreshInstall = !raw || Object.keys(raw).length === 0;
+  const hasLegacyKeys = raw.muted !== undefined || raw.voiceEnabled !== undefined || raw.enabled !== undefined;
+  const isAlreadyMigrated = !hasLegacyKeys && typeof raw.settingsVersion === 'number' && raw.settingsVersion >= 2 &&
+    raw.soundMuted !== undefined && raw.voiceMuted !== undefined;
+
+  if (isFreshInstall) {
+    s.effectsOn = DEFAULT_SETTINGS.effectsOn;
+    s.soundMuted = DEFAULT_SETTINGS.soundMuted;
+    s.voiceMuted = DEFAULT_SETTINGS.voiceMuted;
+  } else if (isAlreadyMigrated) {
+    s.effectsOn = raw.effectsOn !== undefined ? Boolean(raw.effectsOn) : DEFAULT_SETTINGS.effectsOn;
+    s.soundMuted = raw.soundMuted !== undefined ? Boolean(raw.soundMuted) : DEFAULT_SETTINGS.soundMuted;
+    s.voiceMuted = Boolean(raw.voiceMuted);
+  } else {
+    // Existing user migrating from version 1 or raw unversioned settings
+    if (raw.effectsOn !== undefined) {
+      s.effectsOn = Boolean(raw.effectsOn);
+    } else if (raw.enabled !== undefined) {
+      s.effectsOn = Boolean(raw.enabled);
+    } else {
+      s.effectsOn = true;
+    }
+
+    if (raw.muted === true) {
+      // old muted=true becomes soundMuted=true AND voiceMuted=true (they asked for silence, so they stay silent)
+      s.soundMuted = true;
+      s.voiceMuted = true;
+    } else {
+      s.soundMuted = raw.soundMuted !== undefined ? Boolean(raw.soundMuted) : false;
+      // old voiceEnabled=false becomes voiceMuted=true; otherwise voiceMuted=false, so people who already hear voices keep hearing them
+      if (raw.voiceEnabled === false) {
+        s.voiceMuted = true;
+      } else if (raw.voiceEnabled === true) {
+        s.voiceMuted = false;
+      } else if (raw.voiceMuted !== undefined) {
+        s.voiceMuted = Boolean(raw.voiceMuted);
+      } else {
+        s.voiceMuted = false;
+      }
+    }
+  }
+
+  // Remove legacy keys
+  delete s.muted;
+  delete s.voiceEnabled;
+  delete s.enabled;
+  s.settingsVersion = CURRENT_SETTINGS_VERSION;
 
   // 1. Calmer animations merge: safeMode, reducedMotion, and screenShake
   if (raw.calmAnimations !== undefined) {

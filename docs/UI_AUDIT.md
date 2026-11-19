@@ -150,9 +150,9 @@ This document audits every control, section, label, and setting in the options p
 | "Mute sounds" Toggle | Popup controls | Master mute toggle | KEEP VISIBLE | Fast access from toolbar. |
 | "Currently using" Summary Line | Popup controls | Plain summary ("Theme: Anime Studio · Voice: Deep Commander") | KEEP VISIBLE | Instant state visibility without opening options. |
 | "Preview" Split Button | Popup actions | "Play a win" / "Play a loss" | KEEP VISIBLE | Instant feedback directly from popup. |
-| "Open settings" Link | Popup actions | Opens full options page | KEEP VISIBLE | Navigation to full options. |
+| "Open customization" Button | Popup actions | Opens full options page | KEEP VISIBLE | Navigation to full customization. |
 | Quick Switch Themes Dropdown | Popup controls | Dual selects for win & loss themes | REMOVE from popup | Redundant with options page; clutter for a quick toolbar popup. |
-| "Customize Voice & Artwork" Button | Popup actions | Opened `options.html#studio` | REMOVE from popup | Superseded by clean "Open settings" link. |
+| "Customize Voice & Artwork" Button | Popup actions | Opened `options.html#studio` | REMOVE from popup | Superseded by clean "Open customization" button. |
 | "Share last win" Button | Popup actions | Reopened share modal | REMOVE from popup | Submission toast on LeetCode already handles this; rarely used from popup. |
 
 ---
@@ -165,6 +165,6 @@ Per the strict rule: *REMOVE only if it (a) has no visible or audible effect, (b
 2. **Select `#themeMode` in Settings card**: Duplicated by the "Surprise me" card in the Themes gallery. Selecting "Surprise me" activates random mode directly.
 3. **Separate "Screen shake", "Safe mode", and "Reduce motion" toggles**: Merged into "Calmer animations (no shaking or flashing)". Having 3 separate toggles with overlapping effects confused users.
 4. **Popup Quick Switch Theme Dropdowns**: Removed from toolbar popup to eliminate clutter. Themes are cleanly selected on the options page.
-5. **Popup "Share last win" & "Customize" buttons**: Consolidated into "Preview" and "Open settings".
+5. **Popup "Share last win" & "Customize" buttons**: Consolidated into "Preview" and "Open customization".
 
 **Zero themes, voice personas, sounds, voice lines, or Studio features were deleted.**

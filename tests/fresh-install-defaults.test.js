@@ -13,19 +13,20 @@ const mockPersonas = [
   { id: 'deep-commander', name: 'Deep Commander', gender: 'male', language: 'en' },
 ];
 
-test('Fresh install defaults: themeMode is strictly random, voice is British Woman, sound is theme sound', () => {
+test('Fresh install defaults: themeMode is strictly random, voice is British Woman (muted), sound is theme sound (on)', () => {
   assert.equal(DEFAULT_SETTINGS.themeMode, 'random', 'themeMode must default to random (Surprise me)');
   assert.deepEqual(DEFAULT_SETTINGS.voiceIds, ['british-female-natural'], 'voiceIds must default to British Woman');
   assert.equal(DEFAULT_SETTINGS.soundChoice, 'theme', 'soundChoice must default to theme');
-  assert.equal(DEFAULT_SETTINGS.voiceEnabled, true, 'voiceEnabled must default to true');
-  assert.equal(DEFAULT_SETTINGS.enabled, true, 'effects enabled must default to true');
+  assert.equal(DEFAULT_SETTINGS.voiceMuted, true, 'voiceMuted must default to true (voice muted by default)');
+  assert.equal(DEFAULT_SETTINGS.soundMuted, false, 'soundMuted must default to false (sounds on by default)');
+  assert.equal(DEFAULT_SETTINGS.effectsOn, true, 'effectsOn must default to true (effects on by default)');
   assert.equal(DEFAULT_SETTINGS.volume, 0.8, 'volume must default to 0.8');
 
   // getActiveSelection on DEFAULT_SETTINGS produces the required first screen display
   const selection = getActiveSelection(DEFAULT_SETTINGS, mockThemes, mockPersonas);
   assert.equal(selection.themeMode, 'random');
   assert.equal(selection.themeDisplay, 'Surprise me (a different theme each time)');
-  assert.equal(selection.voiceDisplay, 'British Woman');
+  assert.equal(selection.voiceDisplay, 'British Woman (muted)');
   assert.equal(selection.soundDisplay, "Theme's own sound");
 });
 
@@ -36,7 +37,9 @@ test('Reset all settings to default restores strictly the fresh install defaults
     acceptedThemeId: 'synthwave-80s',
     voiceIds: ['deep-commander'],
     soundChoice: 'custom-sound-123',
-    voiceEnabled: false,
+    voiceMuted: false,
+    soundMuted: true,
+    effectsOn: false,
     customThemes: [{ id: 'my-custom-theme', name: 'Custom' }],
     customPersonas: [{ id: 'my-custom-voice', name: 'Custom Voice' }],
   };
@@ -51,7 +54,9 @@ test('Reset all settings to default restores strictly the fresh install defaults
   assert.equal(resetSettings.themeMode, 'random');
   assert.deepEqual(resetSettings.voiceIds, ['british-female-natural']);
   assert.equal(resetSettings.soundChoice, 'theme');
-  assert.equal(resetSettings.voiceEnabled, true);
+  assert.equal(resetSettings.voiceMuted, true);
+  assert.equal(resetSettings.soundMuted, false);
+  assert.equal(resetSettings.effectsOn, true);
   assert.deepEqual(resetSettings.customThemes, [{ id: 'my-custom-theme', name: 'Custom' }]);
 });
 
@@ -90,7 +95,7 @@ test('Empty or invalid voice list falls back to British Woman', () => {
   assert.deepEqual(deletedMigrated.voiceIds, ['british-female-natural']);
 
   // getActiveSelection fallback
-  const selectionEmpty = getActiveSelection({ voiceIds: [], voiceEnabled: true }, mockThemes, mockPersonas);
+  const selectionEmpty = getActiveSelection({ voiceIds: [], voiceMuted: false }, mockThemes, mockPersonas);
   assert.equal(selectionEmpty.voiceDisplay, 'British Woman');
   assert.equal(selectionEmpty.voices[0]?.id, 'british-female-natural');
 });

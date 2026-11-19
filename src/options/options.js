@@ -90,9 +90,34 @@ let activeTag = 'all';
 let searchQuery = '';
 
 function updateStickyBar() {
-  if ($('topBarEnabled')) $('topBarEnabled').checked = settings.enabled !== false;
-  if ($('enabled')) $('enabled').checked = settings.enabled !== false;
-  if ($('muted')) $('muted').checked = !!settings.muted;
+  const isEffectsOn = settings.effectsOn !== false && settings.enabled !== false;
+  const isSoundMuted = Boolean(settings.soundMuted || settings.muted);
+  const isVoiceMuted = Boolean(settings.voiceMuted ?? (settings.voiceEnabled === false));
+
+  if ($('topBarEnabled')) $('topBarEnabled').checked = isEffectsOn;
+  if ($('effectsOn')) $('effectsOn').checked = isEffectsOn;
+  if ($('soundMuted')) $('soundMuted').checked = isSoundMuted;
+  if ($('voiceMuted')) $('voiceMuted').checked = isVoiceMuted;
+  if ($('voiceSectionMuteVoice')) $('voiceSectionMuteVoice').checked = isVoiceMuted;
+
+  // Voice muted advisory banner
+  const voiceMutedNotice = $('voiceMutedNotice');
+  if (voiceMutedNotice) {
+    voiceMutedNotice.style.display = isVoiceMuted ? 'flex' : 'none';
+  }
+
+  // Welcome panel
+  const welcomePanel = $('welcomePanel');
+  if (welcomePanel) {
+    welcomePanel.style.display = settings.hasSeenWelcomePanel ? 'none' : 'block';
+  }
+
+  // Effects off badge
+  const cuEffectsBadge = $('cuEffectsOffBadge');
+  if (cuEffectsBadge) {
+    cuEffectsBadge.style.display = isEffectsOn ? 'none' : 'inline-block';
+  }
+
   if ($('calmAnimations')) $('calmAnimations').checked = !!settings.calmAnimations;
   if ($('separateWinLossThemes')) $('separateWinLossThemes').checked = !!settings.separateWinLossThemes;
   if ($('volume')) $('volume').value = settings.volume;
@@ -182,7 +207,51 @@ function bindFirstRunNotice() {
 }
 
 function bindGeneral() {
-  for (const key of ['enabled', 'safeMode', 'reducedMotion', 'hideProblemName', 'screenShake']) {
+  const updateEffectsOn = async (val) => {
+    settings = await saveSettings({ effectsOn: val });
+    if ($('topBarEnabled')) $('topBarEnabled').checked = val;
+    if ($('effectsOn')) $('effectsOn').checked = val;
+    updateStickyBar();
+  };
+  $('topBarEnabled')?.addEventListener('change', (e) => updateEffectsOn(e.target.checked));
+  $('effectsOn')?.addEventListener('change', (e) => updateEffectsOn(e.target.checked));
+
+  $('soundMuted')?.addEventListener('change', async (e) => {
+    settings = await saveSettings({ soundMuted: e.target.checked });
+    updateStickyBar();
+  });
+
+  const updateVoiceMuted = async (val) => {
+    settings = await saveSettings({ voiceMuted: val, hasSeenVoiceMutedHint: true });
+    if ($('voiceMuted')) $('voiceMuted').checked = val;
+    if ($('voiceSectionMuteVoice')) $('voiceSectionMuteVoice').checked = val;
+    updateStickyBar();
+  };
+  $('voiceMuted')?.addEventListener('change', (e) => updateVoiceMuted(e.target.checked));
+  $('voiceSectionMuteVoice')?.addEventListener('change', (e) => updateVoiceMuted(e.target.checked));
+  $('btnUnmuteVoiceBtn')?.addEventListener('click', () => updateVoiceMuted(false));
+
+  // First-run welcome panel
+  $('btnWelcomeTurnOnVoice')?.addEventListener('click', async () => {
+    await updateVoiceMuted(false);
+    const britishWoman = personas.find((p) => p.id === 'british-female-natural') || personas[0];
+    if (britishWoman) {
+      playVoiceLine({
+        persona: britishWoman,
+        line: britishWoman.lines?.accepted?.[0] || { text: "Brilliant, that's every test passing." },
+        category: 'accepted',
+        key: 'welcome-sample',
+      }, settings, { explicitPreview: true, path: 'Welcome panel' });
+    }
+  });
+
+  $('btnWelcomeGotIt')?.addEventListener('click', async () => {
+    const welcome = $('welcomePanel');
+    if (welcome) welcome.style.display = 'none';
+    settings = await saveSettings({ hasSeenWelcomePanel: true });
+  });
+
+  for (const key of ['safeMode', 'reducedMotion', 'hideProblemName', 'screenShake']) {
     const el = $(key);
     if (el) {
       el.checked = key === 'screenShake' ? settings.screenShake !== false : !!settings[key];
@@ -191,17 +260,6 @@ function bindGeneral() {
         updateStickyBar();
       });
     }
-  }
-
-  // Master switch in Top Bar
-  const topBarEnabled = $('topBarEnabled');
-  if (topBarEnabled) {
-    topBarEnabled.checked = settings.enabled !== false;
-    topBarEnabled.addEventListener('change', async (e) => {
-      settings = await saveSettings({ enabled: e.target.checked });
-      if ($('enabled')) $('enabled').checked = e.target.checked;
-      updateStickyBar();
-    });
   }
 
   // Calmer animations toggle
@@ -294,12 +352,6 @@ function bindGeneral() {
     location.reload();
   });
 
-  $('muted').checked = !!settings.muted;
-  $('muted').addEventListener('change', async (e) => {
-    settings = await saveSettings({ muted: e.target.checked });
-    updateStickyBar();
-  });
-
   for (const key of ['durationScale']) {
     const el = $(key);
     if (el) {
@@ -329,12 +381,6 @@ function bindGeneral() {
 }
 
 function bindVoice() {
-  $('voiceEnabled')?.addEventListener('change', async (e) => {
-    settings = await saveSettings({ voiceEnabled: e.target.checked });
-    updateStickyBar();
-  });
-  if ($('voiceEnabled')) $('voiceEnabled').checked = settings.voiceEnabled;
-
   $('voiceLocalOnly')?.addEventListener('change', async (e) => {
     settings = await saveSettings({ voiceLocalOnly: e.target.checked });
     renderVoices();
@@ -441,7 +487,7 @@ function bindVoice() {
       $('testerFeedbackCat').textContent = `Category: ${pick.category}`;
       $('testerFeedbackType').textContent = pick.line.src ? 'Audio Clip' : 'TTS Speech';
       $('testerFeedbackLine').textContent = `"${pick.line.text || '(audio clip)'}"`;
-      playVoiceLine(pick, settings);
+      playVoiceLine(pick, settings, { explicitPreview: true, path: 'Category tester' });
     } else {
       if (feedbackWrap) feedbackWrap.style.display = 'block';
       $('testerFeedbackPersona').textContent = 'None';
@@ -515,7 +561,7 @@ const PREVIEWS = {
 function previewVoice(persona, kind) {
   const { side, view, effects } = PREVIEWS[kind];
   const pick = pickVoiceLine({ personas, selectedIds: [persona.id], mode: 'fixed', side, view, effects });
-  playVoiceLine(pick, settings);
+  playVoiceLine(pick, settings, { explicitPreview: true, path: 'Voice sample' });
 }
 
 let hasRenderedThemes = false;
@@ -2159,7 +2205,7 @@ function renderVoiceCategories() {
         btnPlay.className = 'button small';
         btnPlay.textContent = 'Play';
         btnPlay.addEventListener('click', async () => {
-          await playVoiceLine({ persona: studioVoiceDraft, line }, settings, { path: 'Test' });
+          await playVoiceLine({ persona: studioVoiceDraft, line }, settings, { path: 'Test', explicitPreview: true });
         });
         actions.appendChild(btnPlay);
 

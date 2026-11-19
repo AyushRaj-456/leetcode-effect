@@ -148,3 +148,80 @@ test('Deleted personas are pruned from voiceIds, overrides, tuning, and tester; 
   const m2 = migrateSettings(partiallyDeleted);
   assert.deepEqual(m2.voiceIds, ['deep-commander']);
 });
+
+test('Settings v2 migration table (three independent switches, versioning, idempotency)', () => {
+  // 1. Fresh install (null or empty) -> effects on, sound on, voice muted
+  const fresh1 = migrateSettings(null);
+  assert.equal(fresh1.effectsOn, true);
+  assert.equal(fresh1.soundMuted, false);
+  assert.equal(fresh1.voiceMuted, true);
+  assert.equal(fresh1.settingsVersion, 2);
+
+  const fresh2 = migrateSettings({});
+  assert.equal(fresh2.effectsOn, true);
+  assert.equal(fresh2.soundMuted, false);
+  assert.equal(fresh2.voiceMuted, true);
+  assert.equal(fresh2.settingsVersion, 2);
+
+  // 2. Old muted: true -> soundMuted: true AND voiceMuted: true (silence requested, stays silent)
+  const oldMuted = { muted: true, volume: 0.7, themeMode: 'fixed' };
+  const mOldMuted = migrateSettings(oldMuted);
+  assert.equal(mOldMuted.soundMuted, true);
+  assert.equal(mOldMuted.voiceMuted, true);
+  assert.equal(mOldMuted.effectsOn, true);
+  assert.equal(mOldMuted.volume, 0.7);
+  assert.equal(mOldMuted.settingsVersion, 2);
+  assert.equal('muted' in mOldMuted, false, 'Old muted key must be removed');
+
+  // 3. Old voiceEnabled: false -> voiceMuted: true, soundMuted: false
+  const oldVoiceDisabled = { voiceEnabled: false, themeMode: 'fixed' };
+  const mVoiceDisabled = migrateSettings(oldVoiceDisabled);
+  assert.equal(mVoiceDisabled.voiceMuted, true);
+  assert.equal(mVoiceDisabled.soundMuted, false);
+  assert.equal(mVoiceDisabled.effectsOn, true);
+  assert.equal('voiceEnabled' in mVoiceDisabled, false, 'Old voiceEnabled key must be removed');
+
+  // 4. Old voiceEnabled: true, muted: false -> voiceMuted: false, soundMuted: false
+  const oldActiveVoice = { voiceEnabled: true, muted: false, themeMode: 'fixed' };
+  const mActiveVoice = migrateSettings(oldActiveVoice);
+  assert.equal(mActiveVoice.voiceMuted, false);
+  assert.equal(mActiveVoice.soundMuted, false);
+  assert.equal(mActiveVoice.effectsOn, true);
+
+  // 5. Existing user with saved choices and no mute keys -> voiceMuted: false (keep hearing voices)
+  const existingUser = {
+    themeMode: 'fixed',
+    acceptedThemeId: 'blood-moon',
+    voiceIds: ['deep-commander'],
+  };
+  const mExisting = migrateSettings(existingUser);
+  assert.equal(mExisting.soundMuted, false);
+  assert.equal(mExisting.voiceMuted, false);
+  assert.equal(mExisting.acceptedThemeId, 'blood-moon');
+  assert.deepEqual(mExisting.voiceIds, ['deep-commander']);
+
+  // 6. Old enabled: false -> effectsOn: false
+  const oldDisabled = { enabled: false, themeMode: 'fixed' };
+  const mDisabled = migrateSettings(oldDisabled);
+  assert.equal(mDisabled.effectsOn, false);
+  assert.equal('enabled' in mDisabled, false, 'Old enabled key must be removed');
+
+  // 7. Version 2 settings are preserved untouched
+  const alreadyV2 = {
+    settingsVersion: 2,
+    effectsOn: false,
+    soundMuted: true,
+    voiceMuted: false,
+    themeMode: 'fixed',
+  };
+  const mV2 = migrateSettings(alreadyV2);
+  assert.equal(mV2.effectsOn, false);
+  assert.equal(mV2.soundMuted, true);
+  assert.equal(mV2.voiceMuted, false);
+  assert.equal(mV2.settingsVersion, 2);
+
+  // 8. Idempotency: running migration again produces strictly identical settings
+  const once = migrateSettings({ muted: true, enabled: true, themeMode: 'fixed' });
+  const twice = migrateSettings(once);
+  assert.deepEqual(twice, once);
+});
