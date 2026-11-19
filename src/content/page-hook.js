@@ -104,10 +104,21 @@
     }
     if (!id) return;
 
+    let statusCode = 10;
+    const display = (details.statusDisplay || '').toLowerCase();
+    if (display === 'accepted') statusCode = 10;
+    else if (display.includes('wrong')) statusCode = 11;
+    else if (display.includes('compile')) statusCode = 20;
+    else if (display.includes('runtime')) statusCode = 15;
+    else if (display.includes('time')) statusCode = 14;
+    else if (display.includes('memory')) statusCode = 12;
+    else if (display.includes('output')) statusCode = 13;
+    else if (details.statusCode != null && Number(details.statusCode) > 0) statusCode = Number(details.statusCode);
+
     const payload = {
       state: 'SUCCESS',
-      status_code: details.statusCode != null ? details.statusCode : (details.statusDisplay === 'Accepted' ? 10 : 11),
-      status_msg: details.statusDisplay || 'Accepted',
+      status_code: statusCode,
+      status_msg: details.statusDisplay || (statusCode === 10 ? 'Accepted' : 'Wrong Answer'),
       total_correct: details.totalCorrect ?? details.passedTestCount,
       total_testcases: details.totalTestcases ?? details.totalTestCount,
       status_runtime: typeof details.runtime === 'number' ? `${details.runtime} ms` : (details.runtime || details.status_runtime),

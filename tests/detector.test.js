@@ -73,9 +73,13 @@ test('isHandled and markHandled prevent duplicate triggers', () => {
 
 test('findDomVerdict parses verdict from mock DOM root', () => {
   const mockRoot = {
+    textContent: 'Accepted Runtime 3 ms Beats 98.7%',
     querySelector: (sel) => {
       if (sel === '[data-e2e-locator="submission-result"]') {
-        return { textContent: 'Accepted' };
+        return {
+          textContent: 'Accepted',
+          getAttribute: (attr) => (attr === 'data-e2e-locator' ? 'submission-result' : null),
+        };
       }
       return null;
     },
@@ -196,6 +200,48 @@ test('findDomVerdict correctly parses nested real-world LeetCode submission tab'
   assert.equal(res.runtime, '15 ms');
   assert.equal(res.runtimePercentile, 62.2);
   assert.equal(res.memoryPercentile, 69.4);
+});
+
+test('findDomVerdict parses fragmented React spans where Beats and percentile are separate elements', () => {
+  const tabpanel = {
+    getAttribute: (attr) => (attr === 'role' ? 'tabpanel' : null),
+    classList: { contains: () => false },
+    textContent: 'Accepted 70 / 70 testcases passed submitted at Nov 19 Runtime 15 ms Beats 84.97% Memory 38.01 MB Beats 16.06%',
+  };
+
+  const headerDiv = {
+    parentElement: tabpanel,
+    textContent: 'Accepted 70 / 70 testcases passed',
+    closest: (sel) => (sel.includes('tabpanel') ? tabpanel : null),
+  };
+
+  const acceptedSpan = {
+    parentElement: headerDiv,
+    children: [],
+    textContent: 'Accepted',
+    closest: (sel) => (sel.includes('tabpanel') ? tabpanel : null),
+  };
+
+  // Leaves have fragmented text: 'Beats' and '84.97%' separately
+  const spanBeats = { parentElement: tabpanel, children: [], textContent: 'Beats' };
+  const spanPercent = { parentElement: tabpanel, children: [], textContent: '84.97%' };
+
+  tabpanel.querySelectorAll = () => [spanBeats, spanPercent];
+
+  const mockRoot = {
+    querySelector: () => null,
+    querySelectorAll: (sel) => {
+      if (sel === 'h2, h3, h4, div, span') return [acceptedSpan];
+      return [];
+    },
+  };
+
+  const res = findDomVerdict(mockRoot);
+  assert.ok(res);
+  assert.equal(res.verdict, 'accepted');
+  assert.equal(res.runtime, '15 ms');
+  assert.equal(res.runtimePercentile, 85);
+  assert.equal(res.memoryPercentile, 16.1);
 });
 
 test('isSubmitButton matches nested SVG/span children inside submit button', () => {

@@ -138,10 +138,16 @@ export function findDomVerdict(root = (typeof document !== 'undefined' ? documen
   }
 
   // Strict golden rule for Accepted via DOM:
-  // Must find runtime or memory metrics block
+  // Must confirm dedicated locator OR active cues, plus at least one metric (runtime or percentile)
   if (matched.verdict === 'accepted') {
-    if (!details.runtime && details.runtimePercentile == null && details.memoryPercentile == null) {
-      console.debug('[LeetCode Effects DOM Fallback] Discarded unconfirmed Accepted: missing runtime/memory blocks in panel');
+    const hasDedicated = Boolean(
+      (typeof resultEl.getAttribute === 'function' && (resultEl.getAttribute('data-e2e-locator') === 'submission-result' || resultEl.getAttribute('data-cy') === 'submission-result')) ||
+      resultEl.closest?.('[data-e2e-locator="submission-result"], [data-cy="submission-result"]')
+    );
+    const hasActiveCues = hasDedicated || hasActiveSubmissionCues(panel) || hasActiveSubmissionCues(root);
+    const hasMetrics = Boolean(details.runtime || details.runtimePercentile != null || details.memoryPercentile != null);
+    if (!hasActiveCues || !hasMetrics) {
+      console.debug('[LeetCode Effects DOM Fallback] Discarded unconfirmed Accepted: missing active cues or metrics in panel');
       return null;
     }
   }
@@ -162,36 +168,58 @@ function extractMetrics(container) {
 
   if (!container) return { runtime, runtimePercentile, memoryPercentile };
 
-  const textNodes = container.querySelectorAll?.('div, span, p') || [];
-  for (const el of textNodes) {
-    if (el.children && el.children.length > 0) continue;
-    const text = el.textContent?.trim() || '';
-    const parentText = el.parentElement?.textContent || '';
-    const grandParentText = el.parentElement?.parentElement?.textContent || '';
+  // 1. Full text container matching (immune to React/HTML span fragmentation)
+  const allText = container.textContent || '';
 
-    if (!runtime) {
-      const mRuntime = /(\d+(?:\.\d+)?\s*(?:ms|s))\b/i.exec(text);
-      if (mRuntime && (/runtime/i.test(parentText) || /runtime/i.test(grandParentText) || /\bms\b/i.test(text))) {
-        runtime = mRuntime[1];
+  const mFullRuntime = /Runtime[:\s]+(\d+(?:\.\d+)?\s*(?:ms|s))\b/i.exec(allText) ||
+                       /(\d+(?:\.\d+)?\s*ms)\b/i.exec(allText);
+  if (mFullRuntime) {
+    runtime = mFullRuntime[1];
+  }
+
+  const mRunBeats = /Runtime[\s\S]*?(?:Beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(allText);
+  if (mRunBeats) {
+    runtimePercentile = Math.round(Number(mRunBeats[1]) * 10) / 10;
+  }
+
+  const mMemBeats = /Memory[\s\S]*?(?:Beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(allText);
+  if (mMemBeats) {
+    memoryPercentile = Math.round(Number(mMemBeats[1]) * 10) / 10;
+  }
+
+  // 2. Node-level fallback if full-text didn't extract all fields
+  if (!runtime || runtimePercentile == null || memoryPercentile == null) {
+    const textNodes = container.querySelectorAll?.('div, span, p') || [];
+    for (const el of textNodes) {
+      if (el.children && el.children.length > 0) continue;
+      const text = el.textContent?.trim() || '';
+      const parentText = el.parentElement?.textContent || '';
+      const grandParentText = el.parentElement?.parentElement?.textContent || '';
+
+      if (!runtime) {
+        const mRuntime = /(\d+(?:\.\d+)?\s*(?:ms|s))\b/i.exec(text);
+        if (mRuntime && (/runtime/i.test(parentText) || /runtime/i.test(grandParentText) || /\bms\b/i.test(text))) {
+          runtime = mRuntime[1];
+        }
       }
-    }
 
-    const mBeats = /(?:beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(text);
-    if (mBeats) {
-      const val = Math.round(Number(mBeats[1]) * 10) / 10;
-      const isMemCard = /memory/i.test(parentText) && !/runtime/i.test(parentText);
-      const isRunCard = /runtime/i.test(parentText) && !/memory/i.test(parentText);
+      const mBeats = /(?:beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(text);
+      if (mBeats) {
+        const val = Math.round(Number(mBeats[1]) * 10) / 10;
+        const isMemCard = /memory/i.test(parentText) && !/runtime/i.test(parentText);
+        const isRunCard = /runtime/i.test(parentText) && !/memory/i.test(parentText);
 
-      if (isMemCard) {
-        if (memoryPercentile == null) memoryPercentile = val;
-      } else if (isRunCard) {
-        if (runtimePercentile == null) runtimePercentile = val;
-      } else {
-        // Order fallback: first beats is runtime, second is memory
-        if (runtimePercentile == null) {
-          runtimePercentile = val;
-        } else if (memoryPercentile == null) {
-          memoryPercentile = val;
+        if (isMemCard) {
+          if (memoryPercentile == null) memoryPercentile = val;
+        } else if (isRunCard) {
+          if (runtimePercentile == null) runtimePercentile = val;
+        } else {
+          // Order fallback: first beats is runtime, second is memory
+          if (runtimePercentile == null) {
+            runtimePercentile = val;
+          } else if (memoryPercentile == null) {
+            memoryPercentile = val;
+          }
         }
       }
     }
