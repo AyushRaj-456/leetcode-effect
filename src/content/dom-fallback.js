@@ -23,7 +23,11 @@ const VERDICT_PATTERNS = [
 
 function isNotHistoryRow(el) {
   if (!el || typeof el.closest !== 'function') return true;
-  if (el.closest('table, tbody, tr, td, .ant-table, .submissions-list, .history-list')) {
+  if (el.closest('table, tbody, tr, td, .ant-table, .submissions-list, .history-list, [class*="submission-list"], [data-track-load*="submission_list"]')) {
+    return false;
+  }
+  // Ignore tab buttons/headers (e.g. tabs labeled "Accepted" or "Description")
+  if (el.getAttribute?.('role') === 'tab' || el.closest?.('[role="tablist"], [role="tab"], .ant-tabs-nav')) {
     return false;
   }
   return true;
@@ -444,15 +448,17 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
   document.addEventListener('click', onDocumentClick, true);
   document.addEventListener('keydown', onDocumentKeydown, true);
 
-  observer = new MutationObserver(() => {
-    if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled && Date.now() >= activePendingSubmission.armedAt) {
-      tryTriggerFallback();
-    }
-  });
+  if (typeof MutationObserver !== 'undefined') {
+    observer = new MutationObserver(() => {
+      if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled && Date.now() >= activePendingSubmission.armedAt) {
+        tryTriggerFallback();
+      }
+    });
 
-  const targetNode = document.body || document.documentElement;
-  if (targetNode) {
-    observer.observe(targetNode, { childList: true, subtree: true, characterData: true });
+    const targetNode = document.body || document.documentElement;
+    if (targetNode) {
+      observer.observe(targetNode, { childList: true, subtree: true, characterData: true });
+    }
   }
 
   return () => {

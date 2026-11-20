@@ -10,6 +10,8 @@
 
   // Track submission IDs created by user's Submit action in this page session
   const ourSubmissions = new Map();
+  let lastUserSubmitTime = 0;
+  let pendingSubmitInitiated = false;
 
   const pruneOldSubmissions = () => {
     const now = Date.now();
@@ -36,6 +38,8 @@
   };
 
   const notifySubmitAction = () => {
+    lastUserSubmitTime = Date.now();
+    pendingSubmitInitiated = true;
     window.postMessage({
       source: 'leetcode-effects',
       type: 'user-submit-action',
@@ -72,16 +76,22 @@
 
   const handleSubmitResponseData = (data) => {
     if (!data) return;
+    let subId = null;
     if (data.submission_id != null) {
-      registerSubmissionId(data.submission_id);
+      subId = data.submission_id;
     } else if (data.submissionId != null) {
-      registerSubmissionId(data.submissionId);
+      subId = data.submissionId;
     } else if (data.data?.submitQuestion?.submissionId != null) {
-      registerSubmissionId(data.data.submitQuestion.submissionId);
+      subId = data.data.submitQuestion.submissionId;
     } else if (data.data?.submitCode?.submissionId != null) {
-      registerSubmissionId(data.data.submitCode.submissionId);
+      subId = data.data.submitCode.submissionId;
     } else if (data.id != null) {
-      registerSubmissionId(data.id);
+      subId = data.id;
+    }
+    if (subId) {
+      lastUserSubmitTime = Date.now();
+      pendingSubmitInitiated = true;
+      registerSubmissionId(subId);
     }
   };
 
@@ -93,36 +103,77 @@
     let id = details.id || details.submissionId;
     // 2. From GraphQL request variables if available
     if (!id && reqId) id = reqId;
-    // 3. From current page URL (/submissions/<id>/)
-    if (!id && typeof window !== 'undefined' && window.location) {
-      const m = /\/submissions\/(\d+)\/?/i.exec(window.location.pathname);
-      if (m && m[1]) id = m[1];
-    }
-    // 4. From most recent session submission in ourSubmissions
+    // 3. From most recent session submission in ourSubmissions
     if (!id && ourSubmissions.size > 0) {
       id = Array.from(ourSubmissions.keys()).pop();
     }
     if (!id) return;
+    const sId = String(id).trim();
 
-    let statusCode = 10;
-    const display = (details.statusDisplay || '').toLowerCase();
-    if (display === 'accepted') statusCode = 10;
-    else if (display.includes('wrong')) statusCode = 11;
-    else if (display.includes('compile')) statusCode = 20;
-    else if (display.includes('runtime')) statusCode = 15;
-    else if (display.includes('time')) statusCode = 14;
-    else if (display.includes('memory')) statusCode = 12;
-    else if (display.includes('output')) statusCode = 13;
-    else if (details.statusCode != null && Number(details.statusCode) > 0) statusCode = Number(details.statusCode);
+    // Strict Golden Rule: NEVER trigger without a genuine user-initiated submission!
+    // If this submission was not created in this session AND no user submit action occurred recently,
+    // this is a historical submission query (e.g. clicking past submissions) or a page reload.
+    const isKnownInSession = ourSubmissions.has(sId);
+    const isRecentSubmit = pendingSubmitInitiated && lastUserSubmitTime > 0 && (Date.now() - lastUserSubmitTime <= 45000);
+
+    if (!isKnownInSession && !isRecentSubmit) {
+      console.debug('[LeetCode Effects Hook] Dropped GraphQL details: historical or unprompted submission:', sId);
+      return;
+    }
+
+    if (!isKnownInSession && isRecentSubmit) {
+      registerSubmissionId(sId);
+    }
+    pendingSubmitInitiated = false;
+
+    // Check if LeetCode is still judging/pending
+    const display = (details.statusDisplay || '').trim().toLowerCase();
+    if (display === 'pending' || display === 'judging' || (details.statusCode == null && !details.statusDisplay)) {
+      emitCheck(sId, { state: 'PENDING', ...details });
+      return;
+    }
+
+    const STATUS_CODE_TO_MSG = {
+      10: 'Accepted',
+      11: 'Wrong Answer',
+      12: 'Memory Limit Exceeded',
+      13: 'Output Limit Exceeded',
+      14: 'Time Limit Exceeded',
+      15: 'Runtime Error',
+      16: 'Internal Error',
+      20: 'Compile Error',
+      30: 'Time Limit Exceeded',
+    };
+
+    let statusCode = null;
+    if (details.statusCode != null && Number(details.statusCode) > 0) {
+      statusCode = Number(details.statusCode);
+    } else if (display === 'accepted') {
+      statusCode = 10;
+    } else if (display.includes('wrong')) {
+      statusCode = 11;
+    } else if (display.includes('compile')) {
+      statusCode = 20;
+    } else if (display.includes('runtime')) {
+      statusCode = 15;
+    } else if (display.includes('time')) {
+      statusCode = 14;
+    } else if (display.includes('memory')) {
+      statusCode = 12;
+    } else if (display.includes('output')) {
+      statusCode = 13;
+    }
+
+    const statusMsg = details.statusDisplay || (statusCode != null ? STATUS_CODE_TO_MSG[statusCode] : null) || 'Unknown';
 
     const payload = {
       state: 'SUCCESS',
       status_code: statusCode,
-      status_msg: details.statusDisplay || (statusCode === 10 ? 'Accepted' : 'Wrong Answer'),
+      status_msg: statusMsg,
       total_correct: details.totalCorrect ?? details.passedTestCount,
       total_testcases: details.totalTestcases ?? details.totalTestCount,
-      status_runtime: typeof details.runtime === 'number' ? `${details.runtime} ms` : (details.runtime || details.status_runtime),
-      status_memory: typeof details.memory === 'number' ? `${(details.memory / 1024 / 1024).toFixed(1)} MB` : (details.memory || details.status_memory),
+      status_runtime: typeof details.runtime === 'number' ? `${details.runtime} ms` : (details.runtime || details.status_runtime || details.runtimeDisplay),
+      status_memory: typeof details.memory === 'number' ? `${(details.memory / 1024 / 1024).toFixed(1)} MB` : (details.memory || details.status_memory || details.memoryDisplay),
       runtime_percentile: details.runtimePercentile,
       memory_percentile: details.memoryPercentile,
       compile_error: details.compileError,
@@ -130,9 +181,7 @@
       question: details.question,
     };
 
-    // Auto-register this ID so it is recognized as ours
-    registerSubmissionId(id);
-    emitCheck(String(id), payload);
+    emitCheck(sId, payload);
   };
 
   // Helper to extract URL string from fetch arguments
@@ -144,28 +193,15 @@
     return String(input);
   };
 
-  // Hook history navigation to catch submission IDs pushed into URL (e.g. /submissions/<id>/)
+  // History navigation: Do NOT auto-register submission IDs from URLs,
+  // because clicking historical submissions pushes past submission URLs.
   if (typeof history !== 'undefined') {
     const origPush = history.pushState;
     history.pushState = function (...args) {
-      try {
-        const url = String(args[2] || '');
-        const m = /\/submissions\/(\d+)\/?/i.exec(url);
-        if (m && m[1]) {
-          registerSubmissionId(m[1]);
-        }
-      } catch { /* ignore */ }
       return origPush.apply(this, args);
     };
     const origReplace = history.replaceState;
     history.replaceState = function (...args) {
-      try {
-        const url = String(args[2] || '');
-        const m = /\/submissions\/(\d+)\/?/i.exec(url);
-        if (m && m[1]) {
-          registerSubmissionId(m[1]);
-        }
-      } catch { /* ignore */ }
       return origReplace.apply(this, args);
     };
   }

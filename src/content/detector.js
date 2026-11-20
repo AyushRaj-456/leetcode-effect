@@ -16,10 +16,21 @@ export const polledSubmissions = new Map(); // id -> { sawPending: boolean, coun
 
 let lastHandledTimestamp = 0;
 let lastSubmitActionTimestamp = 0; // timestamp of user submit action (signal c)
+let activePendingSubmission = null;
 let currentTrackedSlug = typeof location !== 'undefined' ? getSlug(location.pathname) : null;
 
-export function recordUserSubmitAction() {
-  lastSubmitActionTimestamp = Date.now();
+export function getActivePendingSubmission() {
+  return activePendingSubmission;
+}
+
+export function recordUserSubmitAction(subId = null) {
+  const now = Date.now();
+  lastSubmitActionTimestamp = now;
+  activePendingSubmission = {
+    initiatedAt: now,
+    submissionId: subId ? String(subId) : (activePendingSubmission?.submissionId || null),
+    resolved: false,
+  };
   recordPipelineStage('S2', 'reached', { details: 'User submit action registered' });
 }
 
@@ -30,6 +41,7 @@ export function resetSubmissionTracking() {
   polledSubmissions.clear();
   lastHandledTimestamp = 0;
   lastSubmitActionTimestamp = 0;
+  activePendingSubmission = null;
   cancelDomFallback();
   dismissShareToast();
   try { dismissOverlay(); } catch { /* ignore */ }
@@ -44,7 +56,7 @@ export function isHandled(idOrTime) {
     const entry = submissionStates.get(sId);
     if (entry && entry.state === 'resolved') return true;
   }
-  if (typeof idOrTime === 'number' && Math.abs(idOrTime - lastHandledTimestamp) < 2000) {
+  if (typeof idOrTime === 'number' && idOrTime > 1600000000000 && Math.abs(idOrTime - lastHandledTimestamp) < 2000) {
     return true;
   }
   return false;
@@ -178,16 +190,8 @@ export function startDetector(onEvent) {
     if (typeof location === 'undefined') return;
     if (location.pathname !== lastPathname) {
       lastPathname = location.pathname;
-      const subMatch = /\/submissions\/(\d+)\/?/i.exec(location.pathname);
-      if (subMatch && subMatch[1]) {
-        const subId = subMatch[1];
-        registeredSubmitIds.add(subId);
-        if (!submissionStates.has(subId)) {
-          submissionStates.set(subId, { state: 'pending', timestamp: Date.now() });
-        }
-      }
       const newSlug = getSlug(location.pathname);
-      if (newSlug !== currentTrackedSlug) {
+      if (newSlug && newSlug !== currentTrackedSlug) {
         currentTrackedSlug = newSlug;
         console.debug('[LeetCode Effects] SPA navigation detected. Resetting submission tracking.');
         resetSubmissionTracking();
@@ -242,8 +246,17 @@ export function startDetector(onEvent) {
       const id = String(msg.id);
       registeredSubmitIds.add(id);
       submissionStates.set(id, { state: 'pending', timestamp: Date.now() });
+      if (!activePendingSubmission || Date.now() - activePendingSubmission.initiatedAt > 45000) {
+        activePendingSubmission = {
+          initiatedAt: Date.now(),
+          submissionId: id,
+          resolved: false,
+        };
+      } else {
+        activePendingSubmission.submissionId = id;
+      }
       recordPipelineStage('S2', 'reached', { details: 'Submit response created submission ID', submissionId: id });
-      recordUserSubmitAction();
+      recordUserSubmitAction(id);
       armDomFallback(id);
       return;
     }
@@ -291,17 +304,20 @@ export function startDetector(onEvent) {
       return;
     }
 
-    // S5: Multi-signal triangulation:
-    // (a) ID was in a submit response in this session
-    const signalA = registeredSubmitIds.has(id) || msg.inSession === true || existing?.state === 'pending';
-    // (b) Polling observed a non-final state (PENDING or STARTED) before SUCCESS
+    // S5: Strict submission verification:
+    // Result MUST be tied to a fresh, user-initiated submission action!
+    const now = Date.now();
+    const hasRecentSubmitAction = activePendingSubmission &&
+      !activePendingSubmission.resolved &&
+      (now - activePendingSubmission.initiatedAt <= 45000);
+
+    const signalA = registeredSubmitIds.has(id) || msg.inSession === true;
     const signalB = polledSubmissions.get(id)?.sawPending === true;
-    // (c) First check appeared within 30 seconds after a Submit action
-    const signalC = lastSubmitActionTimestamp > 0 && (Date.now() - lastSubmitActionTimestamp <= 30000);
+    const signalC = hasRecentSubmitAction;
 
     if (!signalA && !signalB && !signalC) {
       recordPipelineStage('S5', 'dropped', {
-        reason: 'untracked foreign submission (no submit POST, no prior PENDING/STARTED, no recent Submit click)',
+        reason: 'untracked foreign submission (no submit POST, no prior PENDING/STARTED, no recent Submit action)',
         submissionId: id,
       });
       return;
@@ -358,6 +374,11 @@ export function startDetector(onEvent) {
     // Lock verdict for this submission ID
     recordPipelineStage('S6', 'reached', { details: { verdict: event.verdict }, submissionId: id });
     markHandled(id, event.verdict);
+    if (activePendingSubmission) {
+      activePendingSubmission.resolved = true;
+      activePendingSubmission = null;
+    }
+    cancelDomFallback();
     console.debug(`[LeetCode Effects] Confirmed ${event.verdict} for submission ${id}`);
 
     onEvent(event);
