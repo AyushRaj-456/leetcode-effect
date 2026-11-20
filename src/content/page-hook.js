@@ -145,7 +145,7 @@
     let statusCode = null;
     if (details.statusCode != null && Number(details.statusCode) > 0) {
       statusCode = Number(details.statusCode);
-    } else if (display === 'accepted') {
+    } else if (display === 'accepted' || display.includes('accept')) {
       statusCode = 10;
     } else if (display.includes('wrong')) {
       statusCode = 11;
@@ -161,7 +161,9 @@
       statusCode = 13;
     }
 
-    const statusMsg = details.statusDisplay || (statusCode != null ? STATUS_CODE_TO_MSG[statusCode] : null) || 'Unknown';
+    const statusMsg = (statusCode === 10 && (!details.statusDisplay || display.includes('accept')))
+      ? (details.statusDisplay || 'Accepted')
+      : (details.statusDisplay || (statusCode != null ? STATUS_CODE_TO_MSG[statusCode] : null) || 'Unknown');
 
     const payload = {
       state: 'SUCCESS',
@@ -233,17 +235,35 @@
           if (typeof body === 'string') {
             try {
               const parsed = JSON.parse(body);
-              reqId = parsed.variables?.submissionId || parsed.variables?.id;
+              if (Array.isArray(parsed)) {
+                for (const item of parsed) {
+                  const id = item?.variables?.submissionId || item?.variables?.id;
+                  if (id) { reqId = id; break; }
+                }
+              } else if (parsed && typeof parsed === 'object') {
+                reqId = parsed.variables?.submissionId || parsed.variables?.id;
+              }
             } catch { /* ignore */ }
           }
           if (res.ok) {
             res.clone().json().then((data) => {
               if (!data) return;
-              if (data.data?.submitQuestion || data.data?.submitCode || data.submission_id != null) {
-                notifySubmitAction();
-                handleSubmitResponseData(data);
-              } else if (data.data?.submissionDetails || data.data?.submissionDetail || data.data?.submission) {
-                handleGraphqlDetailsData(data, reqId);
+              if (Array.isArray(data)) {
+                for (const item of data) {
+                  if (item?.data?.submitQuestion || item?.data?.submitCode || item?.submission_id != null) {
+                    notifySubmitAction();
+                    handleSubmitResponseData(item);
+                  } else if (item?.data?.submissionDetails || item?.data?.submissionDetail || item?.data?.submission) {
+                    handleGraphqlDetailsData(item, reqId);
+                  }
+                }
+              } else if (data && typeof data === 'object') {
+                if (data.data?.submitQuestion || data.data?.submitCode || data.submission_id != null) {
+                  notifySubmitAction();
+                  handleSubmitResponseData(data);
+                } else if (data.data?.submissionDetails || data.data?.submissionDetail || data.data?.submission) {
+                  handleGraphqlDetailsData(data, reqId);
+                }
               }
             }).catch(() => {});
           }
@@ -295,18 +315,36 @@
         if (typeof body === 'string') {
           try {
             const parsed = JSON.parse(body);
-            reqId = parsed.variables?.submissionId || parsed.variables?.id;
+            if (Array.isArray(parsed)) {
+              for (const item of parsed) {
+                const id = item?.variables?.submissionId || item?.variables?.id;
+                if (id) { reqId = id; break; }
+              }
+            } else if (parsed && typeof parsed === 'object') {
+              reqId = parsed.variables?.submissionId || parsed.variables?.id;
+            }
           } catch { /* ignore */ }
         }
         this.addEventListener('load', () => {
           if (this.status >= 200 && this.status < 300) {
             try {
               const data = this.responseType === 'json' ? this.response : JSON.parse(this.responseText);
-              if (data?.data?.submitQuestion || data?.data?.submitCode || data?.submission_id != null) {
-                notifySubmitAction();
-                handleSubmitResponseData(data);
-              } else if (data?.data?.submissionDetails || data?.data?.submissionDetail || data?.data?.submission) {
-                handleGraphqlDetailsData(data, reqId);
+              if (Array.isArray(data)) {
+                for (const item of data) {
+                  if (item?.data?.submitQuestion || item?.data?.submitCode || item?.submission_id != null) {
+                    notifySubmitAction();
+                    handleSubmitResponseData(item);
+                  } else if (item?.data?.submissionDetails || item?.data?.submissionDetail || item?.data?.submission) {
+                    handleGraphqlDetailsData(item, reqId);
+                  }
+                }
+              } else if (data && typeof data === 'object') {
+                if (data?.data?.submitQuestion || data?.data?.submitCode || data?.submission_id != null) {
+                  notifySubmitAction();
+                  handleSubmitResponseData(data);
+                } else if (data?.data?.submissionDetails || data?.data?.submissionDetail || data?.data?.submission) {
+                  handleGraphqlDetailsData(data, reqId);
+                }
               }
             } catch { /* ignore */ }
           }

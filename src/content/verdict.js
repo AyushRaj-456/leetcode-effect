@@ -126,19 +126,19 @@ export function resolveStrictVerdict(d) {
   );
 
   // 1. Check for conflicting signals (immediate unknown)
-  if (statusCode === 10 && (hasCompileError || hasRuntimeError || (statusMsgLower && statusMsgLower !== 'accepted'))) {
+  if (statusCode === 10 && (hasCompileError || hasRuntimeError || (statusMsgLower && !statusMsgLower.startsWith('accepted')))) {
     console.debug('[LeetCode Effects] Strict verdict: Conflicting signals for status_code 10', d);
     return 'unknown';
   }
-  if (statusMsgLower === 'accepted' && statusCode != null && statusCode !== 10) {
+  if (statusMsgLower && statusMsgLower.startsWith('accepted') && statusCode != null && statusCode !== 10) {
     console.debug('[LeetCode Effects] Strict verdict: status_msg Accepted but status_code is not 10', d);
     return 'unknown';
   }
 
   // 2. Strict Accepted evaluation
-  if (statusCode === 10 || statusMsgLower === 'accepted') {
+  if (statusCode === 10 || (statusMsgLower && statusMsgLower.startsWith('accepted'))) {
     if (statusCode != null && statusCode !== 10) return 'unknown';
-    if (statusMsgLower != null && statusMsgLower !== 'accepted') return 'unknown';
+    if (statusMsgLower != null && !statusMsgLower.startsWith('accepted')) return 'unknown';
     if (d.state && d.state !== 'SUCCESS') return 'unknown';
     if (hasCompileError || hasRuntimeError) return 'unknown';
 
@@ -157,44 +157,44 @@ export function resolveStrictVerdict(d) {
   }
 
   // 3. Strict Compile Error evaluation
-  if (statusCode === 20 || statusMsgLower === 'compile error' || hasCompileError) {
+  if (statusCode === 20 || (statusMsgLower && statusMsgLower.startsWith('compile error')) || hasCompileError) {
     if (statusCode != null && statusCode !== 20) return 'unknown';
-    if (statusMsgLower != null && statusMsgLower !== 'compile error') return 'unknown';
+    if (statusMsgLower != null && !statusMsgLower.startsWith('compile error')) return 'unknown';
     return 'compile_error';
   }
 
   // 4. Strict Runtime Error evaluation
-  if (statusCode === 15 || statusMsgLower === 'runtime error' || hasRuntimeError) {
+  if (statusCode === 15 || (statusMsgLower && statusMsgLower.startsWith('runtime error')) || hasRuntimeError) {
     if (statusCode != null && statusCode !== 15) return 'unknown';
-    if (statusMsgLower != null && statusMsgLower !== 'runtime error') return 'unknown';
+    if (statusMsgLower != null && !statusMsgLower.startsWith('runtime error')) return 'unknown';
     return 'runtime_error';
   }
 
   // 5. Strict Wrong Answer evaluation
-  if (statusCode === 11 || statusMsgLower === 'wrong answer') {
+  if (statusCode === 11 || (statusMsgLower && statusMsgLower.startsWith('wrong answer'))) {
     if (statusCode != null && statusCode !== 11) return 'unknown';
-    if (statusMsgLower != null && statusMsgLower !== 'wrong answer') return 'unknown';
+    if (statusMsgLower != null && !statusMsgLower.startsWith('wrong answer')) return 'unknown';
     return 'wrong_answer';
   }
 
   // 6. Strict Memory Limit evaluation
-  if (statusCode === 12 || statusMsgLower === 'memory limit exceeded') {
+  if (statusCode === 12 || (statusMsgLower && statusMsgLower.startsWith('memory limit'))) {
     if (statusCode != null && statusCode !== 12) return 'unknown';
-    if (statusMsgLower != null && statusMsgLower !== 'memory limit exceeded') return 'unknown';
+    if (statusMsgLower != null && !statusMsgLower.startsWith('memory limit')) return 'unknown';
     return 'memory_limit';
   }
 
   // 7. Strict Output Limit evaluation
-  if (statusCode === 13 || statusMsgLower === 'output limit exceeded') {
+  if (statusCode === 13 || (statusMsgLower && statusMsgLower.startsWith('output limit'))) {
     if (statusCode != null && statusCode !== 13) return 'unknown';
-    if (statusMsgLower != null && statusMsgLower !== 'output limit exceeded') return 'unknown';
+    if (statusMsgLower != null && !statusMsgLower.startsWith('output limit')) return 'unknown';
     return 'output_limit';
   }
 
   // 8. Strict Time Limit evaluation
-  if (statusCode === 14 || statusMsgLower === 'time limit exceeded') {
+  if (statusCode === 14 || (statusMsgLower && statusMsgLower.startsWith('time limit'))) {
     if (statusCode != null && statusCode !== 14) return 'unknown';
-    if (statusMsgLower != null && statusMsgLower !== 'time limit exceeded') return 'unknown';
+    if (statusMsgLower != null && !statusMsgLower.startsWith('time limit')) return 'unknown';
     return 'time_limit';
   }
 

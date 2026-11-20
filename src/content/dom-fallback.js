@@ -36,8 +36,6 @@ function isNotHistoryRow(el) {
 function hasActiveSubmissionCues(container) {
   if (!container) return false;
   const text = container.textContent || '';
-  // Ignore archived historical submission detail panels (which show the "All Submissions" back button)
-  if (/All Submissions/i.test(text)) return false;
   if (/testcases?\s+passed/i.test(text)) return true;
   if (/submitted\s+at/i.test(text)) return true;
   if (/Runtime/i.test(text) && (/Beats/i.test(text) || /\bms\b/i.test(text))) return true;

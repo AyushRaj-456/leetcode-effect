@@ -651,3 +651,239 @@ test('Adversarial Scenario 3: BFCache page restoration cleanly resets tracking',
     resetSubmissionTracking();
   }
 });
+
+test('Submission Lifecycle: First Accepted submission on freshly opened problem triggers Accepted effect', async () => {
+  resetSubmissionTracking();
+  const triggeredEvents = [];
+
+  const messageListeners = [];
+  let clickListener = null;
+
+  const origWindow = global.window;
+  const origDocument = global.document;
+  const origLocation = global.location;
+
+  global.window = {
+    addEventListener: (type, fn) => {
+      if (type === 'message') messageListeners.push(fn);
+    },
+    removeEventListener: (type, fn) => {
+      const idx = messageListeners.indexOf(fn);
+      if (idx !== -1) messageListeners.splice(idx, 1);
+    },
+    postMessage: () => {},
+  };
+
+  // Mock Submit button
+  const submitBtn = {
+    getAttribute: (attr) => (attr === 'data-e2e-locator' ? 'console-submit-button' : null),
+    textContent: 'Submit',
+    closest: () => null,
+  };
+
+  global.document = {
+    addEventListener: (type, fn) => {
+      if (type === 'click') clickListener = fn;
+    },
+    removeEventListener: () => {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  global.location = {
+    pathname: '/problems/two-sum/',
+    search: '',
+    origin: 'https://leetcode.com',
+  };
+
+  const stop = startDetector((event) => {
+    triggeredEvents.push(event);
+  });
+
+  try {
+    // 1. User opens problem for first time and clicks Submit button
+    assert.ok(clickListener, 'Click listener must be attached');
+    clickListener({ target: submitBtn });
+
+    // 2. Submit response creates submission 8001
+    for (const listener of messageListeners) {
+      await listener({
+        source: global.window,
+        origin: 'https://leetcode.com',
+        data: {
+          source: 'leetcode-effects',
+          type: 'submission-created',
+          id: '8001',
+        },
+      });
+    }
+
+    // 3. Accepted verdict arrives with full testcase text in status_msg
+    for (const listener of messageListeners) {
+      await listener({
+        source: global.window,
+        origin: 'https://leetcode.com',
+        data: {
+          source: 'leetcode-effects',
+          type: 'submission-result',
+          id: '8001',
+          inSession: true,
+          data: {
+            state: 'SUCCESS',
+            status_code: 10,
+            status_msg: 'Accepted (70/70 testcases passed)',
+            total_correct: 70,
+            total_testcases: 70,
+            status_runtime: '14 ms',
+            runtime_percentile: 77.7,
+            status_memory: '37.8 MB',
+            memory_percentile: 69.4,
+          },
+        },
+      });
+    }
+
+    assert.equal(triggeredEvents.length, 1, 'First Accepted submission must trigger effect');
+    assert.equal(triggeredEvents[0].submissionId, '8001');
+    assert.equal(triggeredEvents[0].verdict, 'accepted');
+    assert.equal(triggeredEvents[0].runtime, '14 ms');
+    assert.equal(triggeredEvents[0].runtimePercentile, 77.7);
+    assert.equal(triggeredEvents[0].memoryPercentile, 69.4);
+  } finally {
+    stop();
+    global.window = origWindow;
+    global.document = origDocument;
+    global.location = origLocation;
+    resetSubmissionTracking();
+  }
+});
+
+test('Submission Lifecycle: DOM fallback triggers Accepted on live panel containing All Submissions back button', async () => {
+  resetSubmissionTracking();
+  const triggeredEvents = [];
+
+  let clickListener = null;
+  let observerCallback = null;
+
+  const origWindow = global.window;
+  const origDocument = global.document;
+  const origLocation = global.location;
+  const origMO = global.MutationObserver;
+
+  global.window = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    postMessage: () => {},
+  };
+
+  // Mock Submit button
+  const submitBtn = {
+    getAttribute: (attr) => (attr === 'data-e2e-locator' ? 'console-submit-button' : null),
+    textContent: 'Submit',
+    closest: () => null,
+  };
+
+  // Mock DOM tree for live Accepted panel with 'All Submissions'
+  const tabpanel = {
+    getAttribute: (attr) => (attr === 'role' ? 'tabpanel' : null),
+    classList: { contains: () => false },
+    textContent: 'All Submissions Accepted 70 / 70 testcases passed ayush_raj submitted at Nov 19 19:33 Runtime 14 ms Beats 77.72% Memory 37.81 MB Beats 69.43%',
+  };
+
+  const headerDiv = {
+    parentElement: tabpanel,
+    textContent: 'Accepted 70 / 70 testcases passed',
+    closest: (sel) => (sel.includes('tabpanel') ? tabpanel : null),
+  };
+
+  const acceptedSpan = {
+    parentElement: headerDiv,
+    children: [],
+    textContent: 'Accepted',
+    closest: (sel) => (sel.includes('tabpanel') ? tabpanel : null),
+  };
+
+  const runtimeCard = {
+    parentElement: tabpanel,
+    textContent: 'Runtime 14 ms Beats 77.72%',
+  };
+
+  const runtimeVal = { parentElement: runtimeCard, children: [], textContent: '14 ms' };
+  const runtimeBeats = { parentElement: runtimeCard, children: [], textContent: 'Beats 77.72%' };
+
+  const memoryCard = {
+    parentElement: tabpanel,
+    textContent: 'Memory 37.81 MB Beats 69.43%',
+  };
+
+  const memoryVal = { parentElement: memoryCard, children: [], textContent: '37.81 MB' };
+  const memoryBeats = { parentElement: memoryCard, children: [], textContent: 'Beats 69.43%' };
+
+  tabpanel.querySelectorAll = (sel) => {
+    if (sel === 'div, span, p') {
+      return [runtimeVal, runtimeBeats, memoryVal, memoryBeats];
+    }
+    return [];
+  };
+
+  global.document = {
+    addEventListener: (type, fn) => {
+      if (type === 'click') clickListener = fn;
+    },
+    removeEventListener: () => {},
+    querySelector: () => null,
+    querySelectorAll: (sel) => {
+      if (sel === 'h2, h3, h4, div, span') {
+        return [acceptedSpan];
+      }
+      return [];
+    },
+    body: {},
+  };
+
+  global.MutationObserver = class {
+    constructor(cb) {
+      observerCallback = cb;
+    }
+    observe() {}
+    disconnect() {}
+  };
+
+  global.location = {
+    pathname: '/problems/two-sum/',
+    search: '',
+    origin: 'https://leetcode.com',
+  };
+
+  const stop = startDetector((event) => {
+    triggeredEvents.push(event);
+  });
+
+  try {
+    // 1. User clicks Submit button
+    clickListener({ target: submitBtn });
+
+    // Fast-forward armed timer
+    await new Promise((r) => setTimeout(r, 350));
+
+    // 2. DOM mutation happens: LeetCode mounts Accepted tab panel
+    if (observerCallback) {
+      observerCallback();
+    }
+
+    // Wait a brief tick for async handler
+    await new Promise((r) => setTimeout(r, 50));
+
+    assert.equal(triggeredEvents.length, 1, 'DOM fallback must detect Accepted even with All Submissions back button');
+    assert.equal(triggeredEvents[0].verdict, 'accepted');
+    assert.equal(triggeredEvents[0].runtime, '14 ms');
+    assert.equal(triggeredEvents[0].runtimePercentile, 77.7);
+    assert.equal(triggeredEvents[0].memoryPercentile, 69.4);
+  } finally {
+    stop();
+    global.window = origWindow;
+    global.document = origDocument;
+    global.location = origLocation;
+    global.MutationObserver = origMO;
+    resetSubmissionTracking();
+  }
+});

@@ -122,11 +122,12 @@ test('findDomVerdict handles leaf elements when data-e2e-locator is missing', ()
 
 test('findDomVerdict correctly parses nested real-world LeetCode submission tab', () => {
   // Simulates real LeetCode DOM where Accepted is a leaf span in a header div,
-  // and Runtime/Memory cards are separate sibling divs inside the tabpanel
+  // and Runtime/Memory cards are separate sibling divs inside the tabpanel,
+  // with the real-world '<- All Submissions' back navigation button at the top
   const tabpanel = {
     getAttribute: (attr) => (attr === 'role' ? 'tabpanel' : null),
     classList: { contains: () => false },
-    textContent: 'Accepted 70 / 70 testcases passed ayush_raj submitted at Nov 19 Runtime 15 ms Beats 62.18% Memory 37.90 MB Beats 69.43%',
+    textContent: 'All Submissions Accepted 70 / 70 testcases passed ayush_raj submitted at Nov 19 19:33 Runtime 15 ms Beats 62.18% Memory 37.90 MB Beats 69.43%',
   };
 
   const headerDiv = {
