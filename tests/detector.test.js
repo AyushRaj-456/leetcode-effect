@@ -267,6 +267,74 @@ test('isSubmitButton matches nested SVG/span children inside submit button', () 
   assert.equal(isSubmitButton(btn), true);
 });
 
+test('findDomVerdict handles root Document node where root.textContent is null but root.body has the content', () => {
+  const body = {
+    textContent: 'Accepted 70 / 70 testcases passed submitted at Nov 19 Runtime 14 ms Beats 77.72% Memory 37.81 MB Beats 69.43%',
+    querySelectorAll: () => [],
+  };
+
+  const acceptedSpan = {
+    children: [],
+    textContent: 'Accepted',
+    closest: (sel) => null,
+  };
+
+  const mockDocument = {
+    textContent: null, // As specified by W3C DOM Living Standard for Document nodes
+    body,
+    querySelector: () => null,
+    querySelectorAll: (sel) => {
+      if (sel === 'h2, h3, h4, div, span') return [acceptedSpan];
+      return [];
+    },
+  };
+
+  const res = findDomVerdict(mockDocument);
+  assert.ok(res, 'Document with null textContent must correctly fall back to body');
+  assert.equal(res.verdict, 'accepted');
+  assert.equal(res.runtime, '14 ms');
+  assert.equal(res.runtimePercentile, 77.7);
+  assert.equal(res.memoryPercentile, 69.4);
+});
+
+test('findDomVerdict climbs parent tree when child is inside narrow data-layout-path without metrics', () => {
+  const outerContainer = {
+    textContent: 'Accepted 70 / 70 testcases passed Runtime 6 ms Beats 43.02% Memory 16.24 MB Beats 6.28%',
+    closest: () => null,
+  };
+
+  const narrowSubPane = {
+    parentElement: outerContainer,
+    getAttribute: (attr) => (attr === 'data-layout-path' ? '0/0/0' : null),
+    textContent: 'Accepted 70 / 70 testcases passed',
+    closest: (sel) => (sel.includes('data-layout-path') ? narrowSubPane : null),
+  };
+
+  const acceptedSpan = {
+    parentElement: narrowSubPane,
+    children: [],
+    textContent: 'Accepted',
+    closest: (sel) => (sel.includes('data-layout-path') ? narrowSubPane : null),
+  };
+
+  const mockRoot = {
+    textContent: null,
+    body: outerContainer,
+    querySelector: () => null,
+    querySelectorAll: (sel) => {
+      if (sel === 'h2, h3, h4, div, span') return [acceptedSpan];
+      return [];
+    },
+  };
+
+  const res = findDomVerdict(mockRoot);
+  assert.ok(res, 'Must climb up past narrow sub-pane to find full metrics');
+  assert.equal(res.verdict, 'accepted');
+  assert.equal(res.runtime, '6 ms');
+  assert.equal(res.runtimePercentile, 43);
+  assert.equal(res.memoryPercentile, 6.3);
+});
+
 test('fetchDifficulty caches and defaults gracefully', async () => {
   difficultyCache.set('cached-problem', 'Hard');
   assert.equal(await fetchDifficulty('cached-problem'), 'Hard');

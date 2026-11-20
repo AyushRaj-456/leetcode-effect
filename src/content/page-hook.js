@@ -124,8 +124,8 @@
     }
 
     // Check if LeetCode is still judging/pending
-    const display = (details.statusDisplay || '').trim().toLowerCase();
-    if (display === 'pending' || display === 'judging' || (details.statusCode == null && !details.statusDisplay)) {
+    const display = (details.statusDisplay || details.statusMsg || details.status || '').trim().toLowerCase();
+    if (display === 'pending' || display === 'judging' || (details.statusCode == null && !display)) {
       emitCheck(sId, { state: 'PENDING', ...details });
       return;
     }

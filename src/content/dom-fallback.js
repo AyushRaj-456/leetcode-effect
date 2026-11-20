@@ -1,5 +1,6 @@
 import { getSlug, isContest, isDaily } from './parse.js';
 import { resolveOutcome } from './verdict.js';
+import { recordPipelineStage } from '../shared/pipeline-logger.js';
 
 const EXACT_VERDICTS = {
   'Accepted': { verdict: 'accepted', label: 'ACCEPTED' },
@@ -33,9 +34,14 @@ function isNotHistoryRow(el) {
   return true;
 }
 
+function getNodeAllText(container) {
+  if (!container) return '';
+  return (container.body ? container.body.textContent : (container.documentElement ? container.documentElement.textContent : container.textContent)) || '';
+}
+
 function hasActiveSubmissionCues(container) {
   if (!container) return false;
-  const text = container.textContent || '';
+  const text = getNodeAllText(container);
   if (/testcases?\s+passed/i.test(text)) return true;
   if (/submitted\s+at/i.test(text)) return true;
   if (/Runtime/i.test(text) && (/Beats/i.test(text) || /\bms\b/i.test(text))) return true;
@@ -61,21 +67,21 @@ function matchVerdictText(text) {
 export function findSubmissionContainer(el, root = (typeof document !== 'undefined' ? document : null)) {
   if (!el) return root;
 
+  // 1. Dedicated result container locator
   const dedicated = el.closest?.(
     '[data-e2e-locator="submission-result"], [data-cy="submission-result"], .submission-result-container, [class*="result-pane"], [class*="submission-result"]',
   );
-  if (dedicated) return dedicated;
+  if (dedicated && hasActiveSubmissionCues(dedicated)) return dedicated;
 
-  const tabpanel = el.closest?.('[role="tabpanel"], [data-layout-path]');
-  if (tabpanel) return tabpanel;
-
+  // 2. Climb up parent hierarchy searching for the container holding both testcases and runtime/memory
   let curr = el.parentElement;
   let bestContainer = null;
   let depth = 0;
-  while (curr && curr !== root && (!root || curr !== root.body) && depth < 12) {
+  const rootBody = root?.body || root;
+  while (curr && curr !== root && curr !== rootBody && depth < 16) {
     if (hasActiveSubmissionCues(curr)) {
       bestContainer = curr;
-      const text = curr.textContent || '';
+      const text = getNodeAllText(curr);
       if (/testcases?\s+passed/i.test(text) && (/Runtime/i.test(text) || /Memory/i.test(text))) {
         return curr;
       }
@@ -84,7 +90,10 @@ export function findSubmissionContainer(el, root = (typeof document !== 'undefin
     depth++;
   }
 
-  return bestContainer || el.closest?.('section, main, article') || root;
+  const tabpanel = el.closest?.('[role="tabpanel"]');
+  if (tabpanel && hasActiveSubmissionCues(tabpanel)) return tabpanel;
+
+  return bestContainer || tabpanel || el.closest?.('section, main, article') || root;
 }
 
 /**
@@ -134,10 +143,11 @@ export function findDomVerdict(root = (typeof document !== 'undefined' ? documen
   const panel = findSubmissionContainer(resultEl, root) || root;
   let details = extractMetrics(panel);
 
-  // If metrics missing from panel, fallback to checking root container
+  // If metrics missing from panel, fallback to checking root/body container
   if (matched.verdict === 'accepted' && !details.runtime && details.runtimePercentile == null && details.memoryPercentile == null) {
-    if (panel !== root) {
-      details = extractMetrics(root);
+    const rootTarget = (root && root.body) ? root.body : (root && root.documentElement) ? root.documentElement : root;
+    if (panel !== rootTarget) {
+      details = extractMetrics(rootTarget);
     }
   }
 
@@ -148,10 +158,14 @@ export function findDomVerdict(root = (typeof document !== 'undefined' ? documen
       (typeof resultEl.getAttribute === 'function' && (resultEl.getAttribute('data-e2e-locator') === 'submission-result' || resultEl.getAttribute('data-cy') === 'submission-result')) ||
       resultEl.closest?.('[data-e2e-locator="submission-result"], [data-cy="submission-result"]')
     );
-    const hasActiveCues = hasDedicated || hasActiveSubmissionCues(panel) || hasActiveSubmissionCues(root);
+    const rootTarget = (root && (root.body || root.documentElement)) || root;
+    const hasActiveCues = hasDedicated || hasActiveSubmissionCues(panel) || hasActiveSubmissionCues(rootTarget);
     const hasMetrics = Boolean(details.runtime || details.runtimePercentile != null || details.memoryPercentile != null);
     if (!hasActiveCues || !hasMetrics) {
       console.debug('[LeetCode Effects DOM Fallback] Discarded unconfirmed Accepted: missing active cues or metrics in panel');
+      recordPipelineStage('S5', 'dropped', {
+        reason: 'DOM fallback: missing active cues or metrics in panel for Accepted result',
+      });
       return null;
     }
   }
@@ -173,7 +187,7 @@ function extractMetrics(container) {
   if (!container) return { runtime, runtimePercentile, memoryPercentile };
 
   // 1. Full text container matching (immune to React/HTML span fragmentation)
-  const allText = container.textContent || '';
+  const allText = getNodeAllText(container);
 
   const mFullRuntime = /Runtime[:\s]+(\d+(?:\.\d+)?\s*(?:ms|s))\b/i.exec(allText) ||
                        /(\d+(?:\.\d+)?\s*ms)\b/i.exec(allText);
@@ -181,12 +195,12 @@ function extractMetrics(container) {
     runtime = mFullRuntime[1];
   }
 
-  const mRunBeats = /Runtime[\s\S]*?(?:Beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(allText);
+  const mRunBeats = /Runtime[\s\S]*?(?:Beats|top)\s*[:\s]*(\d+(?:\.\d+)?)\s*%/i.exec(allText);
   if (mRunBeats) {
     runtimePercentile = Math.round(Number(mRunBeats[1]) * 10) / 10;
   }
 
-  const mMemBeats = /Memory[\s\S]*?(?:Beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(allText);
+  const mMemBeats = /Memory[\s\S]*?(?:Beats|top)\s*[:\s]*(\d+(?:\.\d+)?)\s*%/i.exec(allText);
   if (mMemBeats) {
     memoryPercentile = Math.round(Number(mMemBeats[1]) * 10) / 10;
   }
@@ -199,15 +213,19 @@ function extractMetrics(container) {
       const text = el.textContent?.trim() || '';
       const parentText = el.parentElement?.textContent || '';
       const grandParentText = el.parentElement?.parentElement?.textContent || '';
+      const combined = `${parentText} ${text}`;
 
       if (!runtime) {
-        const mRuntime = /(\d+(?:\.\d+)?\s*(?:ms|s))\b/i.exec(text);
-        if (mRuntime && (/runtime/i.test(parentText) || /runtime/i.test(grandParentText) || /\bms\b/i.test(text))) {
+        const mRuntime = /(\d+(?:\.\d+)?\s*(?:ms|s))\b/i.exec(text) ||
+                         /(\d+(?:\.\d+)?\s*(?:ms|s))\b/i.exec(parentText);
+        if (mRuntime && (/runtime/i.test(parentText) || /runtime/i.test(grandParentText) || /\bms\b/i.test(mRuntime[0]))) {
           runtime = mRuntime[1];
         }
       }
 
-      const mBeats = /(?:beats|top)\s+(\d+(?:\.\d+)?)\s*%/i.exec(text);
+      const mBeats = /(?:beats|top)\s*[:\s]*(\d+(?:\.\d+)?)\s*%/i.exec(combined) ||
+                     /(?:beats|top)\s*[:\s]*(\d+(?:\.\d+)?)\s*%/i.exec(grandParentText) ||
+                     /(?:beats|top)\s*[:\s]*(\d+(?:\.\d+)?)\s*%/i.exec(text);
       if (mBeats) {
         const val = Math.round(Number(mBeats[1]) * 10) / 10;
         const isMemCard = /memory/i.test(parentText) && !/runtime/i.test(parentText);
@@ -349,7 +367,12 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
       return;
     }
     const now = Date.now();
-    if (now < activePendingSubmission.armedAt) return;
+    const canCheckNow = Boolean(
+      activePendingSubmission.sawPending ||
+      activePendingSubmission.submissionId ||
+      now >= activePendingSubmission.armedAt
+    );
+    if (!canCheckNow) return;
     if (now - activePendingSubmission.time > 60000) {
       cancelDomFallback();
       return;
@@ -391,6 +414,10 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
     markHandled(activePendingSubmission.time, domResult.verdict);
 
     console.debug('[LeetCode Effects] DOM fallback confirmed for submission', id, domResult.verdict);
+    recordPipelineStage('S6', 'reached', {
+      details: { source: 'dom', verdict: domResult.verdict, runtime: domResult.runtime },
+      submissionId: id,
+    });
 
     const slug = getSlug(location.pathname);
     if (!slug) {
@@ -456,9 +483,29 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
   document.addEventListener('keydown', onDocumentKeydown, true);
 
   if (typeof MutationObserver !== 'undefined') {
+    let pendingTimeout = null;
     observer = new MutationObserver(() => {
-      if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled && Date.now() >= activePendingSubmission.armedAt) {
+      if (!activePendingSubmission || activePendingSubmission.handled || activePendingSubmission.cancelled) {
+        return;
+      }
+      const now = Date.now();
+      const canCheckNow = Boolean(
+        activePendingSubmission.sawPending ||
+        activePendingSubmission.submissionId ||
+        now >= activePendingSubmission.armedAt
+      );
+      if (canCheckNow) {
         tryTriggerFallback();
+      } else {
+        if (!pendingTimeout) {
+          const delay = Math.max(10, activePendingSubmission.armedAt - now + 5);
+          pendingTimeout = setTimeout(() => {
+            pendingTimeout = null;
+            if (activePendingSubmission && !activePendingSubmission.handled && !activePendingSubmission.cancelled) {
+              tryTriggerFallback();
+            }
+          }, delay);
+        }
       }
     });
 
