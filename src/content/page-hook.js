@@ -85,6 +85,10 @@
       subId = data.data.submitQuestion.submissionId;
     } else if (data.data?.submitCode?.submissionId != null) {
       subId = data.data.submitCode.submissionId;
+    } else if (data.data?.submit?.submissionId != null) {
+      subId = data.data.submit.submissionId;
+    } else if (data.data?.submit?.id != null) {
+      subId = data.data.submit.id;
     } else if (data.id != null) {
       subId = data.id;
     }
@@ -111,20 +115,13 @@
     const sId = String(id).trim();
 
     // Strict Golden Rule: NEVER trigger without a genuine user-initiated submission!
-    // If this submission was not created in this session AND no user submit action occurred recently,
-    // this is a historical submission query (e.g. clicking past submissions) or a page reload.
-    const isKnownInSession = ourSubmissions.has(sId);
-    const isRecentSubmit = pendingSubmitInitiated && lastUserSubmitTime > 0 && (Date.now() - lastUserSubmitTime <= 45000);
-
-    if (!isKnownInSession && !isRecentSubmit) {
-      console.debug('[LeetCode Effects Hook] Dropped GraphQL details: historical or unprompted submission:', sId);
+    // A submission is ONLY ours if it was registered from a submit request in this session.
+    // If the user clicked Submit and then immediately clicked an older submission before the
+    // new result arrived, that older submission must NOT be registered or emitted!
+    if (!ourSubmissions.has(sId)) {
+      console.debug('[LeetCode Effects Hook] Dropped GraphQL details: not in session submissions:', sId);
       return;
     }
-
-    if (!isKnownInSession && isRecentSubmit) {
-      registerSubmissionId(sId);
-    }
-    pendingSubmitInitiated = false;
 
     // Check if LeetCode is still judging/pending
     const display = (details.statusDisplay || '').trim().toLowerCase();
@@ -367,12 +364,19 @@
 
   window.addEventListener('message', (e) => {
     if (e.source !== window) return;
-    if (e.data?.source === 'leetcode-effects' && e.data?.type === 'page-hook-ping') {
-      window.postMessage({
-        source: 'leetcode-effects',
-        type: 'page-hook-pong',
-        timestamp: Date.now(),
-      }, '*');
+    if (e.data?.source === 'leetcode-effects') {
+      if (e.data?.type === 'page-hook-ping') {
+        window.postMessage({
+          source: 'leetcode-effects',
+          type: 'page-hook-pong',
+          timestamp: Date.now(),
+        }, '*');
+      } else if (e.data?.type === 'reset-tracking') {
+        ourSubmissions.clear();
+        lastUserSubmitTime = 0;
+        pendingSubmitInitiated = false;
+        console.debug('[LeetCode Effects Hook] Reset session submissions on SPA navigation');
+      }
     }
   });
 })();

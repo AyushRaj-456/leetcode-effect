@@ -384,3 +384,270 @@ test('Submission Lifecycle: Submitting on already solved problem triggers reliab
     resetSubmissionTracking();
   }
 });
+
+test('Adversarial Scenario 1: Submit then click older submission before result arrives', async () => {
+  resetSubmissionTracking();
+  const triggeredEvents = [];
+
+  const messageListeners = [];
+  const origWindow = global.window;
+  const origDocument = global.document;
+  const origLocation = global.location;
+
+  global.window = {
+    addEventListener: (type, fn) => {
+      if (type === 'message') messageListeners.push(fn);
+    },
+    removeEventListener: () => {},
+    postMessage: () => {},
+  };
+  global.document = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  global.location = {
+    pathname: '/problems/two-sum/',
+    search: '',
+    origin: 'https://leetcode.com',
+  };
+
+  const stop = startDetector((event) => {
+    triggeredEvents.push(event);
+  });
+
+  try {
+    // 1. User clicks Submit for new submission 5001
+    recordUserSubmitAction();
+
+    // 2. Submit response creates ID 5001
+    for (const listener of messageListeners) {
+      await listener({
+        source: global.window,
+        origin: 'https://leetcode.com',
+        data: {
+          source: 'leetcode-effects',
+          type: 'submission-created',
+          id: '5001',
+        },
+      });
+    }
+
+    // 3. User immediately clicks older submission 999 (Accepted from yesterday)
+    // while 5001 is still judging. A GraphQL details response arrives for 999.
+    for (const listener of messageListeners) {
+      await listener({
+        source: global.window,
+        origin: 'https://leetcode.com',
+        data: {
+          source: 'leetcode-effects',
+          type: 'submission-result',
+          id: '999',
+          inSession: false,
+          data: {
+            state: 'SUCCESS',
+            status_code: 10,
+            status_msg: 'Accepted',
+            total_correct: 50,
+            total_testcases: 50,
+          },
+        },
+      });
+    }
+
+    // Older submission 999 must be dropped!
+    assert.equal(triggeredEvents.length, 0, 'Older submission clicked while judging must be dropped');
+
+    // 4. Now the real submission 5001 arrives with Compile Error
+    for (const listener of messageListeners) {
+      await listener({
+        source: global.window,
+        origin: 'https://leetcode.com',
+        data: {
+          source: 'leetcode-effects',
+          type: 'submission-result',
+          id: '5001',
+          inSession: true,
+          data: {
+            state: 'SUCCESS',
+            status_code: 20,
+            status_msg: 'Compile Error',
+            compile_error: 'Syntax error',
+          },
+        },
+      });
+    }
+
+    // Must trigger compile error for 5001
+    assert.equal(triggeredEvents.length, 1, 'Genuine submission must trigger its own verdict');
+    assert.equal(triggeredEvents[0].submissionId, '5001');
+    assert.equal(triggeredEvents[0].verdict, 'compile_error');
+  } finally {
+    stop();
+    global.window = origWindow;
+    global.document = origDocument;
+    global.location = origLocation;
+    resetSubmissionTracking();
+  }
+});
+
+test('Adversarial Scenario 2: Fast consecutive submissions both trigger independently', async () => {
+  resetSubmissionTracking();
+  const triggeredEvents = [];
+
+  const messageListeners = [];
+  const origWindow = global.window;
+  const origDocument = global.document;
+  const origLocation = global.location;
+
+  global.window = {
+    addEventListener: (type, fn) => {
+      if (type === 'message') messageListeners.push(fn);
+    },
+    removeEventListener: () => {},
+    postMessage: () => {},
+  };
+  global.document = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  global.location = {
+    pathname: '/problems/two-sum/',
+    search: '',
+    origin: 'https://leetcode.com',
+  };
+
+  const stop = startDetector((event) => {
+    triggeredEvents.push(event);
+  });
+
+  try {
+    // Submit 1 (ID 6001)
+    recordUserSubmitAction();
+    for (const listener of messageListeners) {
+      await listener({
+        source: global.window,
+        origin: 'https://leetcode.com',
+        data: {
+          source: 'leetcode-effects',
+          type: 'submission-created',
+          id: '6001',
+        },
+      });
+    }
+
+    // Submit 2 (ID 6002) 1 second later while 6001 is still judging
+    recordUserSubmitAction();
+    for (const listener of messageListeners) {
+      await listener({
+        source: global.window,
+        origin: 'https://leetcode.com',
+        data: {
+          source: 'leetcode-effects',
+          type: 'submission-created',
+          id: '6002',
+        },
+      });
+    }
+
+    // Submit 1 finishes: Wrong Answer
+    for (const listener of messageListeners) {
+      await listener({
+        source: global.window,
+        origin: 'https://leetcode.com',
+        data: {
+          source: 'leetcode-effects',
+          type: 'submission-result',
+          id: '6001',
+          inSession: true,
+          data: {
+            state: 'SUCCESS',
+            status_code: 11,
+            status_msg: 'Wrong Answer',
+            total_correct: 25,
+            total_testcases: 50,
+          },
+        },
+      });
+    }
+
+    assert.equal(triggeredEvents.length, 1);
+    assert.equal(triggeredEvents[0].submissionId, '6001');
+    assert.equal(triggeredEvents[0].verdict, 'wrong_answer');
+
+    // Submit 2 finishes: Accepted
+    for (const listener of messageListeners) {
+      await listener({
+        source: global.window,
+        origin: 'https://leetcode.com',
+        data: {
+          source: 'leetcode-effects',
+          type: 'submission-result',
+          id: '6002',
+          inSession: true,
+          data: {
+            state: 'SUCCESS',
+            status_code: 10,
+            status_msg: 'Accepted',
+            total_correct: 50,
+            total_testcases: 50,
+          },
+        },
+      });
+    }
+
+    assert.equal(triggeredEvents.length, 2);
+    assert.equal(triggeredEvents[1].submissionId, '6002');
+    assert.equal(triggeredEvents[1].verdict, 'accepted');
+  } finally {
+    stop();
+    global.window = origWindow;
+    global.document = origDocument;
+    global.location = origLocation;
+    resetSubmissionTracking();
+  }
+});
+
+test('Adversarial Scenario 3: BFCache page restoration cleanly resets tracking', () => {
+  resetSubmissionTracking();
+
+  let pageShowListener = null;
+  const origWindow = global.window;
+  const origDocument = global.document;
+
+  global.window = {
+    addEventListener: (type, fn) => {
+      if (type === 'pageshow') pageShowListener = fn;
+    },
+    removeEventListener: () => {},
+    postMessage: () => {},
+  };
+  global.document = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+
+  const stop = startDetector(() => {});
+
+  try {
+    // Prime some state
+    recordUserSubmitAction('7001');
+    registeredSubmitIds.add('7001');
+
+    assert.ok(pageShowListener, 'Must register pageshow listener');
+    pageShowListener({ persisted: true });
+
+    assert.equal(registeredSubmitIds.size, 0, 'Must clear registeredSubmitIds on BFCache restore');
+    assert.equal(isHandled('7001'), false, 'Must reset handled state');
+  } finally {
+    stop();
+    global.window = origWindow;
+    global.document = origDocument;
+    resetSubmissionTracking();
+  }
+});

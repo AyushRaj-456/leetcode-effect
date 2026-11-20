@@ -36,6 +36,8 @@ function isNotHistoryRow(el) {
 function hasActiveSubmissionCues(container) {
   if (!container) return false;
   const text = container.textContent || '';
+  // Ignore archived historical submission detail panels (which show the "All Submissions" back button)
+  if (/All Submissions/i.test(text)) return false;
   if (/testcases?\s+passed/i.test(text)) return true;
   if (/submitted\s+at/i.test(text)) return true;
   if (/Runtime/i.test(text) && (/Beats/i.test(text) || /\bms\b/i.test(text))) return true;
@@ -436,6 +438,13 @@ export function startDomFallback({ onEvent, fetchDifficulty, isHandled, markHand
 
     if (isSubmitButton(e.target)) {
       triggerSubmitArm();
+      return;
+    }
+
+    // If user clicks on an element in the submissions list / history table,
+    // cancel pending DOM fallback immediately to prevent matching old submissions
+    if (e.target.closest?.('table, tbody, tr, td, .ant-table, .submissions-list, .history-list, [class*="submission-list"]')) {
+      cancelDomFallback();
     }
   };
 

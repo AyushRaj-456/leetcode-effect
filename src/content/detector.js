@@ -16,21 +16,28 @@ export const polledSubmissions = new Map(); // id -> { sawPending: boolean, coun
 
 let lastHandledTimestamp = 0;
 let lastSubmitActionTimestamp = 0; // timestamp of user submit action (signal c)
-let activePendingSubmission = null;
+export const activePendingSubmissions = new Map(); // id -> { initiatedAt: number, resolved: boolean }
+const unassignedSubmitTimestamps = []; // FIFO queue of submit action timestamps (click or Ctrl+Enter)
 let currentTrackedSlug = typeof location !== 'undefined' ? getSlug(location.pathname) : null;
 
-export function getActivePendingSubmission() {
-  return activePendingSubmission;
+export function getActivePendingSubmission(id = null) {
+  if (id != null) return activePendingSubmissions.get(String(id)) || null;
+  if (activePendingSubmissions.size > 0) return activePendingSubmissions.values().next().value;
+  return null;
 }
 
 export function recordUserSubmitAction(subId = null) {
   const now = Date.now();
   lastSubmitActionTimestamp = now;
-  activePendingSubmission = {
-    initiatedAt: now,
-    submissionId: subId ? String(subId) : (activePendingSubmission?.submissionId || null),
-    resolved: false,
-  };
+  if (subId) {
+    const sId = String(subId);
+    activePendingSubmissions.set(sId, { initiatedAt: now, resolved: false });
+  } else {
+    unassignedSubmitTimestamps.push(now);
+    while (unassignedSubmitTimestamps.length > 5) {
+      unassignedSubmitTimestamps.shift();
+    }
+  }
   recordPipelineStage('S2', 'reached', { details: 'User submit action registered' });
 }
 
@@ -39,13 +46,23 @@ export function resetSubmissionTracking() {
   seenSubmissionIds.clear();
   registeredSubmitIds.clear();
   polledSubmissions.clear();
+  activePendingSubmissions.clear();
+  unassignedSubmitTimestamps.length = 0;
   lastHandledTimestamp = 0;
   lastSubmitActionTimestamp = 0;
-  activePendingSubmission = null;
   cancelDomFallback();
   dismissShareToast();
   try { dismissOverlay(); } catch { /* ignore */ }
   try { stopAudio(); } catch { /* ignore */ }
+
+  // Sync reset to page hook in MAIN world
+  if (typeof window !== 'undefined') {
+    window.postMessage({
+      source: MSG_SOURCE,
+      type: 'reset-tracking',
+      timestamp: Date.now(),
+    }, '*');
+  }
   console.debug('[LeetCode Effects] Submission tracking and active effects reset');
 }
 
@@ -246,17 +263,14 @@ export function startDetector(onEvent) {
       const id = String(msg.id);
       registeredSubmitIds.add(id);
       submissionStates.set(id, { state: 'pending', timestamp: Date.now() });
-      if (!activePendingSubmission || Date.now() - activePendingSubmission.initiatedAt > 45000) {
-        activePendingSubmission = {
-          initiatedAt: Date.now(),
-          submissionId: id,
-          resolved: false,
-        };
-      } else {
-        activePendingSubmission.submissionId = id;
-      }
+
+      const initTime = unassignedSubmitTimestamps.shift() || Date.now();
+      activePendingSubmissions.set(id, {
+        initiatedAt: initTime,
+        resolved: false,
+      });
+
       recordPipelineStage('S2', 'reached', { details: 'Submit response created submission ID', submissionId: id });
-      recordUserSubmitAction(id);
       armDomFallback(id);
       return;
     }
@@ -307,13 +321,13 @@ export function startDetector(onEvent) {
     // S5: Strict submission verification:
     // Result MUST be tied to a fresh, user-initiated submission action!
     const now = Date.now();
-    const hasRecentSubmitAction = activePendingSubmission &&
-      !activePendingSubmission.resolved &&
-      (now - activePendingSubmission.initiatedAt <= 45000);
+    const pendingEntry = activePendingSubmissions.get(id);
+    const isPendingForId = Boolean(pendingEntry && !pendingEntry.resolved && (now - pendingEntry.initiatedAt <= 90000));
+    const hasUnassignedSubmit = unassignedSubmitTimestamps.length > 0 && (now - unassignedSubmitTimestamps[0] <= 90000);
 
-    const signalA = registeredSubmitIds.has(id) || msg.inSession === true;
+    const signalA = Boolean(isPendingForId || (registeredSubmitIds.has(id) && (msg.inSession === true || existing?.state === 'pending')));
     const signalB = polledSubmissions.get(id)?.sawPending === true;
-    const signalC = hasRecentSubmitAction;
+    const signalC = Boolean(isPendingForId || hasUnassignedSubmit);
 
     if (!signalA && !signalB && !signalC) {
       recordPipelineStage('S5', 'dropped', {
@@ -334,7 +348,9 @@ export function startDetector(onEvent) {
     });
 
     // Cancel pending DOM fallback immediately: network check has arrived!
-    cancelDomFallback();
+    if (activePendingSubmissions.size <= 1) {
+      cancelDomFallback();
+    }
 
     // Read slug dynamically at event time with robust fallbacks
     let slug = getSlug(typeof location !== 'undefined' ? location.pathname : '');
@@ -374,11 +390,13 @@ export function startDetector(onEvent) {
     // Lock verdict for this submission ID
     recordPipelineStage('S6', 'reached', { details: { verdict: event.verdict }, submissionId: id });
     markHandled(id, event.verdict);
-    if (activePendingSubmission) {
-      activePendingSubmission.resolved = true;
-      activePendingSubmission = null;
+    if (pendingEntry) {
+      pendingEntry.resolved = true;
+      activePendingSubmissions.delete(id);
     }
-    cancelDomFallback();
+    if (activePendingSubmissions.size === 0) {
+      cancelDomFallback();
+    }
     console.debug(`[LeetCode Effects] Confirmed ${event.verdict} for submission ${id}`);
 
     onEvent(event);
@@ -386,8 +404,22 @@ export function startDetector(onEvent) {
 
   window.addEventListener('message', onMessage);
 
+  // Watch for BFCache page restoration
+  const onPageShow = (e) => {
+    if (e.persisted) {
+      console.debug('[LeetCode Effects] Page restored from BFCache. Resetting submission tracking.');
+      resetSubmissionTracking();
+    }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pageshow', onPageShow);
+  }
+
   return () => {
     window.removeEventListener('message', onMessage);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pageshow', onPageShow);
+    }
     if (onDocClick) document.removeEventListener('click', onDocClick, true);
     if (onDocKeydown) document.removeEventListener('keydown', onDocKeydown, true);
     clearInterval(navCheckInterval);
