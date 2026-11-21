@@ -1,3 +1,63 @@
+# Dependencies
 node_modules/
+.npm/
+
+# Build outputs & distribution packages
+dist/
+build/
+out/
+package/
 *.zip
+*.crx
+
+# Testing folders, test scripts, and fixtures
+tests/
+*.test.js
+*.test.mjs
+*.spec.js
+test-results/
+playwright-report/
+.nyc_output/
+coverage/
+
+# Temporary, scratch, and debug development files
+scratch/
+prompts/
+PROMPTS.md
+scripts/inventory.json
+scripts/reproduce-bug.mjs
+scripts/simulate.mjs
+*.tmp
+*.temp
+*.bak
+*~
+
+# Logs and debug artifacts
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.cert
+
+# Caches
+.cache/
+.eslintcache
+*.tsbuildinfo
+
+# OS and Editor / IDE artifacts
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
