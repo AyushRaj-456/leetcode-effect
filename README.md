@@ -163,7 +163,7 @@ Declared in [`manifest.json`](manifest.json):
 | `unlimitedStorage` | Prevents quota failures when saving custom themes, uploaded audio clips, and locally recorded voice lines. |
 | `https://leetcode.com/*` (`host_permissions`) | Required to inject the `MAIN`-world network observer (`page-hook.js`) and isolated content script (`content.js`) on LeetCode pages to detect verdicts and render the overlay. |
 
-*Note: `content_scripts` and `web_accessible_resources` also list `http://localhost/*` and `http://127.0.0.1/*` to support running the local Playwright E2E test server (`tests/e2e/`).*
+*Note: `content_scripts` and `web_accessible_resources` also list `http://localhost/*` and `http://127.0.0.1/*` for local mock-server testing during development.*
 
 ---
 
@@ -199,7 +199,6 @@ themes/                    60 preset theme JSON files (themes/presets/) and inde
 voices/                    25 voice persona JSON files (voices/personas/) and index.json
 assets/                    15 original SVG cut-outs, logos, and asset licensing log (LICENSING.md)
 scripts/                   CLI validators (themes, contrast, voices, sound levels) and packager
-tests/                     Node test runner unit tests and Playwright E2E suite (tests/e2e/)
 docs/                      Architecture, detection spec, theme/voice formats, privacy & accessibility docs
 ```
 
@@ -209,7 +208,7 @@ docs/                      Architecture, detection spec, theme/voice formats, pr
 
 - **Platform & Packaging:** Chrome Extensions Manifest V3, JavaScript (ES Modules), `esbuild`
 - **Browser APIs:** Web Audio API (`AudioContext`, `OfflineAudioContext`, `DynamicsCompressorNode`, `WaveShaperNode`, `BiquadFilterNode`, `ConvolverNode`), Web Speech API (`speechSynthesis`), `MediaRecorder` / `getUserMedia` (on-demand for custom recordings), Shadow DOM (`closed`), HTML5 Canvas 2D, IndexedDB, `chrome.storage.local`
-- **Tooling & Testing:** Node.js (`node:test`), ESLint, `jsdom`, Playwright, GitHub Actions
+- **Tooling & CI:** Node.js, ESLint, GitHub Actions
 
 ---
 
@@ -222,9 +221,6 @@ docs/                      Architecture, detection spec, theme/voice formats, pr
 | `npm run dev` | Runs `esbuild` in watch mode (`build.mjs --watch`) with inline sourcemaps |
 | `npm run build` | Builds production extension bundle into `dist/` |
 | `npm run lint` | Runs ESLint across the repository |
-| `npm test` | Runs the unit test suite via `node --test` |
-| `npm run test:coverage` | Runs unit tests with coverage reporting |
-| `npm run test:e2e` | Runs Playwright end-to-end tests against a local mock LeetCode server |
 | `npm run themes:check` | Validates all preset themes and asset references |
 | `npm run themes:contrast` | Verifies WCAG AA large-text contrast (`>= 3.0:1`) across all presets |
 | `npm run voices:check` | Validates all voice persona JSON files and clip references |
@@ -239,18 +235,16 @@ When developing locally with `npm run dev`, click the reload icon on the extensi
 
 Contributions are welcome. Before opening a pull request:
 
-1. **Run the verification suite** locally before submitting (matching [`.github/workflows/ci.yml`](.github/workflows/ci.yml), plus voice checks):
+1. **Run the verification suite** locally before submitting (matching [`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
    ```bash
    npm run lint
    npm run build
    npm run themes:check
    npm run themes:contrast
    npm run voices:check
-   npm run test:coverage
-   npm run test:e2e
    ```
 2. **Asset licensing:** Only submit original, CC0, or properly redistributable assets, and document every bundled asset in [`assets/LICENSING.md`](assets/LICENSING.md). Never include copyrighted audio or clips from games, anime, movies, or music.
-3. **UI & schema rules:** Keep visible UI copy in plain language with zero emojis (verified by `tests/emoji.test.js`), and ensure any new themes or voice personas pass `themes:check`, `themes:contrast`, and `voices:check`.
+3. **UI & schema rules:** Keep visible UI copy in plain language with zero emojis, and ensure any new themes or voice personas pass `themes:check`, `themes:contrast`, and `voices:check`.
 
 For deeper technical context, see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/RESULT_DETECTION.md`](docs/RESULT_DETECTION.md), [`docs/THEME_FORMAT.md`](docs/THEME_FORMAT.md), and [`docs/CUSTOM_VOICE.md`](docs/CUSTOM_VOICE.md).
 
