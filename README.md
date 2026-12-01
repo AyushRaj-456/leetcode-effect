@@ -4,11 +4,13 @@
   <p>A Manifest V3 Chrome extension that plays themed screen overlays, synthesized sound effects, and voice reactions when your LeetCode submissions finish.</p>
 
   <p>
+    <a href="https://chromewebstore.google.com/detail/lgonggjmpogbdhchdjlojdnhaialbnbj?utm_source=item-share-cb">
+      <img src="https://img.shields.io/badge/Chrome%20Web%20Store-Install-4285F4?logo=googlechrome&logoColor=white" alt="Install from Chrome Web Store">
+    </a>
     <a href="https://github.com/AyushRaj-456/leetcode-effect/actions/workflows/ci.yml">
       <img src="https://github.com/AyushRaj-456/leetcode-effect/actions/workflows/ci.yml/badge.svg" alt="CI">
     </a>
     <img src="https://img.shields.io/badge/Chrome-MV3%20(%E2%89%A5111)-4285F4?logo=googlechrome&logoColor=white" alt="Chrome Manifest V3 (111+)">
-    <img src="https://img.shields.io/badge/Node.js-%E2%89%A520-339933?logo=nodedotjs&logoColor=white" alt="Node.js 20+">
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
     </a>
@@ -85,11 +87,16 @@ LeetCode Effects uses a two-world detection pipeline designed to avoid false tri
 
 ## Installation
 
-### Prerequisites
-- **Google Chrome** `111` or newer (or a Chromium-based browser supporting Manifest V3 `"world": "MAIN"` content scripts).
-- **Node.js** `>= 20` and **npm** (to build the extension from source).
+### Chrome Web Store (Recommended)
+Install directly from the **[Chrome Web Store](https://chromewebstore.google.com/detail/lgonggjmpogbdhchdjlojdnhaialbnbj?utm_source=item-share-cb)** in Google Chrome `111+` (or a compatible Chromium-based browser), then open or refresh any problem page on `https://leetcode.com`.
 
-### Build & Load Unpacked
+### Build from Source (Developer Mode)
+
+#### Prerequisites
+- **Google Chrome** `111` or newer (or a Chromium-based browser supporting Manifest V3 `"world": "MAIN"` content scripts).
+- **Node.js** `>= 20` and **npm**.
+
+#### Steps
 1. Clone the repository and install dependencies:
    ```bash
    git clone https://github.com/AyushRaj-456/leetcode-effect.git
