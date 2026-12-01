@@ -10,8 +10,6 @@
 
   // Track submission IDs created by user's Submit action in this page session
   const ourSubmissions = new Map();
-  let lastUserSubmitTime = 0;
-  let pendingSubmitInitiated = false;
 
   const pruneOldSubmissions = () => {
     const now = Date.now();
@@ -38,8 +36,6 @@
   };
 
   const notifySubmitAction = () => {
-    lastUserSubmitTime = Date.now();
-    pendingSubmitInitiated = true;
     window.postMessage({
       source: 'leetcode-effects',
       type: 'user-submit-action',
@@ -93,8 +89,6 @@
       subId = data.id;
     }
     if (subId) {
-      lastUserSubmitTime = Date.now();
-      pendingSubmitInitiated = true;
       registerSubmissionId(subId);
     }
   };
@@ -411,8 +405,6 @@
         }, '*');
       } else if (e.data?.type === 'reset-tracking') {
         ourSubmissions.clear();
-        lastUserSubmitTime = 0;
-        pendingSubmitInitiated = false;
         console.debug('[LeetCode Effects Hook] Reset session submissions on SPA navigation');
       }
     }

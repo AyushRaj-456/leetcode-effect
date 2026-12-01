@@ -15,7 +15,6 @@ export const registeredSubmitIds = new Set(); // IDs returned from submit respon
 export const polledSubmissions = new Map(); // id -> { sawPending: boolean, count: number, firstSeen: number } (signal b)
 
 let lastHandledTimestamp = 0;
-let lastSubmitActionTimestamp = 0; // timestamp of user submit action (signal c)
 export const activePendingSubmissions = new Map(); // id -> { initiatedAt: number, resolved: boolean }
 const unassignedSubmitTimestamps = []; // FIFO queue of submit action timestamps (click or Ctrl+Enter)
 let currentTrackedSlug = typeof location !== 'undefined' ? getSlug(location.pathname) : null;
@@ -28,7 +27,6 @@ export function getActivePendingSubmission(id = null) {
 
 export function recordUserSubmitAction(subId = null) {
   const now = Date.now();
-  lastSubmitActionTimestamp = now;
   if (subId) {
     const sId = String(subId);
     activePendingSubmissions.set(sId, { initiatedAt: now, resolved: false });
@@ -49,7 +47,6 @@ export function resetSubmissionTracking() {
   activePendingSubmissions.clear();
   unassignedSubmitTimestamps.length = 0;
   lastHandledTimestamp = 0;
-  lastSubmitActionTimestamp = 0;
   cancelDomFallback();
   dismissShareToast();
   try { dismissOverlay(); } catch { /* ignore */ }
