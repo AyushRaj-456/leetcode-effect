@@ -1,7 +1,8 @@
 <div align="center">
-  <img src="icons/icon128.png" alt="LeetCode Effects icon" width="80" height="80">
+  <img src="icons/icon128.png" alt="LeetCode Effects icon" width="96" height="96">
   <h1>LeetCode Effects</h1>
-  <p>A Manifest V3 Chrome extension that plays themed screen overlays, synthesized sound effects, and voice reactions when your LeetCode submissions finish.</p>
+  <p><strong>Every LeetCode submit gets a finishing move.</strong></p>
+  <p>A Chrome extension that plays a themed animation, a sound and an optional voice line when your LeetCode submission finishes, for wins and misses alike.</p>
 
   <p>
     <a href="https://chromewebstore.google.com/detail/lgonggjmpogbdhchdjlojdnhaialbnbj?utm_source=item-share-cb">
@@ -15,219 +16,344 @@
       <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
     </a>
   </p>
+
+  <img src="docs/images/hero-ko.jpg" alt="The Boss Fight theme: a red diagonal animation reading K.O., Boss defeated, beats 97.4%, across a code editor after an Accepted Hard problem" width="100%">
+  <p><sub>The Boss Fight theme after an Accepted Hard problem. Every screenshot here comes from the extension's real code. The problem page behind the animations is a local demo page.</sub></p>
 </div>
 
 ---
 
-## Overview
+LeetCode marks a solved problem with a small line of green text. LeetCode Effects turns that result into a moment: a full-screen animation in the style you pick, a sound to match and, if you want one, a voice that reacts. Then it gets out of your way.
 
-LeetCode Effects adds immediate audio-visual feedback to LeetCode problem and contest submissions without modifying LeetCode's page theme or adding an external progression system.
+- **Nothing to unlock.** All 60 themes, 64 sounds and 25 voices work from the moment you install. There are no XP, levels, ranks, achievements or streaks. LeetCode already tracks your progress.
+- **Leaves LeetCode alone.** The extension never restyles the page. Animations draw in their own isolated layer and remove themselves when they finish.
+- **Only real submissions.** Clicking Run, reloading the page or opening an old submission never sets it off.
+- **Private by design.** No accounts, no analytics and no servers. Your code is never read.
 
-- **Pure effects extension:** No XP, levels, ranks, achievements, or stored streak counters. LeetCode already tracks your progress.
-- **Everything unlocked by default:** All 60 preset themes, 64 synthesized sound effects, 25 voice personas, and studio creation tools are available from installation.
-- **No page restyling:** Leaves LeetCode's native light/dark UI intact and renders effects inside an isolated, closed Shadow DOM overlay that automatically cleans up after playback.
-- **Strict submission detection:** Distinguishes real `Submit` results from `Run` tests and historical submission views so effects never misfire.
+## Contents
 
----
-
-## Features
-
-### Visuals & Themes
-- **60 built-in preset themes:** Covers anime, arcade, cyberpunk, retro terminal, minimalist, cosmic, weather, and seasonal styles, plus a **Surprise me** mode (enabled by default) that picks a random theme on each result.
-- **21 procedural background scenes:** Canvas 2D, SVG, and CSS scene engines (such as `rocket`, `thunderstorm`, `aurora-night`, `hyperspace-jump`, `volcanic-eruption`, and `neon-coast-sunset`) with adaptive frame-rate scaling.
-- **Verdict-specific visual personalities:** Distinct animations for specific outcomes, including a desaturated slam on `Wrong Answer`, pulsing banner on `Time Limit Exceeded`, glitched text on `Compile Error`, and scanline overlay on `Runtime Error`.
-- **Template tokens:** Dynamic strip text using `{problem}`, `{difficulty}`, `{verdict}`, `{verdictLabel}`, `{runtime}`, `{runtimePercentile}`, and `{memoryPercentile}`.
-
-### Audio & Sound Library
-- **64 built-in Web Audio sound effects:** Original synthesized audio across 13 categories (`Victory`, `Arcade`, `Sci-Fi`, `Action`, `Dramatic`, `Zen`, `Defeat`, `Comedy`, `Weather`, `Space`, `City`, `Ambience`, `Impacts`).
-- **Master audio safety:** Routed through a Web Audio `DynamicsCompressorNode` and `WaveShaperNode` ceiling limiter (`-1.0 dBFS`), with automatic ambient audio ducking while voice lines play.
-- **Custom audio support:** Upload `MP3`, `WAV`, `OGG`, or `M4A` files (up to 5 MB) or record up to 6 seconds directly from your microphone, complete with a waveform **Trim & Tune** editor and loudness auto-normalization.
-
-### Voice Personas
-- **25 built-in voice personas:** Multi-language personas (including English, Japanese, Korean, and French) powered by the browser's Web Speech API (`speechSynthesis`), with strict language-lock voice matching (`src/voice/tts-match.js`) so a persona never speaks in the wrong language.
-- **Context-aware lines:** Selects lines based on submission context:
-  - **Wins:** `accepted_first_try` (attempt 1 in session) -> `accepted_hard` (Hard problems) -> `accepted`.
-  - **Losses:** `mercy` (after 5 consecutive failures in the current session) -> verdict-specific line (e.g., `rejected_time_limit`) -> `rejected`.
-- **Multi-voice shuffle:** Select one voice for consistent playback, or tick multiple voices to pick one at random without back-to-back repeats.
-
-### Create Your Own (Studio)
-- **Theme Builder:** Start from scratch or any preset to customize Accepted and Rejected sides independently—background scenes, solid or multi-stop gradients, 5 font families (`impact`, `brush`, `serif`, `mono`, `clean`), accent/tint colors, conic speed lines, sound pools, and optional cut-out artwork (`PNG`, `JPG`, `WebP`, `SVG` up to 2 MB, rendered strictly in `<img>`). Includes undo/redo history and a live interactive preview.
-- **Guided Voice Recorder & Voice Studio:** 5-step recording wizard (8-line Quick set or ~30-line Full set) with a 3-2-1 countdown, 6-second auto-stop, live input level meter, quality feedback, keyboard shortcuts (`Space` to record/stop, `Enter` to keep, `R` to retry), and IndexedDB draft autosave.
-- **Automated audio cleanup & 12 voice effects:** Recorded clips pass through DC offset removal, silence trimming, `-16 LUFS` loudness normalization, 5 ms edge fades, and 24 kHz mono WAV encoding. Apply 12 reversible effect presets (`Natural`, `Deeper`, `Higher`, `Warm`, `Bright`, `Radio`, `Telephone`, `Megaphone`, `Big hall`, `Small room`, `Robot`, `Announcer`) or 6 fine-tune sliders (`Pitch`, `Speed`, `Depth`, `Brightness`, `Room`, `Volume`) plus noise reduction.
-- **Portable `.lcfx` import/export:** Export and import single themes (`.lcfx.json`), theme packs (`.lcfx-pack.json`), and custom voices (`.lcfx-voice.json`) with optional embedded base64 media (up to 8 MB), strict schema sanitization, and ID collision handling (`replace` or `keep both`).
-
-### Shareable Victory Cards
-- **1200×630 PNG Victory Card:** After an `Accepted` submission, a dismissible `Solved! Share Win` pill appears for 10 seconds to open a locally rendered Canvas card showing the problem title, difficulty badge, runtime/memory percentiles, and active theme visuals—without usernames or source code. Includes clipboard copy, PNG download, and a **Hide problem name (Privacy Mode)** toggle.
-
-### Accessibility & Safety
-- **Calmer animations mode:** A single toggle disables screen shake, bright flashes, and speed lines, and respects the OS `prefers-reduced-motion` setting.
-- **Photosensitivity flash budget:** Caps viewport flashes at a maximum of 3 per second and 0.5 peak opacity (0 flashes in calmer/safe mode).
-- **WCAG AA contrast & keyboard navigation:** All 60 preset themes are verified by CI for WCAG AA large-text contrast (`>= 3.0:1`), and all controls are keyboard accessible and responsive down to 360px.
+- [Install](#install)
+- [Using it](#using-it)
+- [What's included](#whats-included)
+- [Troubleshooting](#troubleshooting)
+- [Privacy and permissions](#privacy-and-permissions)
+- [How it works](#how-it-works)
+- [Development](#development)
+- [Contributing](#contributing)
+- [License](#license)
 
 ---
 
-## How Verdict Detection Works
+## Install
 
-LeetCode Effects uses a two-world detection pipeline designed to avoid false triggers:
+### From the Chrome Web Store (recommended)
 
-1. **Page Hook (`MAIN` world):** `src/content/page-hook.js` loads at `document_start`, wraps `window.fetch` and `XMLHttpRequest`, and registers submission IDs created by actual `POST` submit actions (`/submit/`, `submitQuestion`, `submitCode`). When polling responses (`/submissions/detail/<id>/check/` or GraphQL `submissionDetails`) arrive, it ignores `runcode` test runs and untracked historical submissions, posting verified payloads to the content script.
-2. **Scoped DOM Fallback (`content.js`):** `src/content/dom-fallback.js` arms only after a user clicks `Submit` or presses `Ctrl+Enter` / `Cmd+Enter` (ignoring `Run` buttons and submission history tables) in case a network response is missed.
-3. **Strict Outcome Resolution:** `src/content/verdict.js` validates `status_code`, `status_msg`, `state`, testcase counts, and error fields across all 7 supported LeetCode verdicts:
-   - `Accepted` (`10`)
-   - `Wrong Answer` (`11`)
-   - `Memory Limit Exceeded` (`12`)
-   - `Output Limit Exceeded` (`13`)
-   - `Time Limit Exceeded` (`14`)
-   - `Runtime Error` (`15`)
-   - `Compile Error` (`20`)
+1. Install **[LeetCode Effects](https://chromewebstore.google.com/detail/lgonggjmpogbdhchdjlojdnhaialbnbj?utm_source=item-share-cb)**.
+2. Refresh any LeetCode tabs you already have open.
+3. Open a problem on `https://leetcode.com` and submit a solution.
 
-   If signals conflict or cannot be confirmed, the evaluator returns `'unknown'` and plays nothing.
+This needs Google Chrome 111 or newer, or another Chromium-based browser with Manifest V3 support. Only `leetcode.com` is supported.
 
----
+### From source
 
-## Installation
+You need Node.js 20 or newer and npm.
 
-### Chrome Web Store (Recommended)
-Install directly from the **[Chrome Web Store](https://chromewebstore.google.com/detail/lgonggjmpogbdhchdjlojdnhaialbnbj?utm_source=item-share-cb)** in Google Chrome `111+` (or a compatible Chromium-based browser), then open or refresh any problem page on `https://leetcode.com`.
+```bash
+git clone https://github.com/AyushRaj-456/leetcode-effect.git
+cd leetcode-effect
+npm install
+npm run build
+```
 
-### Build from Source (Developer Mode)
+Then load it into Chrome:
 
-#### Prerequisites
-- **Google Chrome** `111` or newer (or a Chromium-based browser supporting Manifest V3 `"world": "MAIN"` content scripts).
-- **Node.js** `>= 20` and **npm**.
-
-#### Steps
-1. Clone the repository and install dependencies:
-   ```bash
-   git clone https://github.com/AyushRaj-456/leetcode-effect.git
-   cd leetcode-effect
-   npm install
-   ```
-2. Build the extension into `dist/`:
-   ```bash
-   npm run build
-   ```
-3. Open `chrome://extensions` in Chrome and enable **Developer mode** (top-right toggle).
-4. Click **Load unpacked** and select the generated `dist/` directory.
-5. Open a problem on `https://leetcode.com` (refresh any already-open LeetCode tabs after installing or reloading).
+1. Open `chrome://extensions` and turn on **Developer mode** (top right).
+2. Click **Load unpacked** and choose the generated `dist/` folder.
+3. Refresh any open LeetCode tabs.
 
 ---
 
-## Usage
+## Using it
 
-1. **Quick Controls (Toolbar Popup):** Click the **LeetCode Effects** icon in Chrome's toolbar to toggle **Effects on**, **Mute sounds**, or **Mute voice**, view your active Theme/Voice/Sound summary, trigger **Play a win** / **Play a loss** previews, or open the full customization page.
-2. **Picking Themes, Voices & Sounds:** Open **Open customization** (the extension options page) to browse galleries with live previews, tag filters, and search:
-   - **Themes:** Keep **Surprise me** active for a random theme each submission, or select a specific preset or custom theme.
-   - **Voices:** Voice is muted by default on fresh install (`Mute voice` checked) with **British Woman** preselected. Uncheck **Mute voice** to enable spoken lines, and tick one or more personas to fix or shuffle voices.
-   - **Sounds:** Defaults to **Theme's own sound**, or override globally with any of the 64 built-in sounds.
-3. **Per-Result & Verdict Overrides:** Under **Settings -> Advanced settings**:
-   - Enable **Use different themes for wins and losses** to assign separate win and loss themes.
-   - Open **Use a different theme or sound for specific results** to assign dedicated themes or sounds for `Wrong Answer`, `Time Limit Exceeded`, `Memory Limit Exceeded`, `Output Limit Exceeded`, `Runtime Error`, or `Compile Error`.
-   - Open **Use a different voice for wins vs losses** to assign distinct personas for accepted vs. rejected results.
-4. **Testing & Troubleshooting:** Use the **Submission simulator** and **Voice line scenario tester** under **Advanced settings** to audition any difficulty, verdict, or scenario (including `First try`, `Hard`, and `Mercy`). If an effect doesn't play on LeetCode, open **Troubleshooting** to inspect the last 20 pipeline stages (`S0`–`S12`) and copy a diagnostic report.
+### Quick controls
+
+<table>
+  <tr>
+    <td width="270">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/popup-dark.png">
+        <img src="docs/images/popup-light.png" alt="The toolbar popup with Effects on, Mute sounds and Mute voice switches, the current theme, voice and sound, Play a win and Play a loss buttons, and an Open customization button" width="250">
+      </picture>
+    </td>
+    <td>
+      Click the <strong>LeetCode Effects</strong> icon in the Chrome toolbar to:
+      <ul>
+        <li>Turn <strong>Effects on</strong> or off, or use <strong>Mute sounds</strong> and <strong>Mute voice</strong>.</li>
+        <li>See which theme, voice and sound are active.</li>
+        <li>Preview with <strong>Play a win</strong> and <strong>Play a loss</strong>.</li>
+        <li>Go to the full settings with <strong>Open customization</strong>.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+### Choosing themes, sounds and voices
+
+Open **Open customization** to browse every gallery with live previews, tags and search.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery-dark.jpg">
+  <img src="docs/images/gallery-light.jpg" alt="The settings page theme gallery with a search box, style filters such as Anime, Cyberpunk, Arcade and Space, and theme cards with Preview win, Preview loss and Use this theme buttons" width="100%">
+</picture>
+
+| Setting | Default | What you can change |
+|---|---|---|
+| Theme | **Surprise me**: a random theme for each result | Pin one theme, or pick one of your own |
+| Sound | **Theme's own sound** | Use any of the 64 built-in sounds everywhere, or your own audio |
+| Voice | Muted, with **British Woman** selected | Uncheck **Mute voice**. Tick one voice to always hear it, or several to shuffle between them |
+
+### Different effects for different results
+
+Under **Settings -> Advanced settings**:
+
+- **Use different themes for wins and losses** sets one theme for solved problems and another for misses.
+- **Use a different theme or sound for specific results** sets them separately for Wrong Answer, Time Limit Exceeded, Memory Limit Exceeded, Output Limit Exceeded, Runtime Error and Compile Error.
+- **Use a different voice for wins vs losses** sets a different voice for each.
+
+### While an animation plays
+
+Click anywhere or press `Esc` to skip it. Focus goes back to your code editor.
 
 ---
 
-## Configuration
+## What's included
 
-Key settings persisted in `chrome.storage.local` (defined in `src/shared/storage.js`):
+### 60 themes
+
+Anime, arcade, cyberpunk, retro terminal, minimal, space, weather, seasonal and more.
+
+<img src="docs/images/themes.jpg" alt="Twelve of the 60 themes, including Boss Fight, Rocket Launch, Samurai Edge, Matrix Green, Sakura Breeze, Retro Arcade, Synthwave, Dragon Slayer, Neon Coast Sunset, Stadium Glory, Halloween and Hyperspace Jump" width="100%">
+
+- **21 animated backgrounds**, including a rocket launch, a thunderstorm, aurora, hyperspace, a volcano and a neon coast sunset. They lower their quality automatically on slower machines.
+- **Every theme has a separate look for misses.** On Wrong Answer, the page behind the animation is dimmed and turned gray.
+- **Live text.** Animation text can show the problem name, difficulty, result, runtime and how many solutions you beat.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/wrong-answer.jpg" alt="The Boss Fight theme after a Wrong Answer: a dark red animation reading Fallen in battle over a grayed-out page"></td>
+    <td width="50%"><img src="docs/images/scene-rocket.jpg" alt="The Rocket Launch theme: an animated launch pad background behind an animation reading Orbit achieved, all systems nominal"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>A miss: Boss Fight on Wrong Answer</sub></td>
+    <td align="center"><sub>An animated background: Rocket Launch</sub></td>
+  </tr>
+</table>
+
+### 64 sounds
+
+Every sound is synthesized in the browser, so no copyrighted audio is used. They come in 13 groups: Victory, Arcade, Sci-Fi, Action, Dramatic, Zen, Defeat, Comedy, Weather, Space, City, Ambience and Impacts.
+
+- All sounds pass through a limiter so nothing clips or blasts. Background sound gets quieter while a voice is speaking.
+- You can upload your own MP3, WAV, OGG or M4A file (up to 5 MB), or record up to 6 seconds from your microphone. **Trim & Tune** lets you cut the clip, and its volume is evened out for you.
+
+### 25 voices
+
+Voices speak in English, Japanese, Korean and French, using your browser's built-in speech.
+
+- **Lines fit the moment:** a first-try solve, a Hard problem, or a specific result such as a time limit. After five misses in a row, you get encouragement instead.
+- **A voice only speaks in its own language.** If your system has no matching voice, it stays silent rather than using the wrong one.
+- **Pitch and speed** can be tuned for each voice.
+
+### Make your own
+
+- **Theme Builder:** start from scratch or from any preset. Set the win and miss sides separately:
+  - background scene
+  - solid or gradient colors
+  - text and font (Impact, Brush, Serif, Mono or Clean)
+  - accent color, speed lines and sounds
+  - your own artwork: PNG, JPG, WebP or SVG, up to 2 MB
+
+  Undo, redo and a live preview are built in.
+
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/builder-dark.jpg">
+    <img src="docs/images/builder-light.jpg" alt="The Theme Builder with When you win, When you lose and Voice Studio tabs, a live animation preview, and sections for background scene, colors, text and font, and visual effects" width="100%">
+  </picture>
+
+- **Voice recorder:** a guided, 5-step recorder for your own voice. Record a quick set of 8 lines or a full set of about 30. It has a countdown, a level meter, quality hints and keyboard shortcuts: `Space` to record or stop, `Enter` to keep, `R` to retry. Drafts are saved as you go.
+- **Voice effects:** recordings are cleaned up and leveled automatically. You can then apply one of 12 presets, such as Deeper, Radio, Telephone, Megaphone or Robot, or fine-tune pitch, speed, depth, brightness, room and volume.
+- **Share packs:** export and import single themes (`.lcfx.json`), theme packs (`.lcfx-pack.json`) and voices (`.lcfx-voice.json`). Images and audio can be included, up to 8 MB in total.
+
+### Share your win
+
+After a solve, a **Solved! Share Win** button shows for 10 seconds. It makes a 1200x630 image card with:
+
+- the problem, difficulty and your runtime and memory results
+- your theme's look
+
+You can copy it to the clipboard or download it as a PNG. The card never includes your username or code, and **Hide problem name** removes the title too.
+
+<img src="docs/images/victory-card.jpg" alt="A share card for Median of Two Sorted Arrays, Hard, with the Boss Fight K.O. animation, 3 ms runtime and memory beats 88.1%" width="640">
+
+### Comfort and accessibility
+
+- **Calmer animations** turns off screen shake, bright flashes and speed lines. Your operating system's reduce-motion setting is also respected.
+- Flashes are capped at 3 per second at half brightness, and switched off completely in calmer mode.
+- **Animation length scale** makes animations shorter or longer, from 0.6x to 1.6x.
+- Every preset theme is checked in CI for readable text contrast: at least 3:1, the WCAG AA level for large text.
+- All controls work with the keyboard and fit screens down to 360px wide.
+
+---
+
+## Troubleshooting
+
+**Nothing happens when I submit.**
+
+1. Refresh the LeetCode tab. This is needed after installing or updating the extension.
+2. Check that **Effects on** is turned on in the toolbar popup.
+3. Use **Submit**, or `Ctrl+Enter` / `Cmd+Enter`. **Run** and opening old submissions are ignored on purpose.
+4. Make sure the address is `leetcode.com`.
+5. Open **Settings -> Advanced settings -> Troubleshooting**. It lists the last 20 steps of the detection process and can copy a report to attach to an issue.
+
+**I see the animation but hear nothing.**
+
+- Check that **Mute sounds** is off and the volume is above zero.
+- Browsers block sound until you click or press a key on the page once. Pressing Submit counts.
+
+**I don't hear a voice.**
+
+- Voices are muted when you first install. Uncheck **Mute voice**.
+- Voices use the speech voices built into your browser and operating system. If none match a voice's language, that voice stays silent.
+- **Only use voices that run on this device** limits the choice further. Turn it off to allow online voices.
+
+**I want to test without solving a problem.**
+
+Use **Play a win** and **Play a loss** in the popup. Under **Advanced settings** you can also use the **Submission simulator** and the **Voice line scenario tester**. These let you try any difficulty or result, and situations like a first-try solve, a Hard problem, or encouragement after several misses.
+
+---
+
+## Privacy and permissions
+
+Everything stays on your computer. The full policy is in [`docs/PRIVACY.md`](docs/PRIVACY.md).
+
+- **No servers and no analytics.** The extension makes no calls to third-party services.
+- **Your code is never read.** Only result details are used: the result itself, runtime and memory results, and the problem name and difficulty.
+- **Local storage only.** Settings and your themes and voices are saved in `chrome.storage.local`. Uploaded images, sounds and recordings are saved in IndexedDB. Attempt and miss counts live only in the open tab's memory and are never saved.
+- **Imports are checked.** Imported themes and voices are cleaned up: web links, scripts and HTML are rejected. Artwork is shown only as a plain image.
+- **Online voices can be turned off.** Use **Only use voices that run on this device**.
+
+| Permission | Why it's needed |
+|---|---|
+| `storage` | Saves your settings, your own themes and voices, your latest win for the share card, and recent troubleshooting steps. |
+| `unlimitedStorage` | Stops saves from failing when you add your own images, sounds and voice recordings. |
+| `https://leetcode.com/*` | Lets the extension notice submission results on LeetCode and show the animation there. |
+
+The manifest also lists `http://localhost/*` and `http://127.0.0.1/*` for local testing during development.
+
+---
+
+## How it works
+
+**Spotting a real submission.** Detection runs in two layers so that effects never fire by mistake.
+
+1. **Page hook.** `src/content/page-hook.js` runs in the page's main world and watches `fetch` and `XMLHttpRequest`. It only follows submission IDs created by a real submit request. When a result comes back, from `/submissions/detail/<id>/check/` or the GraphQL `submissionDetails` query, it passes the details to the content script. Test runs and old submissions are ignored.
+2. **Fallback.** `src/content/dom-fallback.js` only arms after you click **Submit** or press `Ctrl+Enter` / `Cmd+Enter`. It reads the result from the page in case the network response was missed.
+3. **Strict result check.** `src/content/verdict.js` cross-checks the status code, message, state, test counts and error fields for all 7 LeetCode results:
+
+   | Result | Status code |
+   |---|---|
+   | Accepted | 10 |
+   | Wrong Answer | 11 |
+   | Memory Limit Exceeded | 12 |
+   | Output Limit Exceeded | 13 |
+   | Time Limit Exceeded | 14 |
+   | Runtime Error | 15 |
+   | Compile Error | 20 |
+
+   If the signals disagree, the result is treated as unknown and nothing plays.
+
+**Showing the effect.** The result picks a theme, a sound and a voice line. Each is resolved separately, and the voice line choice is pure logic in `src/voice/selector.js`. The animation renders inside a closed Shadow DOM, so LeetCode's styles can't break it and it can't leak styles onto the page. Everything is removed when it finishes.
+
+**Themes and voices are plain JSON.** Presets, your own creations and imported packs all use the same formats: [`docs/THEME_FORMAT.md`](docs/THEME_FORMAT.md) and [`docs/VOICE_PACKS.md`](docs/VOICE_PACKS.md).
+
+More detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/RESULT_DETECTION.md`](docs/RESULT_DETECTION.md), [`docs/RENDERER.md`](docs/RENDERER.md), [`docs/CUSTOM_VOICE.md`](docs/CUSTOM_VOICE.md) and [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md).
+
+<details>
+<summary><strong>Stored settings reference</strong></summary>
+
+Saved in `chrome.storage.local` and defined in `src/shared/storage.js`.
 
 | Setting | Default | Description |
 |---|---|---|
-| `effectsOn` | `true` | Master toggle for animations, sounds, and voice lines |
-| `soundMuted` | `false` | Mutes sound effects without affecting animations or voice |
-| `voiceMuted` | `true` | Mutes spoken voice lines (muted by default on fresh install) |
-| `volume` | `0.8` | Master sound volume (`0` to `1`) |
-| `calmAnimations` | `false` | Disables screen shake, bright flashes, and speed lines |
-| `durationScale` | `1` | Animation duration multiplier (`0.6` to `1.6`) |
+| `effectsOn` | `true` | Turns animations, sounds and voice lines on or off |
+| `soundMuted` | `false` | Mutes sounds without affecting animations or voice |
+| `voiceMuted` | `true` | Mutes voice lines (muted on a fresh install) |
+| `volume` | `0.8` | Main sound volume, `0` to `1` |
+| `calmAnimations` | `false` | Turns off screen shake, bright flashes and speed lines |
+| `durationScale` | `1` | Animation length, `0.6` to `1.6` |
 | `themeMode` | `'random'` | `'random'` (Surprise me) or `'fixed'` |
-| `separateWinLossThemes` | `false` | Enables separate theme choices for accepted vs. rejected |
-| `verdictThemes` / `verdictSounds` | `{}` | Per-verdict theme and sound overrides for failure results |
-| `voiceIds` | `['british-female-natural']` | Ticked voice persona IDs (1 = fixed, 2+ = random shuffle) |
-| `voiceLayering` | `'both'` | `'both'`, `'voice-only'`, or `'sfx-only'` |
-| `voiceVolume` | `1` | Voice playback volume multiplier (`0` to `1`) |
-| `voiceLocalOnly` | `false` | Restricts Web Speech TTS to voices that run locally on your device |
-| `voiceOverrides` | `{}` | Optional dedicated persona overrides for wins (`accepted`) or losses (`rejected`) |
-| `personaTuning` | `{}` | Per-persona pitch and speed overrides (`0.5` to `2.0`) |
-| `hideProblemName` | `false` | Hides the problem title on generated Share Victory Cards |
+| `separateWinLossThemes` | `false` | Uses separate themes for wins and misses |
+| `verdictThemes` / `verdictSounds` | `{}` | Theme and sound choices for specific miss results |
+| `voiceIds` | `['british-female-natural']` | Ticked voices: one means always that voice, two or more means shuffle |
+| `voiceLayering` | `'both'` | `'both'`, `'voice-only'` or `'sfx-only'` |
+| `voiceVolume` | `1` | Voice volume, `0` to `1` |
+| `voiceLocalOnly` | `false` | Only uses speech voices that run on this device |
+| `voiceOverrides` | `{}` | A separate voice for wins (`accepted`) or misses (`rejected`) |
+| `personaTuning` | `{}` | Pitch and speed for each voice, `0.5` to `2.0` |
+| `hideProblemName` | `false` | Hides the problem name on share cards |
 
----
-
-## Permissions
-
-Declared in [`manifest.json`](manifest.json):
-
-| Permission | Purpose |
-|---|---|
-| `storage` | Persists user preferences, custom theme/persona JSON, `lastWin`, and recent troubleshooting pipeline events locally in `chrome.storage.local`. |
-| `unlimitedStorage` | Prevents quota failures when saving custom themes, uploaded audio clips, and locally recorded voice lines. |
-| `https://leetcode.com/*` (`host_permissions`) | Required to inject the `MAIN`-world network observer (`page-hook.js`) and isolated content script (`content.js`) on LeetCode pages to detect verdicts and render the overlay. |
-
-*Note: `content_scripts` and `web_accessible_resources` also list `http://localhost/*` and `http://127.0.0.1/*` for local mock-server testing during development.*
-
----
-
-## Privacy
-
-Based on the extension source code and [`docs/PRIVACY.md`](docs/PRIVACY.md):
-
-- **No external servers or telemetry:** The extension contains no analytics SDKs, tracking scripts, or remote API calls to third-party servers.
-- **No source code collection:** Submission hooks only read verdict metadata (`status_code`, `status_msg`, runtime/memory percentiles, and problem slug/difficulty). Your submitted code is never read, logged, or stored.
-- **Local-only storage:** Settings and JSON definitions live in `chrome.storage.local`; uploaded images, custom sounds, and voice recordings are stored locally in IndexedDB (`leetcode-effects/assets`). Session attempt and consecutive-failure counters (`src/content/session.js`) stay strictly in tab memory and are never written to disk.
-- **Strict input validation:** Theme and persona validators (`src/themes/validate.js`, `src/voice/validate.js`) reject remote `http:`/`https:`/`file:`/`blob:`/`javascript:` URLs and HTML markup, and render SVG artwork strictly via static `<img>` tags.
-- **Offline voice & share controls:** Enable **Only use voices that run on this device** (`voiceLocalOnly`) to avoid cloud-backed browser TTS voices, and **Hide problem name** (`hideProblemName`) when sharing Victory Cards.
-
----
-
-## Project Structure
-
-```text
-manifest.json              Chrome Extension Manifest V3 configuration
-build.mjs                  esbuild bundler (bundles src/ and copies statics to dist/)
-src/
-  background/              Service worker (install defaults, NEW badge, settings migration)
-  content/                 page-hook.js, detector, DOM fallback, strict verdict engine,
-                           overlay renderer, 21 scene engines, Web Audio synth, session tracker
-  options/                 Full customization page, galleries, Custom Studio, diagnostics
-  popup/                   Toolbar popup (quick toggles, active summary, win/loss previews)
-  share/                   1200x630 Canvas Victory Card generator and share modal
-  shared/                  Constants, chrome.storage.local wrapper, IndexedDB asset manager,
-                           selection resolver, S0-S12 pipeline logger
-  themes/                  Preset/custom theme loader, schema/security validator, studio & pack I/O
-  voice/                   Persona loader, context selector, TTS voice matcher, DSP cleanup & FX
-themes/                    60 preset theme JSON files (themes/presets/) and index.json
-voices/                    25 voice persona JSON files (voices/personas/) and index.json
-assets/                    15 original SVG cut-outs, logos, and asset licensing log (LICENSING.md)
-scripts/                   CLI validators (themes, contrast, voices, sound levels) and packager
-docs/                      Architecture, detection spec, theme/voice formats, privacy & accessibility docs
-```
-
----
-
-## Technologies Used
-
-- **Platform & Packaging:** Chrome Extensions Manifest V3, JavaScript (ES Modules), `esbuild`
-- **Browser APIs:** Web Audio API (`AudioContext`, `OfflineAudioContext`, `DynamicsCompressorNode`, `WaveShaperNode`, `BiquadFilterNode`, `ConvolverNode`), Web Speech API (`speechSynthesis`), `MediaRecorder` / `getUserMedia` (on-demand for custom recordings), Shadow DOM (`closed`), HTML5 Canvas 2D, IndexedDB, `chrome.storage.local`
-- **Tooling & CI:** Node.js, ESLint, GitHub Actions
+</details>
 
 ---
 
 ## Development
 
-### Available Scripts
+```bash
+npm install
+npm run dev     # rebuild into dist/ on every change
+```
 
-| Command | Description |
+After a change, click the reload icon on the extension's card in `chrome://extensions`, then refresh your LeetCode tab.
+
+| Command | What it does |
 |---|---|
-| `npm run dev` | Runs `esbuild` in watch mode (`build.mjs --watch`) with inline sourcemaps |
-| `npm run build` | Builds production extension bundle into `dist/` |
-| `npm run lint` | Runs ESLint across the repository |
-| `npm run themes:check` | Validates all preset themes and asset references |
-| `npm run themes:contrast` | Verifies WCAG AA large-text contrast (`>= 3.0:1`) across all presets |
-| `npm run voices:check` | Validates all voice persona JSON files and clip references |
-| `npm run sounds:measure` | Measures peak/loudness levels of synthesized sounds |
-| `npm run package` | Builds `dist/` and archives `leetcode-effects-<version>.zip` |
+| `npm run dev` | Watches and rebuilds with `esbuild`, with inline source maps |
+| `npm run build` | Builds the production extension into `dist/` |
+| `npm run lint` | Runs ESLint on the whole repository |
+| `npm run themes:check` | Checks every preset theme and the files it uses |
+| `npm run themes:contrast` | Checks WCAG AA large-text contrast (3:1 or higher) for every preset |
+| `npm run voices:check` | Checks every voice file and the clips it uses |
+| `npm run sounds:measure` | Measures the peak and loudness of the built-in sounds |
+| `npm run package` | Builds `dist/` and zips it as `leetcode-effects-<version>.zip` |
 
-When developing locally with `npm run dev`, click the reload icon on the extension card in `chrome://extensions` and refresh your LeetCode tab after edits.
+### Project structure
+
+```text
+manifest.json       Chrome extension (Manifest V3) configuration
+build.mjs           esbuild bundler: builds src/ and copies static files to dist/
+src/
+  background/       Service worker: install defaults, NEW badge, settings migration
+  content/          Page hook, detection, DOM fallback, result check, animation renderer,
+                    21 background scenes, sound synthesis, per-tab session counts
+  options/          Settings page: galleries, Theme Builder, voice studio, troubleshooting
+  popup/            Toolbar popup: quick toggles, current choices, win and loss previews
+  share/            1200x630 share card and its dialog
+  shared/           Constants, storage, IndexedDB file store, selection, pipeline log
+  themes/           Theme loading, validation, Theme Builder and pack import/export
+  voice/            Voice loading, line selection, speech voice matching, cleanup and effects
+themes/             60 preset themes (themes/presets/) and index.json
+voices/             25 voices (voices/personas/) and index.json
+assets/             15 original SVG artworks, logos and the asset licensing log
+scripts/            Theme, contrast, voice and sound checks, plus the packager
+docs/               Architecture, detection, formats, privacy and accessibility
+```
+
+**Built with:**
+
+- Chrome Manifest V3 and plain JavaScript (ES modules), bundled with `esbuild`.
+- Web Audio, Web Speech (`speechSynthesis`) and `MediaRecorder`. The microphone is only used when you choose to record.
+- Shadow DOM, Canvas 2D, IndexedDB and `chrome.storage.local`.
+- ESLint and GitHub Actions.
 
 ---
 
@@ -235,7 +361,7 @@ When developing locally with `npm run dev`, click the reload icon on the extensi
 
 Contributions are welcome. Before opening a pull request:
 
-1. **Run the verification suite** locally before submitting (matching [`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+1. **Run the same checks as CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
    ```bash
    npm run lint
    npm run build
@@ -243,13 +369,16 @@ Contributions are welcome. Before opening a pull request:
    npm run themes:contrast
    npm run voices:check
    ```
-2. **Asset licensing:** Only submit original, CC0, or properly redistributable assets, and document every bundled asset in [`assets/LICENSING.md`](assets/LICENSING.md). Never include copyrighted audio or clips from games, anime, movies, or music.
-3. **UI & schema rules:** Keep visible UI copy in plain language with zero emojis, and ensure any new themes or voice personas pass `themes:check`, `themes:contrast`, and `voices:check`.
+2. **Only add assets you are allowed to share.** Use original, CC0 or otherwise redistributable files, and record every bundled file in [`assets/LICENSING.md`](assets/LICENSING.md). Never add audio or clips from games, anime, films or music.
+3. **Keep the product rules.**
+   - No progress systems: no XP, levels, streaks or ranks.
+   - Plain-language text in the interface, and no emojis.
+   - New themes and voices must pass `themes:check`, `themes:contrast` and `voices:check`.
 
-For deeper technical context, see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/RESULT_DETECTION.md`](docs/RESULT_DETECTION.md), [`docs/THEME_FORMAT.md`](docs/THEME_FORMAT.md), and [`docs/CUSTOM_VOICE.md`](docs/CUSTOM_VOICE.md).
+   See [`CLAUDE.md`](CLAUDE.md) and [`docs/SPEC.md`](docs/SPEC.md) for the full rules.
 
 ---
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).
