@@ -20,6 +20,9 @@ playwright-report/
 .nyc_output/
 coverage/
 
+# Generated launch videos and their render work files
+brag-output*/
+
 # Temporary, scratch, and debug development files
 scratch/
 prompts/
